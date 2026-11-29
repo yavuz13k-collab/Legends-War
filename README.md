@@ -15,6 +15,24 @@ npm start
 
 Open http://localhost:3000.
 
+## Play with friends from your own PC (temporary public link)
+
+Your PC hosts the Node.js game server. Friends can join while your PC, the game server window, and the Cloudflare Quick Tunnel window are all running.
+
+1. Download the Windows 64-bit `cloudflared` executable from the official [Cloudflare downloads page](https://developers.cloudflare.com/tunnel/downloads/).
+2. Rename the downloaded file to `cloudflared.exe`.
+3. Put `cloudflared.exe` in the same folder as `ARKADASLARLA_BASLAT.bat`.
+4. Download the repository ZIP from GitHub and extract it.
+5. Double-click `ARKADASLARLA_BASLAT.bat`.
+6. Copy the temporary `https://....trycloudflare.com` address printed in the tunnel window and share it privately with friends.
+7. In the game, create an online room and share the six-digit room code. Friends open the URL, choose Online Duel, and enter the room code.
+
+Keep the game server and tunnel windows open. Stop the tunnel with Ctrl+C and close the game server window to end access. Your PC must stay on and connected to the Internet. A new temporary URL is generated when you start a new Quick Tunnel.
+
+**Privacy and safety:** anyone who receives the temporary URL can open the game while the tunnel is running. Share it only with friends you trust; do not post it publicly. The Node server serves only the game page and browser assets, not repository files or server source.
+
+Quick Tunnels are intended for temporary previews, do not provide an uptime guarantee, and use a new hostname each time. This setup is not a permanent public website.
+
 ## Controls
 
 - A / D: move left and right
