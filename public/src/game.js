@@ -1011,7 +1011,8 @@ function updateSolo(dt) {
   advanceSuperCharge(player,bot,dt);
 
   updateEnemyAI({
-    player,bot,dt,state,getCharacter,moveFighter,
+    player,bot,dt,state,getCharacter,
+    moveFighter:(fighter,delta,vector)=>moveFighter(fighter,delta,vector,getCharacter),
     doBasic:soloBasic,doSkill:soloSkill,doHeal,advanceSuperCharge
   });
   updateFunHazards(game.players);
