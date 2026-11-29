@@ -339,30 +339,177 @@ function polygon(points, fill, stroke = null) {
 
 function drawArena() {
   const w = canvas.width, h = canvas.height;
+  const now = performance.now();
   const sky = ctx.createLinearGradient(0, 0, 0, h);
-  sky.addColorStop(0, "#20294b"); sky.addColorStop(.58, "#40577a"); sky.addColorStop(1, "#18233c");
-  ctx.fillStyle = sky; ctx.fillRect(0, 0, w, h);
-  for (let i = 0; i < 18; i++) {
-    const x = (i * 83 + 21) % w;
-    const y = 40 + (i * 37) % 160;
-    ctx.fillStyle = i % 3 ? "#d9edff22" : "#ffe7a833";
-    ctx.beginPath(); ctx.arc(x, y, 2 + (i % 3), 0, Math.PI * 2); ctx.fill();
+  sky.addColorStop(0, "#020208");
+  sky.addColorStop(.48, "#090712");
+  sky.addColorStop(1, "#17101c");
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, w, h);
+
+  // Distant cursed hall, broken pillars and watching shadows.
+  const moon = ctx.createRadialGradient(480, 112, 8, 480, 112, 150);
+  moon.addColorStop(0, "#5d315a55");
+  moon.addColorStop(.48, "#28152f33");
+  moon.addColorStop(1, "#08061100");
+  ctx.fillStyle = moon;
+  ctx.fillRect(300, 0, 360, 285);
+
+  for (let i = 0; i < 9; i++) {
+    const px = 35 + i * 112;
+    const pillar = ctx.createLinearGradient(px, 0, px + 42, 0);
+    pillar.addColorStop(0, "#080810");
+    pillar.addColorStop(.5, "#29202e");
+    pillar.addColorStop(1, "#07070e");
+    ctx.fillStyle = pillar;
+    ctx.fillRect(px, 78 + (i % 2) * 18, 34, 210);
+    polygon([[px - 8, 80 + (i % 2) * 18], [px + 17, 54 + (i % 2) * 18], [px + 42, 80 + (i % 2) * 18]], "#302334", "#61445e88");
+    ctx.fillStyle = "#06060c";
+    ctx.fillRect(px - 5, 280, 44, 13);
   }
-  polygon([[0, 250], [190, 190], [770, 190], [960, 250], [960, 540], [0, 540]], "#202e49");
-  polygon([[105, 328], [250, 248], [710, 248], [855, 328], [770, 485], [190, 485]], "#566b88", "#a9c2d455");
-  polygon([[145, 333], [270, 268], [690, 268], [815, 333], [748, 458], [212, 458]], "#344a68", "#b8d8ee44");
+
+  // Broken chains hanging from the ceiling.
+  ctx.strokeStyle = "#4a3d4a";
+  ctx.lineWidth = 3;
+  for (let i = 0; i < 8; i++) {
+    const x = 65 + i * 118;
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x + Math.sin(now / 1200 + i) * 7, 55 + (i % 3) * 24);
+    ctx.stroke();
+    ctx.fillStyle = "#111019";
+    ctx.beginPath();
+    ctx.arc(x + Math.sin(now / 1200 + i) * 7, 57 + (i % 3) * 24, 4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // A few distant, dim watcher-eyes in the cursed darkness.
+  for (let i = 0; i < 28; i++) {
+    const ex = (i * 137 + 23) % w;
+    const ey = 145 + (i * 31) % 95;
+    ctx.fillStyle = i % 2 ? "#a42e5844" : "#7e59b044";
+    ctx.beginPath();
+    ctx.ellipse(ex, ey, 4, 1.8, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Slow drifting fog behind the ring.
+  for (let i = 0; i < 5; i++) {
+    const x = ((now / (34 + i * 7) + i * 211) % (w + 240)) - 120;
+    const y = 270 + i * 24;
+    const fog = ctx.createRadialGradient(x, y, 4, x, y, 115);
+    fog.addColorStop(0, i % 2 ? "#7b31551e" : "#51417b20");
+    fog.addColorStop(1, "#1a102000");
+    ctx.fillStyle = fog;
+    ctx.fillRect(x - 120, y - 55, 240, 110);
+  }
+
+  // Torch flames and their dim red-purple light.
+  for (const x of [112, 848]) {
+    const flameY = 206 + Math.sin(now / 115 + x) * 3;
+    const glow = ctx.createRadialGradient(x, flameY, 2, x, flameY, 65);
+    glow.addColorStop(0, "#ff8b4a66");
+    glow.addColorStop(1, "#c3314500");
+    ctx.fillStyle = glow;
+    ctx.fillRect(x - 70, flameY - 70, 140, 140);
+    polygon([[x - 7, flameY + 13], [x - 4, flameY - 11], [x + 1, flameY - 28], [x + 8, flameY - 5], [x + 6, flameY + 13]], "#e26b43", "#ffbd7866");
+    ctx.fillStyle = "#ffe0a0";
+    ctx.beginPath();
+    ctx.ellipse(x + 1, flameY - 2, 3, 9, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // The cursed fighting ring: iron frame, dark mat and occult floor mark.
+  polygon([[205, 198], [755, 198], [900, 480], [60, 480]], "#090a10", "#514052");
+  polygon([[232, 220], [728, 220], [858, 455], [102, 455]], "#211a27", "#8b526a");
+  polygon([[252, 235], [708, 235], [830, 438], [130, 438]], "#171923", "#5e4b65");
+  polygon([[274, 251], [686, 251], [797, 420], [163, 420]], "#201c29", "#3d3548");
+
+  // Scuffed mat panels.
   ctx.save();
-  ctx.globalAlpha = .3;
-  for (let i = 0; i < 7; i++) {
-    const y = 295 + i * 23;
-    ctx.strokeStyle = "#c2e8f5"; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(160 + i * 6, y); ctx.lineTo(800 - i * 6, y); ctx.stroke();
+  ctx.globalAlpha = .32;
+  for (let i = 0; i < 8; i++) {
+    const y = 270 + i * 20;
+    ctx.strokeStyle = i % 2 ? "#80657b" : "#50445d";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(225 - i * 8, y);
+    ctx.lineTo(735 + i * 8, y);
+    ctx.stroke();
   }
   ctx.restore();
-  for (const side of [-1, 1]) {
-    ctx.fillStyle = side < 0 ? "#61d8e733" : "#ffb46b33";
-    ctx.beginPath(); ctx.ellipse(w / 2 + side * 360, 318, 34, 78, side * -.2, 0, Math.PI * 2); ctx.fill();
+
+  // Large, non-graphic cursed rune in the center of the mat.
+  ctx.save();
+  ctx.translate(480, 337);
+  ctx.rotate(-now / 9000);
+  ctx.strokeStyle = "#8b456b55";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(0, 0, 69, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(0, 0, 51, 0, Math.PI * 2);
+  ctx.stroke();
+  for (let i = 0; i < 8; i++) {
+    ctx.rotate(Math.PI / 4);
+    ctx.beginPath();
+    ctx.moveTo(0, -82);
+    ctx.lineTo(0, -59);
+    ctx.lineTo(8, -49);
+    ctx.stroke();
   }
+  polygon([[0, -37], [12, -8], [35, 0], [8, 12], [0, 37], [-12, 8], [-35, 0], [-8, -12]], "#6d315522", "#a7558055");
+  ctx.restore();
+
+  // Ring ropes, running behind the fighters.
+  const rope = (points, color, width) => {
+    ctx.beginPath();
+    points.forEach(([x, y], index) => index ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+    ctx.strokeStyle = "#05050a";
+    ctx.lineWidth = width + 5;
+    ctx.stroke();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 9;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+  };
+  for (let i = 0; i < 3; i++) {
+    const backY = 230 + i * 25;
+    const frontY = 448 - i * 24;
+    const tint = i === 1 ? "#8b5068" : "#a84a5c";
+    rope([[222, backY], [738, backY]], tint, 5);
+    rope([[222, backY], [92 + i * 9, frontY]], tint, 4);
+    rope([[738, backY], [868 - i * 9, frontY]], tint, 4);
+    rope([[92 + i * 9, frontY], [868 - i * 9, frontY]], tint, 5);
+  }
+
+  // Four heavy corner posts and metal caps.
+  const posts = [[215, 203], [745, 203], [82, 465], [878, 465]];
+  for (let i = 0; i < posts.length; i++) {
+    const [x, y] = posts[i];
+    const gradient = ctx.createLinearGradient(x - 12, y, x + 12, y);
+    gradient.addColorStop(0, "#09090f");
+    gradient.addColorStop(.5, "#61505e");
+    gradient.addColorStop(1, "#0a0910");
+    ctx.fillStyle = gradient;
+    ctx.fillRect(x - 10, y - 76, 20, 92);
+    ctx.fillStyle = i % 2 ? "#712d48" : "#3b354f";
+    ctx.fillRect(x - 13, y - 77, 26, 13);
+    ctx.strokeStyle = "#a46a7c";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x - 10, y - 76, 20, 92);
+  }
+
+  // Foreground darkness frames the ring like a spotlighted cursed stage.
+  const vignette = ctx.createRadialGradient(480, 335, 105, 480, 335, 535);
+  vignette.addColorStop(0, "#00000000");
+  vignette.addColorStop(.72, "#03020933");
+  vignette.addColorStop(1, "#000006dc");
+  ctx.fillStyle = vignette;
+  ctx.fillRect(0, 0, w, h);
 }
 
 function drawCreature(player, now) {
@@ -370,59 +517,144 @@ function drawCreature(player, now) {
   const pos = worldToScreen(player.x, player.z);
   const scale = pos.scale;
   const x = pos.x, y = pos.y;
+  const bob = Math.sin(now / 210 + (player.x + 3) * 1.7) * 2.3;
+  const pulse = .82 + (Math.sin(now / 180 + player.x) + 1) * .09;
+  const armor = "#252a35";
+  const armorLight = "#59606c";
+  const armorDark = "#10131c";
+  const glowColor = character.color;
+
   ctx.save();
-  ctx.translate(x, y);
+  ctx.translate(x, y + bob);
   ctx.scale(scale, scale);
-  ctx.globalAlpha = player.shieldUntil > now ? .72 : 1;
-  ctx.fillStyle = "#050a18aa";
-  ctx.beginPath(); ctx.ellipse(0, 27, 37, 12, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.globalAlpha = player.shieldUntil > now ? .76 : 1;
 
-  const glow = ctx.createRadialGradient(-8, -5, 3, 0, 0, 49);
-  glow.addColorStop(0, character.accent); glow.addColorStop(.38, character.color); glow.addColorStop(1, "#17233b");
-  ctx.fillStyle = glow; ctx.strokeStyle = character.accent; ctx.lineWidth = 2.5;
+  // Dark contact shadow and a faint cursed aura.
+  const aura = ctx.createRadialGradient(0, 2, 5, 0, 2, 66);
+  aura.addColorStop(0, glowColor + "33");
+  aura.addColorStop(1, "#00000000");
+  ctx.fillStyle = aura;
+  ctx.beginPath(); ctx.ellipse(0, 6, 66, 39, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#000000b8";
+  ctx.beginPath(); ctx.ellipse(0, 33, 38, 12, 0, 0, Math.PI * 2); ctx.fill();
 
-  if (character.shape === "blob") {
-    ctx.beginPath(); ctx.moveTo(-34, 16); ctx.quadraticCurveTo(-47, -22, -20, -31); ctx.quadraticCurveTo(0, -48, 22, -30); ctx.quadraticCurveTo(47, -13, 33, 16); ctx.quadraticCurveTo(0, 35, -34, 16); ctx.fill(); ctx.stroke();
-    ctx.strokeStyle = character.accent; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(-20, -25); ctx.quadraticCurveTo(-34, -49, -24, -53); ctx.moveTo(19, -25); ctx.quadraticCurveTo(34, -49, 25, -53); ctx.stroke();
-  } else if (character.shape === "crystal") {
-    polygon([[-35, 18], [-31, -13], [-12, -37], [10, -42], [34, -10], [31, 18], [0, 31]], glow, character.accent);
-    polygon([[-10, -25], [1, -48], [13, -23], [4, 17]], "#eee8ff88");
-  } else if (character.shape === "ember") {
-    ctx.beginPath(); ctx.arc(0, -2, 31, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    for (let i = 0; i < 5; i++) {
-      const angle = i * Math.PI * 2 / 5 + now / 900;
-      const px = Math.cos(angle) * 38, py = Math.sin(angle) * 34;
-      ctx.fillStyle = character.accent; ctx.beginPath(); ctx.arc(px, py, 4, 0, Math.PI * 2); ctx.fill();
-    }
-  } else if (character.shape === "shell") {
-    ctx.beginPath(); ctx.ellipse(0, -1, 36, 29, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.strokeStyle = "#eaffc788"; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(-24, -8); ctx.lineTo(0, -23); ctx.lineTo(24, -8); ctx.lineTo(20, 13); ctx.lineTo(0, 22); ctx.lineTo(-20, 13); ctx.closePath(); ctx.stroke();
-    ctx.fillStyle = character.color; ctx.beginPath(); ctx.arc(-30, 18, 9, 0, Math.PI * 2); ctx.arc(30, 18, 9, 0, Math.PI * 2); ctx.fill();
-  } else if (character.shape === "wing") {
-    ctx.beginPath(); ctx.ellipse(0, 0, 26, 25, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = character.accent;
-    polygon([[-17, -10], [-43, -37], [-28, 1], [-18, 13]], "#fff0b888");
-    polygon([[17, -10], [43, -37], [28, 1], [18, 13]], "#fff0b888");
-  } else {
-    ctx.beginPath(); ctx.moveTo(-30, -18); ctx.quadraticCurveTo(-35, -45, 0, -38); ctx.quadraticCurveTo(39, -34, 30, 5); ctx.quadraticCurveTo(24, 22, 4, 18); ctx.quadraticCurveTo(12, 45, -9, 36); ctx.quadraticCurveTo(-30, 28, -30, -18); ctx.fill(); ctx.stroke();
-    ctx.globalAlpha *= .45; ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(-11, -15, 9, 0, Math.PI * 2); ctx.fill();
+  // Mechanical legs, visible joints and wide clawed feet.
+  for (const side of [-1, 1]) {
+    const swing = Math.sin(now / 145 + side * Math.PI) * 2;
+    polygon([[side * 10, 11], [side * 27, 12], [side * 25 + swing, 37], [side * 8 + swing, 38]], armorDark, "#79808b");
+    ctx.fillStyle = "#68707e";
+    ctx.beginPath(); ctx.arc(side * 18, 16, 6, 0, Math.PI * 2); ctx.fill();
+    polygon([[side * 25 + swing, 31], [side * 38 + swing, 35], [side * 43 + swing, 43], [side * 19 + swing, 44]], armor, "#8a8290");
+    ctx.fillStyle = glowColor;
+    ctx.fillRect(side * 26 + swing, 39, 9, 3);
   }
 
-  ctx.globalAlpha = 1;
-  ctx.fillStyle = "#14233c";
-  ctx.beginPath(); ctx.ellipse(-10, -1, 4.2, 6, 0, 0, Math.PI * 2); ctx.ellipse(10, -1, 4.2, 6, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(-11, -3, 1.4, 0, Math.PI * 2); ctx.arc(9, -3, 1.4, 0, Math.PI * 2); ctx.fill();
+  // Shoulder plates and segmented arms.
+  for (const side of [-1, 1]) {
+    const armAngle = Math.sin(now / 260 + side) * .045;
+    ctx.save();
+    ctx.translate(side * 28, -13);
+    ctx.rotate(armAngle * side);
+    polygon([[-8, -7], [side * 18, -12], [side * 25, 6], [side * 14, 16], [-7, 12]], armorDark, "#85818c");
+    polygon([[side * 11, -9], [side * 30, -12], [side * 35, 2], [side * 23, 11], [side * 10, 5]], armor, glowColor + "aa");
+    ctx.fillStyle = "#777e89";
+    ctx.beginPath(); ctx.arc(side * 27, 4, 6, 0, Math.PI * 2); ctx.fill();
+    polygon([[side * 26, 7], [side * 38, 8], [side * 41, 24], [side * 31, 29], [side * 23, 19]], "#171b25", "#82818b");
+    for (let claw = 0; claw < 3; claw++) {
+      const cx = side * (34 + claw * 3);
+      polygon([[cx, 24], [cx + side * 3, 31], [cx - side * 1, 34]], "#a8a2a4", "#242632");
+    }
+    ctx.restore();
+  }
+
+  // Main armored torso with layered plates.
+  const torso = ctx.createLinearGradient(-28, -30, 30, 25);
+  torso.addColorStop(0, "#75717d");
+  torso.addColorStop(.22, armorLight);
+  torso.addColorStop(.6, armor);
+  torso.addColorStop(1, armorDark);
+  polygon([[-25, -27], [-15, -36], [15, -36], [28, -23], [24, 13], [0, 28], [-24, 13]], torso, "#a7a0a8");
+  polygon([[-19, -24], [-8, -32], [0, -25], [0, 17], [-18, 10]], "#343946", "#737987");
+  polygon([[19, -24], [8, -32], [0, -25], [0, 17], [18, 10]], "#1a1f2b", "#68707d");
+  polygon([[-16, -20], [0, -27], [16, -20], [13, 4], [0, 14], [-13, 4]], character.color, "#c2c4cb");
+  polygon([[-10, -17], [0, -22], [10, -17], [7, -1], [0, 5], [-7, -1]], "#111521", character.accent);
+  ctx.shadowColor = glowColor;
+  ctx.shadowBlur = 14 * pulse;
+  ctx.fillStyle = character.accent;
+  ctx.beginPath(); ctx.arc(0, -7, 5.5, 0, Math.PI * 2); ctx.fill();
+  ctx.shadowBlur = 0;
+
+  // Different monster helmet silhouettes; deliberately no human face.
+  if (character.shape === "blob") {
+    polygon([[-23, -34], [-21, -54], [-8, -63], [8, -63], [22, -51], [24, -32], [14, -22], [-15, -22]], "#303c4c", "#9deeff");
+    polygon([[-14, -48], [-5, -57], [8, -56], [17, -46], [11, -35], [-11, -35]], "#0c1724", "#58d9f5");
+    polygon([[-19, -45], [-31, -58], [-25, -31]], "#566c7b", "#8ef4ff");
+    polygon([[19, -45], [31, -58], [25, -31]], "#566c7b", "#8ef4ff");
+  } else if (character.shape === "crystal") {
+    polygon([[-27, -29], [-25, -55], [-10, -68], [14, -61], [27, -39], [20, -24], [-19, -24]], "#33313f", "#d4c2ff");
+    polygon([[-17, -45], [-6, -54], [15, -45], [12, -33], [-13, -33]], "#110f20", "#ad99ff");
+    polygon([[-22, -30], [-37, -42], [-25, -17]], "#70618c", "#d8c9ff");
+    polygon([[22, -30], [37, -42], [25, -17]], "#70618c", "#d8c9ff");
+    polygon([[-7, -58], [0, -77], [8, -57]], "#a78bff", "#e9e0ff");
+  } else if (character.shape === "ember") {
+    polygon([[-24, -31], [-29, -48], [-16, -63], [0, -56], [16, -66], [29, -47], [23, -28], [0, -22]], "#3c2b32", "#ff9a69");
+    polygon([[-17, -46], [-7, -53], [7, -53], [18, -43], [10, -33], [-12, -33]], "#180c14", "#ff825d");
+    polygon([[-16, -58], [-27, -76], [-4, -64]], "#b74e42", "#ffbd7a");
+    polygon([[16, -58], [28, -76], [4, -64]], "#b74e42", "#ffbd7a");
+  } else if (character.shape === "shell") {
+    polygon([[-29, -34], [-25, -55], [-12, -65], [12, -65], [27, -52], [30, -31], [16, -24], [-17, -24]], "#26382f", "#a2e0a6");
+    polygon([[-17, -47], [-6, -56], [12, -51], [18, -39], [8, -32], [-15, -35]], "#101a19", "#8cd69b");
+    polygon([[-27, -46], [-39, -58], [-32, -27]], "#536b4d", "#d4f6a6");
+    polygon([[27, -46], [39, -58], [32, -27]], "#536b4d", "#d4f6a6");
+    polygon([[-11, -61], [0, -79], [12, -60]], "#68744e", "#d9f6aa");
+  } else if (character.shape === "wing") {
+    polygon([[-24, -32], [-22, -54], [-7, -66], [12, -62], [25, -44], [19, -25], [-18, -25]], "#403b32", "#ffe49a");
+    polygon([[-15, -47], [-5, -55], [11, -51], [16, -40], [7, -32], [-13, -34]], "#181820", "#f4d477");
+    polygon([[-19, -39], [-48, -64], [-33, -30]], "#9a8353", "#fff0b8");
+    polygon([[19, -39], [48, -64], [33, -30]], "#9a8353", "#fff0b8");
+    polygon([[-5, -61], [0, -82], [8, -61]], "#e5c96c", "#fff1ba");
+  } else {
+    polygon([[-27, -31], [-25, -54], [-12, -65], [9, -68], [27, -48], [23, -28], [7, -21], [-19, -23]], "#393149", "#d6c2ff");
+    polygon([[-18, -46], [-8, -56], [12, -55], [19, -42], [8, -30], [-13, -33]], "#14101f", "#b7a0ff");
+    polygon([[-18, -55], [-31, -72], [-8, -62]], "#62527d", "#eadfff");
+    polygon([[18, -55], [31, -72], [8, -62]], "#62527d", "#eadfff");
+  }
+
+  // Dark visor and glowing mechanical eye slits.
+  polygon([[-17, -45], [17, -45], [13, -34], [-13, -34]], "#090c14", "#69707e");
+  ctx.shadowColor = character.accent;
+  ctx.shadowBlur = 12 * pulse;
+  ctx.fillStyle = character.accent;
+  ctx.fillRect(-12, -41, 8, 3);
+  ctx.fillRect(4, -41, 8, 3);
+  ctx.shadowBlur = 0;
+
+  // Bolts, vents and plate seams make the silhouettes read as machines.
+  ctx.fillStyle = "#c6c0c0";
+  for (const side of [-1, 1]) {
+    ctx.beginPath(); ctx.arc(side * 19, -17, 2, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.strokeStyle = "#a2a7b0";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(-8, 18); ctx.lineTo(0, 22); ctx.lineTo(8, 18); ctx.stroke();
+  ctx.strokeStyle = glowColor;
+  ctx.beginPath(); ctx.moveTo(-7, 9); ctx.lineTo(-7, 16); ctx.moveTo(7, 9); ctx.lineTo(7, 16); ctx.stroke();
+
   if (player.shieldUntil > now) {
-    ctx.strokeStyle = "#a7dcffcc"; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(0, -4, 48, 50, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = "#a7dcffcc"; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.ellipse(0, -15, 53, 65, 0, 0, Math.PI * 2); ctx.stroke();
   }
   if (player.slowUntil > now) {
-    ctx.strokeStyle = "#a5f1a9"; ctx.setLineDash([5, 5]); ctx.beginPath(); ctx.ellipse(0, 14, 45, 15, 0, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+    ctx.strokeStyle = "#a5f1a9"; ctx.setLineDash([5, 5]);
+    ctx.beginPath(); ctx.ellipse(0, 21, 48, 15, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
   }
   ctx.restore();
 
-  ctx.font = "700 12px Inter"; ctx.textAlign = "center"; ctx.fillStyle = "#f5f7ff";
-  ctx.fillText(player.name, x, y - 63 * scale);
+  ctx.font = "700 12px Inter"; ctx.textAlign = "center"; ctx.fillStyle = "#e8e1ed";
+  ctx.shadowColor = "#000"; ctx.shadowBlur = 5;
+  ctx.fillText(player.name, x, y - 88 * scale);
+  ctx.shadowBlur = 0;
 }
 
 function renderGame() {
