@@ -127,6 +127,15 @@ function applyLanguage() {
   document.querySelectorAll("[data-i18n]").forEach((node)=>{ const key=node.dataset.i18n; const value=t(key); if(value) node.textContent=value; });
   document.title="Legend Wars";
 }
+function configureCanvasQuality() {
+  const touch=window.matchMedia?.("(pointer: coarse)").matches||navigator.maxTouchPoints>0;
+  const compact=touch&&((navigator.hardwareConcurrency||4)<=4||Math.min(innerWidth,innerHeight)<430);
+  const scale=settings.graphics==="low"?.68:compact?.76:settings.graphics==="medium"?.9:1;
+  const width=Math.round(960*scale),height=Math.round(540*scale);
+  if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
+  ctx.setTransform(scale,0,0,scale,0,0);
+  state.renderPositions=Object.create(null);
+}
 function saveSettings() {
   localStorage.setItem(SETTINGS_KEY,JSON.stringify(settings));
   document.body.classList.toggle("quality-low",settings.graphics==="low");
@@ -204,10 +213,11 @@ function grantCharacter(id) {
   if(!profile.unlocked.includes(id)) { profile.unlocked.push(id); return true; }
   return false;
 }
-function addProgress(xp,coins=0) {
+function addProgress(xp,coins=0,gems=0) {
   profile.xp=Math.max(0,profile.xp+xp);
   profile.passXp+=Math.max(0,xp);
   profile.coins+=coins;
+  profile.gems=Math.max(0,(profile.gems||0)+gems);
   let levelled=false;
   while(profile.xp>=xpNeeded()) {
     profile.xp-=xpNeeded();
@@ -523,16 +533,50 @@ function ensureAudio() {
   if(state.audio.state==="suspended")state.audio.resume().catch(()=>{});
   return state.audio;
 }
-function playSound(kind) {
+function playSound(kind,character=selectedCharacter()) {
   if(!settings.sound)return;
   const audio=ensureAudio();if(!audio)return;
-  const tones={hit:[115,.11,"sawtooth"],skill:[260,.22,"triangle"],guard:[180,.1,"square"],heal:[560,.32,"sine"],reward:[720,.4,"triangle"],level:[440,.5,"sine"],select:[330,.08,"triangle"],crate:[180,.38,"sawtooth"]};
+  const tones={hit:[105,.14,"sawtooth"],swing:[210,.1,"triangle"],skill:[260,.22,"triangle"],super:[72,.55,"sawtooth"],hazard:[90,.24,"square"],guard:[180,.1,"square"],heal:[560,.32,"sine"],reward:[720,.4,"triangle"],level:[440,.5,"sine"],select:[330,.08,"triangle"],crate:[180,.38,"sawtooth"]};
   const cfg=tones[kind]||tones.hit;
-  const osc=audio.createOscillator();const gain=audio.createGain();
-  osc.type=cfg[2];osc.frequency.setValueAtTime(cfg[0],audio.currentTime);
-  osc.frequency.exponentialRampToValueAtTime(Math.max(45,cfg[0]*.48),audio.currentTime+cfg[1]);
-  gain.gain.setValueAtTime(.0001,audio.currentTime);gain.gain.exponentialRampToValueAtTime(.055,audio.currentTime+.012);gain.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+cfg[1]);
-  osc.connect(gain);gain.connect(audio.destination);osc.start();osc.stop(audio.currentTime+cfg[1]+.02);
+  const osc=audio.createOscillator(),gain=audio.createGain(),filter=audio.createBiquadFilter();
+  const pitch=kind==="hit"||kind==="swing"?Math.max(.7,(character.voicePitch||110)/110):1;
+  osc.type=cfg[2];filter.type="lowpass";filter.frequency.value=kind==="super"?520:1800;
+  osc.frequency.setValueAtTime(cfg[0]*pitch,audio.currentTime);
+  osc.frequency.exponentialRampToValueAtTime(Math.max(42,cfg[0]*pitch*.42),audio.currentTime+cfg[1]);
+  gain.gain.setValueAtTime(.0001,audio.currentTime);gain.gain.exponentialRampToValueAtTime(.075,audio.currentTime+.012);gain.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+cfg[1]);
+  osc.connect(filter);filter.connect(gain);gain.connect(audio.destination);osc.start();osc.stop(audio.currentTime+cfg[1]+.025);
+}
+function playVoice(kind,character) {
+  if(!settings.sound)return;
+  const audio=ensureAudio();if(!audio)return;
+  const now=audio.currentTime,duration=kind==="super"?2:.28,base=character?.voicePitch||110;
+  const osc=audio.createOscillator(),sub=audio.createOscillator(),filter=audio.createBiquadFilter(),gain=audio.createGain();
+  osc.type="sawtooth";sub.type="triangle";filter.type="lowpass";filter.frequency.setValueAtTime(kind==="super"?760:1250,now);
+  const start=kind==="super"?base*.58:base*1.18;
+  osc.frequency.setValueAtTime(start,now);
+  osc.frequency.exponentialRampToValueAtTime(Math.max(45,base*(kind==="super"?1.35:.72)),now+duration*.48);
+  osc.frequency.exponentialRampToValueAtTime(Math.max(42,base*.62),now+duration);
+  sub.frequency.setValueAtTime(start*.5,now);sub.frequency.exponentialRampToValueAtTime(Math.max(35,base*.32),now+duration);
+  gain.gain.setValueAtTime(.0001,now);gain.gain.linearRampToValueAtTime(kind==="super"?.12:.065,now+.11);
+  if(kind==="super"){gain.gain.setValueAtTime(.09,now+1.35);gain.gain.exponentialRampToValueAtTime(.0001,now+duration);}
+  else gain.gain.exponentialRampToValueAtTime(.0001,now+duration);
+  osc.connect(filter);sub.connect(filter);filter.connect(gain);gain.connect(audio.destination);
+  osc.start(now);sub.start(now);osc.stop(now+duration+.03);sub.stop(now+duration+.03);
+  if(kind==="super"){
+    const length=Math.floor(audio.sampleRate*duration),buffer=audio.createBuffer(1,length,audio.sampleRate),data=buffer.getChannelData(0);
+    for(let i=0;i<length;i++)data[i]=(Math.random()*2-1)*(1-i/length);
+    const noise=audio.createBufferSource(),noiseFilter=audio.createBiquadFilter(),noiseGain=audio.createGain();
+    noise.buffer=buffer;noiseFilter.type="lowpass";noiseFilter.frequency.value=560;
+    noiseGain.gain.setValueAtTime(.0001,now);noiseGain.gain.linearRampToValueAtTime(.025,now+.15);noiseGain.gain.exponentialRampToValueAtTime(.0001,now+duration);
+    noise.connect(noiseFilter);noiseFilter.connect(noiseGain);noiseGain.connect(audio.destination);noise.start(now);noise.stop(now+duration);
+  }
+}
+function playHurtVoice(player) {
+  if(!player)return;
+  const now=performance.now(),last=state.voiceCooldowns[player.id]||0;
+  if(now-last<650)return;
+  state.voiceCooldowns[player.id]=now;
+  playVoice("hurt",getCharacter(player.characterId));
 }
 function setAmbient(enabled) {
   if(!enabled){
@@ -550,12 +594,15 @@ function applySettingsFromUI() {
   settings.sound=$("sound-toggle").checked;
   settings.music=$("music-toggle").checked;
   settings.shake=$("shake-toggle").checked;
-  saveSettings();setAmbient(settings.music);
+  saveSettings();configureCanvasQuality();setAmbient(settings.music);
   $("settings-status").textContent="Settings saved.";
 }
 function addVfx(x,y,color,type,damage=0) {
-  const count=settings.effects==="low"?5:settings.effects==="high"?28:16;
-  state.vfx.push({x,y,color,type,life:0,maxLife:type==="heavy"?0.8:.55,damage});
+  const touch=window.matchMedia?.("(pointer: coarse)").matches||navigator.maxTouchPoints>0;
+  const count=settings.effects==="low"?2:settings.effects==="high"?(touch?10:20):(touch?5:9);
+  const limit=settings.graphics==="low"?54:settings.graphics==="medium"?95:150;
+  if(state.vfx.length>limit)state.vfx.splice(0,state.vfx.length-limit);
+  state.vfx.push({x,y,color,type,life:0,maxLife:type==="skill4"?.95:type==="heavy"?.8:.55,damage});
   if(settings.effects!=="low"){
     for(let i=0;i<count;i++){
       const angle=Math.random()*Math.PI*2;
@@ -571,6 +618,16 @@ function screenPoint(player, cameraX=0) {
   const scale=.86+(depth+.85)*.085;
   return {x:480+(player.x-cameraX)*78,y:398+depth*27-(Number(player.y)||0)*74,scale};
 }
+function addAttackTravel(attacker,target,action,damage=0,color=null) {
+  if(!attacker||!target)return;
+  const from=screenPoint(attacker,state.cameraX||0),to=screenPoint(target,state.cameraX||0);
+  const palette=paletteFor(getCharacter(attacker.characterId),attacker.id==="you"||attacker.id===state.socket?.id?profile.selectedSkin:"classic");
+  const tint=color||palette.accent;
+  const startX=from.x+(attacker.facing||1)*27*from.scale;
+  const startY=from.y-98*from.scale;
+  state.vfx.push({travel:true,x:startX,y:startY,endX:to.x,endY:to.y-78*to.scale,color:tint,action,damage,life:0,maxLife:action==="skill4"?.62:action==="basic"?.22:.38});
+  if(state.vfx.length>150)state.vfx.splice(0,state.vfx.length-150);
+}
 function onCombatFx(event) {
   const players=getRenderedPlayers();
   const target=players.find(p=>p.id===event.targetId);
@@ -578,25 +635,29 @@ function onCombatFx(event) {
   if(!target)return;
   const point=screenPoint(target,state.cameraX||0);
   const color=event.action==="heal"?"#8ce3a8":event.action==="shield"?"#9adbe8":event.action==="basic"?"#ffd3a0":event.action==="skill1"?"#7be5f2":event.action==="skill2"?"#ffc07a":event.action==="skill3"?"#c9a1ff":"#f49c86";
+  if(attacker&&event.action!=="shield"&&event.action!=="heal")addAttackTravel(attacker,target,event.action,event.damage||0);
   addVfx(point.x,point.y-52,color,event.action,event.damage>0?event.damage:0);
-  if(event.damage>0||event.action==="heal")playSound(event.action==="heal"?"heal":"hit");
-  if(attacker)state.animations[attacker.id]={kind:event.action,until:performance.now()+320};
+  if(event.damage>0){playSound("hit",getCharacter(target.characterId));playHurtVoice(target);}
+  else if(event.action==="heal")playSound("heal");
+  if(attacker)state.animations[attacker.id]={kind:event.action,until:performance.now()+(event.action==="skill4"?900:420)};
+  if(event.damage>0)state.animations[target.id]={kind:"hit",until:performance.now()+250};
   if(event.damage>0&&settings.shake)state.cameraShake=Math.max(state.cameraShake,Math.min(18,4+event.damage*.12));
 }
 
 function makeFighter(id,character,x,z,name) {
-  return {id,name,characterId:character.id,x,z,y:0,vy:0,hp:character.hp,maxHp:character.hp,cooldowns:[0,0,0,0],healCharges:2,attackCd:0,healCd:0,shieldUntil:0,slowUntil:0,guard:false,facing:x<0?1:-1,attackAnim:0,hitFlash:0,knockback:0};
+  return {id,name,characterId:character.id,x,z,y:0,vy:0,hp:character.hp,maxHp:character.hp,cooldowns:[0,0,0,0],healCharges:2,attackCd:0,healCd:0,shieldUntil:0,slowUntil:0,guard:false,facing:x<0?1:-1,attackAnim:0,hitFlash:0,knockback:0,moving:false,superCharge:null,aiTimer:1.1};
 }
 function startArena(mode) {
-  state.mode=mode;state.resultShown=false;state.vfx.length=0;state.floatingTexts.length=0;state.cameraShake=0;
+  state.mode=mode;state.resultShown=false;state.vfx.length=0;state.floatingTexts.length=0;state.cameraShake=0;state.currentMap=MAPS.find(map=>map.id===profile.selectedMap)||MAPS[0];state.onlineSuperCharge=null;state.lastRender=0;state.renderPositions=Object.create(null);
   $("match-overlay").classList.add("hidden");
-  $("arena-mode").textContent=mode==="solo"?"SOLO DUEL":"ONLINE DUEL";
+  $("arena-mode").textContent=mode==="solo"?"TEK OYUNCULU":"ÇEVRİMİÇİ DÜELLO";
+  $("arena-map-label").textContent=state.currentMap.name+(profile.funMode?" · EĞLENCE MODU":"");
   $("arena-room").textContent="";
   $("arena-hint").textContent="A/D move · W/S depth · SPACE jump · J attack · Q/E/R/F skills · C guard · V heal";
   updateSkillButtons();
   showScreen("arena-screen");
   if(mode==="solo"){
-    state.localGame={players:[makeFighter("you",selectedCharacter(),-2.25,0,profile.name),makeFighter("bot",getCharacter("pyro"),2.25,0.1,"ARENA SENTINEL")],remaining:MATCH_SECONDS,end:false,elapsed:0};
+    state.localGame={players:[makeFighter("you",selectedCharacter(),-2.25,0,profile.name),makeFighter("bot",getCharacter("pyro"),2.25,0.1,"ARENA SENTINEL")],remaining:MATCH_SECONDS,end:false,elapsed:0,hazards:profile.funMode?createFunHazards():[]};
     updateHud();
   }else{
     state.localGame=null;
@@ -650,23 +711,38 @@ function applySoloDamage(attacker,target,damage,action) {
   if(target.shieldUntil>performance.now())actual*=.35;
   if(target.guard)actual*=.42;
   target.hp=Math.max(0,target.hp-actual);
-  target.hitFlash=.18;
-  target.knockback=Math.sign(target.x-attacker.x||attacker.facing)*Math.min(1.25,.3+actual/100);
-  addVfx(screenPoint(target,state.cameraX||0).x,screenPoint(target,state.cameraX||0).y-50,action==="basic"?"#ffd5a2":"#c39cff",action,actual);
-  playSound("hit");
+  target.hitFlash=.22;
+  target.knockback=Math.sign(target.x-attacker.x||attacker.facing)*Math.min(1.45,.35+actual/95);
+  const palette=paletteFor(getCharacter(attacker.characterId),attacker.id==="you"?profile.selectedSkin:"classic");
+  addAttackTravel(attacker,target,action,actual,palette.accent);
+  const point=screenPoint(target,state.cameraX||0);
+  addVfx(point.x,point.y-58,palette.accent,action,actual);
+  if(action==="skill4"){
+    addVfx(point.x,point.y-64,palette.color,"skill4",actual);
+    if(settings.shake)state.cameraShake=Math.max(state.cameraShake,17);
+  }
+  playSound("hit",getCharacter(target.characterId));playHurtVoice(target);
 }
-function soloSkill(attacker,target,slot) {
+function soloSkill(attacker,target,slot,charged=false) {
   const character=getCharacter(attacker.characterId);
   const skill=character.skills[slot];
   if(!skill||attacker.cooldowns[slot]>0)return;
+  if(slot===3&&!charged){
+    if(!attacker.superCharge){
+      attacker.superCharge={slot,elapsed:0,duration:2};
+      state.animations[attacker.id]={kind:"charge",until:performance.now()+2100};
+      playVoice("super",character);playSound("super",character);
+    }
+    return;
+  }
+  attacker.superCharge=null;
   attacker.cooldowns[slot]=skill.cooldown;
-  attacker.attackAnim=.42;
-  state.animations[attacker.id]={kind:"skill"+(slot+1),until:performance.now()+450};
+  attacker.attackAnim=slot===3?.88:.46;
+  state.animations[attacker.id]={kind:"skill"+(slot+1),until:performance.now()+(slot===3?1000:500)};
   if(skill.effect==="shield") {
     attacker.shieldUntil=performance.now()+2600;
-    addVfx(screenPoint(attacker,state.cameraX||0).x,screenPoint(attacker,state.cameraX||0).y-55,"#9adbe8","shield",0);
-    playSound("guard");
-    return;
+    const p=screenPoint(attacker,state.cameraX||0);addVfx(p.x,p.y-70,character.accent,"shield",0);
+    playSound("guard",character);return;
   }
   if(skill.flight){attacker.vy=Math.max(attacker.vy,7.4);attacker.y=Math.max(attacker.y,.1);}
   if(skill.effect==="dash")attacker.x=Math.max(-4.4,Math.min(4.4,attacker.x+attacker.facing*.78));
@@ -675,19 +751,31 @@ function soloSkill(attacker,target,slot) {
     applySoloDamage(attacker,target,skill.damage,"skill"+(slot+1));
     if(skill.effect==="snare")target.slowUntil=performance.now()+2200;
     if(["wave","quake","dash"].includes(skill.effect)){
-      target.x=Math.max(-4.4,Math.min(4.4,target.x+Math.sign(target.x-attacker.x||attacker.facing)*.5));
-      target.vy=Math.max(target.vy,1.4);
+      target.x=Math.max(-4.4,Math.min(4.4,target.x+Math.sign(target.x-attacker.x||attacker.facing)*.62));
+      target.vy=Math.max(target.vy,slot===3?2.8:1.4);
     }
   }else{
+    const a=screenPoint(attacker,state.cameraX||0),b=screenPoint(target,state.cameraX||0);
+    state.vfx.push({travel:true,x:a.x+attacker.facing*28,y:a.y-96,endX:b.x,endY:b.y-72,color:character.accent,action:"skill"+(slot+1),life:0,maxLife:slot===3?.62:.38});
     const p=screenPoint(attacker,state.cameraX||0);addVfx(p.x+attacker.facing*48,p.y-40,character.accent,skill.effect,0);
   }
-  playSound("skill");
+  playSound(slot===3?"super":"skill",character);
+}
+function advanceSuperCharge(player,target,dt) {
+  if(!player.superCharge)return;
+  player.superCharge.elapsed+=dt;
+  player.attackAnim=.12;
+  state.animations[player.id]={kind:"charge",until:performance.now()+100};
+  if(player.superCharge.elapsed>=player.superCharge.duration){
+    const slot=player.superCharge.slot;player.superCharge=null;soloSkill(player,target,slot,true);
+  }
 }
 function soloBasic(attacker,target) {
   if(attacker.attackCd>0)return;
-  attacker.attackCd=.43;
-  attacker.attackAnim=.24;
-  state.animations[attacker.id]={kind:"basic",until:performance.now()+250};
+  attacker.attackCd=.48;
+  attacker.attackAnim=.28;
+  state.animations[attacker.id]={kind:"basic",until:performance.now()+300};
+  playSound("swing",getCharacter(attacker.characterId));
   const close=Math.abs(attacker.x-target.x)<1.6&&Math.abs(attacker.z-target.z)<1.05&&Math.abs(attacker.y-target.y)<1.4;
   if(close)applySoloDamage(attacker,target,getCharacter(attacker.characterId).damage,"basic");
 }
@@ -710,6 +798,7 @@ function updateFighterPhysics(player,dt,move) {
   const character=getCharacter(player.characterId);
   const slow=player.slowUntil>performance.now()?.55:1;
   const speed=character.speed||3.2;
+  player.moving=Math.hypot(move.x,move.z)>.08;
   player.x=Math.max(-4.4,Math.min(4.4,player.x+move.x*speed*dt*slow));
   player.z=Math.max(-.85,Math.min(.85,player.z+move.z*speed*dt*.48));
   if(Math.abs(move.x)>.05)player.facing=Math.sign(move.x);
@@ -722,6 +811,33 @@ function updateFighterPhysics(player,dt,move) {
   player.cooldowns=player.cooldowns.map(value=>Math.max(0,value-dt));
   player.attackAnim=Math.max(0,player.attackAnim-dt);
   player.hitFlash=Math.max(0,player.hitFlash-dt);
+}
+function createFunHazards() {
+  const hazards=[];
+  const kinds=["spike","pulse","orb","saw"];
+  for(let i=0;i<5;i++){
+    let x=(Math.random()*6.6)-3.3;
+    if(Math.abs(x)<1.05)x+=x<0?-1.25:1.25;
+    hazards.push({x,z:(Math.random()-.5)*1.2,type:kinds[i%kinds.length],radius:.62,damage:34,nextHit:Object.create(null),phase:Math.random()*6});
+  }
+  return hazards;
+}
+function updateFunHazards(players) {
+  const game=state.localGame;if(!profile.funMode||!game?.hazards?.length)return;
+  const now=performance.now();
+  game.hazards.forEach(hazard=>{
+    players.forEach(player=>{
+      if(player.hp<=0)return;
+      const touching=Math.abs(player.x-hazard.x)<hazard.radius&&Math.abs(player.z-hazard.z)<.42;
+      if(!touching||now<(hazard.nextHit[player.id]||0))return;
+      hazard.nextHit[player.id]=now+1350;
+      player.hp=Math.max(0,player.hp-hazard.damage);player.hitFlash=.25;
+      player.knockback+=Math.sign(player.x-hazard.x||1)*.72;
+      const p=screenPoint(player,state.cameraX||0);
+      addVfx(p.x,p.y-55,state.currentMap.hazard,"hazard",hazard.damage);
+      playSound("hazard",getCharacter(player.characterId));playHurtVoice(player);
+    });
+  });
 }
 function updateSolo(dt) {
   const game=state.localGame;if(!game||game.end)return;
@@ -736,16 +852,33 @@ function updateSolo(dt) {
   if(state.pendingSkill>=0)soloSkill(player,bot,state.pendingSkill);
   if(state.pendingHeal)doHeal(player);
   state.pendingSkill=-1;state.pendingHeal=false;state.pendingJump=false;
+  advanceSuperCharge(player,bot,dt);
 
-  updateFighterPhysics(bot,dt,{x:Math.sign(player.x-bot.x),z:Math.sign(player.z-bot.z)*.45});
-  const distance=Math.abs(player.x-bot.x);
-  bot.guard=distance<1.3&&Math.random()<.012;
-  if(distance>1.35)bot.x+=Math.sign(player.x-bot.x)*getCharacter(bot.characterId).speed*.18*dt;
-  else soloBasic(bot,player);
-  if(bot.cooldowns.some(value=>value<=0)&&distance<2.8&&Math.random()<.006){
-    const slot=bot.cooldowns.findIndex(value=>value<=0);
-    if(slot>=0)soloSkill(bot,player,slot);
+  const dx=player.x-bot.x,dz=player.z-bot.z,absX=Math.abs(dx),absZ=Math.abs(dz);
+  let botX=0;
+  if(absX>1.62)botX=Math.sign(dx);
+  else if(absX<1.08)botX=-Math.sign(dx||1)*.7;
+  const botZ=Math.max(-.72,Math.min(.72,dz*1.15));
+  updateFighterPhysics(bot,dt,{x:botX,z:botZ});
+  if(absX>.08)bot.facing=Math.sign(dx);
+  player.facing=player.x<bot.x?1:-1;
+  if(Math.abs(player.x-bot.x)<1.02&&Math.abs(player.z-bot.z)<.78){
+    bot.x=Math.max(-4.4,Math.min(4.4,bot.x-Math.sign(dx||1)*(.98-Math.abs(player.x-bot.x))*.75));
   }
+  const distance=Math.hypot(player.x-bot.x,(player.z-bot.z)*.8);
+  bot.guard=distance<1.75&&player.attackCd>.2&&Math.random()<.055;
+  if(distance<1.68&&absZ<1.0&&Math.abs(player.y-bot.y)<1.4)soloBasic(bot,player);
+  bot.aiTimer=Math.max(0,bot.aiTimer-dt);
+  if(bot.aiTimer<=0){
+    bot.aiTimer=1.25+Math.random()*1.2;
+    const ready=bot.cooldowns.map((value,index)=>({value,index,skill:getCharacter(bot.characterId).skills[index]})).filter(item=>item.value<=0&&item.skill.damage>0&&distance<=item.skill.range+1.0);
+    if(ready.length&&Math.random()<.72){
+      const pick=ready[Math.floor(Math.random()*ready.length)];
+      soloSkill(bot,player,pick.index);
+    }
+  }
+  advanceSuperCharge(bot,player,dt);
+  updateFunHazards(game.players);
   if(bot.hp<=0){game.end=true;finishMatch(true,"knockout");}
   else if(player.hp<=0){game.end=true;finishMatch(false,"knockout");}
   else if(game.remaining<=0){game.end=true;finishMatch(player.hp>=bot.hp,"time");}
@@ -756,17 +889,17 @@ function finishMatch(won,reason) {
   state.resultShown=true;
   if(won===null){
     profile.matches+=1;
-    addProgress(60,10);
+    addProgress(60,10,1);
   }else if(won){
-    profile.wins+=1;claimTrophiesAfterMatch(true);addProgress(110,25);
+    profile.wins+=1;claimTrophiesAfterMatch(true);addProgress(110,25,3);
   }else{
-    profile.losses+=1;claimTrophiesAfterMatch(false);addProgress(45,0);profile.xp=Math.max(0,profile.xp-10);
+    profile.losses+=1;claimTrophiesAfterMatch(false);addProgress(45,0,1);profile.xp=Math.max(0,profile.xp-10);
   }
   if(won&&profile.wins%3===0)profile.crates.relic=(profile.crates.relic||0)+1;
   saveProfile();renderTrophies();renderCrates();renderPass();
   $("result-kicker").textContent=reason==="time"?t("time_up"):"MATCH COMPLETE";
   $("match-result").textContent=won===null?t("draw"):won?t("victory"):t("defeat");
-  $("match-detail").textContent=won===null?"A draw. 60 XP and 10 shards added.":won?t("reward_win"):t("reward_loss");
+  $("match-detail").textContent=won===null?"Beraberlik: 60 XP, 10 altın ve 1 elmas.":won?"110 XP, 25 altın, 3 elmas ve kupa kazandın.":"45 XP ve 1 elmas kazandın.";
   $("match-overlay").classList.remove("hidden");
   if(won)playSound("reward");
 }
@@ -817,10 +950,20 @@ function sendOnlineInput(now) {
   if(now-state.lastNetworkSend<66)return;
   state.lastNetworkSend=now;
   const move=movementInput();
+  if(state.pendingSkill===3&&!state.onlineSuperCharge){
+    state.onlineSuperCharge={started:now,elapsed:0};
+    playVoice("super",selectedCharacter());playSound("super",selectedCharacter());
+  }
+  let skillToSend=state.pendingSkill;
+  if(state.onlineSuperCharge){
+    state.onlineSuperCharge.elapsed=(now-state.onlineSuperCharge.started)/1000;
+    if(state.onlineSuperCharge.elapsed>=2){skillToSend=3;state.onlineSuperCharge=null;}
+    else skillToSend=-1;
+  }
   state.socket.emit("game:input",{
     x:move.x,z:move.z,jump:state.pendingJump,
     attack:state.held.has("attack")||state.keys.has("j"),
-    skill:state.pendingSkill,guard:state.held.has("guard")||state.keys.has("c"),
+    skill:skillToSend,guard:state.held.has("guard")||state.keys.has("c"),
     heal:state.pendingHeal
   });
   state.pendingJump=false;state.pendingSkill=-1;state.pendingHeal=false;
@@ -828,19 +971,23 @@ function sendOnlineInput(now) {
 function leaveArena() {
   state.keys.clear();state.held.clear();state.stick={x:0,z:0};state.pendingSkill=-1;state.pendingHeal=false;state.pendingJump=false;
   if(state.socket&&state.mode==="online")state.socket.emit("room:leave");
-  state.onlineRoom=null;state.roomCode="";state.localGame=null;
+  state.onlineRoom=null;state.roomCode="";state.localGame=null;state.onlineSuperCharge=null;state.currentMap=MAPS.find(map=>map.id===profile.selectedMap)||MAPS[0];
   showScreen("menu-screen");
 }
 function updateSkillHud() {
   const players=getRenderedPlayers();
   const player=state.mode==="solo"?players[0]:players.find(p=>p.id===state.socket?.id);
   if(!player)return;
+  const character=getCharacter(player.characterId);
   const cooldowns=player.cooldowns||[0,0,0,0];
   cooldowns.forEach((value,index)=>{
-    const node=$("cooldown-"+index);
-    const skill=selectedCharacter().skills[index];
+    const node=$("cooldown-"+index),label=$("cooldown-label-"+index);
+    const skill=character.skills[index];
     node.style.transform="scaleY("+Math.max(0,Math.min(1,value/(skill.cooldown||1)))+")";
+    label.textContent=value>.05?value.toFixed(1)+"s":"";
   });
+  const basic=state.mode==="solo"?(player.attackCd||0):(player.attackCooldown||state.onlineAttackCd||0);
+  $("basic-cooldown-label").textContent=basic>.05?basic.toFixed(1)+"s":"";
   $("heal-count").textContent=player.healCharges??2;
 }
 
@@ -1263,6 +1410,7 @@ function bindInterface() {
 }
 function initialize() {
   $("player-name").value=profile.name;
+  configureCanvasQuality();
   $("account-name").value=profile.name;
   $("language-select").value=settings.language;
   $("graphics-select").value=settings.graphics;
@@ -1273,7 +1421,7 @@ function initialize() {
   $("avatar-picker").querySelectorAll("button").forEach(button=>button.classList.toggle("selected",button.dataset.avatar===profile.avatar));
   applyLanguage();saveSettings();updateProfileUI();
   bindInterface();connectSocket();initSplash();
-  renderCharacters();renderPass();renderTrophies();renderCrates();
+  renderCharacters();renderPass();renderTrophies();renderCrates();renderMaps();renderShop();
   requestAnimationFrame(frame);
 }
 initialize();
