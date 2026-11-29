@@ -8,10 +8,13 @@ test("the opening intro element exists and is animated", async () => {
   const html = await read("../index.html");
   const css = await read("../style.css");
   const game = await read("../game.js");
-  assert.match(html, /id="splash-intro"[^>]*>EĞLENCESİNE :D<\/div>/);
+  assert.match(html, /id="splash-intro"[^>]*><span class="intro-word intro-word-main">EĞLENCESİNE<\/span><span class="intro-word intro-word-smile">:D<\/span><\/div>/);
   assert.match(css, /\.splash-intro\.is-visible/);
-  assert.match(css, /@keyframes intro-rise/);
+  assert.match(css, /@keyframes intro-word-left/);
+  assert.match(css, /@keyframes intro-word-right/);
   assert.match(game, /function initSplash\(\)/);
+  assert.match(game, /const checkpoints=\[8,17,26,35,44,53,62,71,80,89\]/);
+  assert.match(game, /progressBar\.style\.width="100%"/);
   assert.match(game, /if\(!intro\)[\s\S]*?startLoading\(\)/);
 });
 
@@ -28,7 +31,9 @@ test("all direct game DOM lookups point to real HTML IDs", async () => {
 
 test("the menu and arena both use faceless stickman artwork", async () => {
   const game = await read("../game.js");
-  assert.match(game, /function fighterSvg\([\s\S]*?faceless stick fighter/);
+  assert.match(game, /function fighterSvg\([\s\S]*?faceless stick fighter with hybrid armor/);
+  assert.match(game, /function drawHybridDetails\(/);
+  assert.match(game, /function drawOpenPalm\(/);
   assert.match(game, /function drawStickman\([\s\S]*?Featureless circular head/);
   assert.match(game, /drawStickman\(player,performance\.now\(\)\)/);
   assert.doesNotMatch(game, /function drawBeast\(/);
