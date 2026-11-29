@@ -597,6 +597,11 @@ function openCrate(crateId) {
   else if(crateId==="cursed"&&chance<.88&&available.length)reward=available[Math.floor(Math.random()*available.length)];
   else if(crateId==="void"&&chance<.95&&available.length)reward=available[Math.floor(Math.random()*available.length)];
   const reveal=$("crate-reveal");
+  reveal.classList.remove("rarity-end","rarity-super","rarity-legendary","rarity-coins");
+  if(reward){
+    const rarityClass=reward.rarity==="Efsanevi"||reward.rarity==="Legendary"?"rarity-legendary":reward.rarity==="Süper Ender"?"rarity-super":"rarity-end";
+    reveal.classList.add(rarityClass);
+  }else reveal.classList.add("rarity-coins");
   const revealVisual=$("crate-reveal-visual");
   revealVisual.className="crate-reveal-visual silhouette";
   revealVisual.innerHTML=reward?fighterSvg(reward,"classic"):"🪙";
