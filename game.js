@@ -524,7 +524,7 @@ function updateSolo(dt) {
   updateFighterPhysics(player,dt,move);
   player.guard=state.held.has("guard")||state.keys.has("c");
   if(state.pendingJump&&player.y<=.001)player.vy=6.4;
-  if(state.held.has("attack"))soloBasic(player,bot);
+  if(state.held.has("attack")||state.keys.has("j"))soloBasic(player,bot);
   if(state.pendingSkill>=0)soloSkill(player,bot,state.pendingSkill);
   if(state.pendingHeal)doHeal(player);
   state.pendingSkill=-1;state.pendingHeal=false;state.pendingJump=false;
@@ -574,6 +574,7 @@ function connectSocket() {
     state.socket.on("match:start",()=>{if(state.screen!=="arena-screen")startArena("online");});
     state.socket.on("room:state",(room)=>{
       state.onlineRoom=room;
+      (room.players||[]).forEach((player)=>{player.guard=player.guarding===true;player.shieldUntil=player.shield?performance.now()+130:0;});
       if(room.status==="playing"&&(state.screen!=="arena-screen"||state.mode!=="online"))startArena("online");
       if(room.status==="waiting"&&state.screen!=="arena-screen")$("online-status").textContent=t("waiting");
       updateHud();
