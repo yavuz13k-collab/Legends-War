@@ -40,9 +40,9 @@ const TEXT = {
 
 const defaultProfile = () => ({
   name:"RiftRunner",avatar:"◈",level:1,xp:0,passXp:0,coins:0,gems:0,trophies:0,wins:0,losses:0,
-  unlocked:["mizu"],selected:"mizu",selectedSkin:"classic",ownedSkins:["classic"],selectedMap:"reef",funMode:false,
+  unlocked:["mizu"],selected:"mizu",selectedSkin:"classic",ownedSkins:["classic"],characterSkins:{},characterTrophies:{mizu:0},selectedMap:"reef",funMode:false,
   crates:{scrap:1,relic:0,cursed:0,void:0},
-  passClaimed:[],trophyClaims:[],matches:0
+  passClaimed:[],trophyClaims:[],matches:0,dailyGiftDate:""
 });
 
 function loadJson(key,fallback) {
@@ -52,16 +52,30 @@ function loadJson(key,fallback) {
 function loadProfile() {
   const fallback=defaultProfile();
   const value=loadJson(PROFILE_KEY,fallback);
-  return {...fallback,...value,crates:{...fallback.crates,...(value.crates||{})},unlocked:Array.from(new Set(["mizu",...(Array.isArray(value.unlocked)?value.unlocked:[])])),ownedSkins:Array.from(new Set(["classic",...(Array.isArray(value.ownedSkins)?value.ownedSkins:[])])),selectedSkin:SKINS.some(s=>s.id===value.selectedSkin&&Array.isArray(value.ownedSkins)&&value.ownedSkins.includes(s.id))?value.selectedSkin:"classic",selectedMap:MAPS.some(m=>m.id===value.selectedMap)?value.selectedMap:"reef",funMode:value.funMode===true,gems:Math.max(0,Number(value.gems)||0)};
+  const unlocked=Array.from(new Set(["mizu",...(Array.isArray(value.unlocked)?value.unlocked:[])]));
+  const ownedSkins=Array.from(new Set(["classic",...(Array.isArray(value.ownedSkins)?value.ownedSkins:[])]));
+  const characterTrophies=value.characterTrophies&&typeof value.characterTrophies==="object"
+    ? {...value.characterTrophies}
+    : {[CHARACTERS.some(c=>c.id===value.selected)?value.selected:"mizu"]:Math.max(0,Number(value.trophies)||0)};
+  for(const character of CHARACTERS)characterTrophies[character.id]=Math.max(0,Number(characterTrophies[character.id])||0);
+  const characterSkins=value.characterSkins&&typeof value.characterSkins==="object"?{...value.characterSkins}:{};
+  for(const id of Object.keys(characterSkins))if(!ownedSkins.includes(characterSkins[id]))delete characterSkins[id];
+  return {...fallback,...value,crates:{...fallback.crates,...(value.crates||{})},unlocked,ownedSkins,characterSkins,characterTrophies,
+    trophies:Object.values(characterTrophies).reduce((sum,n)=>sum+n,0),
+    selectedSkin:SKINS.some(s=>s.id===value.selectedSkin&&ownedSkins.includes(s.id))?value.selectedSkin:"classic",
+    selectedMap:MAPS.some(m=>m.id===value.selectedMap)?value.selectedMap:"reef",
+    funMode:value.funMode===true,gems:Math.max(0,Number(value.gems)||0)};
 }
 const profile=loadProfile();
+const DEFAULT_BINDINGS={attack:"j",skill0:"q",skill1:"e",skill2:"r",skill3:"f",guard:"c",heal:"v",jump:" "};
 const settings={graphics:"medium",effects:"medium",sound:true,music:false,shake:true,language:"tr",...loadJson(SETTINGS_KEY,{})};
+settings.bindings={...DEFAULT_BINDINGS,...(settings.bindings||{})};
 
 const state={
   profile,settings,screen:"menu-screen",keys:new Set(),held:new Set(),stick:{x:0,z:0},pendingSkill:-1,pendingHeal:false,pendingJump:false,
   socket:null,roomCode:"",onlineRoom:null,mode:"solo",localGame:null,resultShown:false,lastFrame:performance.now(),
   cameraShake:0,hitStopUntil:0,vfx:[],floatingTexts:[],animations:Object.create(null),audio:null,ambient:null,lastNetworkSend:0,
-  joystickPointer:null,buttonPointers:new Map(),renderPositions:Object.create(null),currentMap:MAPS[0],lastRender:0,onlineAttackCd:0,onlineSuperCharge:null,voiceCooldowns:Object.create(null)
+  joystickPointer:null,buttonPointers:new Map(),renderPositions:Object.create(null),currentMap:MAPS[0],lastRender:0,onlineAttackCd:0,onlineSuperCharge:null,voiceCooldowns:Object.create(null),voiceLineTimes:Object.create(null),superOwnerId:null,pendingSkinId:null,rebindAction:null,emoteBubbles:[]
 };
 
 
@@ -166,6 +180,17 @@ function updateProfileUI() {
   $("home-trophy-count").textContent=profile.trophies;
   $("home-trophy-progress").style.width=Math.max(0,Math.min(100,(profile.trophies-previous)/(nextTrophy-previous)*100))+"%";
   $("home-trophy-next").textContent=nextStep?(nextTrophy-profile.trophies)+" kupa · "+nextStep.reward:"Tüm ana ödüller açıldı";
+  const trophyReady=TROPHY_STEPS.some((step,index)=>profile.trophies>=step.at&&!profile.trophyClaims.includes(index));
+  $("home-trophy-alert")?.classList.toggle("hidden",!trophyReady);
+  $("top-trophy-alert")?.classList.toggle("hidden",!trophyReady);
+  if($("account-status-name"))$("account-status-name").textContent=profile.name;
+  $("trophy-shortcut-alert")?.classList.toggle("hidden",!trophyReady);
+  $("pass-shortcut-alert")?.classList.toggle("hidden",!PASS_REWARDS.some((reward,index)=>profile.passXp>=reward.xp&&!profile.passClaimed.includes(index)));
+  $("crate-shortcut-alert")?.classList.toggle("hidden",!Object.values(profile.crates).some(count=>count>0));
+  const today=new Date().toLocaleDateString("en-CA");
+  const giftReady=profile.dailyGiftDate!==today;
+  $("daily-gift-button")?.classList.toggle("claimed",!giftReady);
+  if($("daily-gift-button"))$("daily-gift-button").textContent=giftReady?"GÜNLÜK HEDİYEYİ AL":"BUGÜN ALINDI";
   const needed=xpNeeded();
   $("xp-fill").style.width=Math.min(100,profile.xp/needed*100)+"%";
   $("xp-label").textContent=profile.xp+" / "+needed+" XP";
@@ -178,23 +203,30 @@ function selectedCharacter() {
 function getSkin(id=profile.selectedSkin) {
   return SKINS.find(skin=>skin.id===id)||SKINS[0];
 }
-function paletteFor(character,skinId=profile.selectedSkin) {
+function characterSkin(characterId) {
+  return profile.characterSkins?.[characterId] || (characterId===profile.selected?profile.selectedSkin:"classic");
+}
+function paletteFor(character,skinId=characterSkin(character.id)) {
   const skin=getSkin(skinId);
   return {color:skin.color||character.color,accent:skin.accent||character.accent};
 }
-function fighterSvg(character,skinId="classic") {
+function fighterSvg(character,skinId=characterSkin(character.id)) {
   const palette=paletteFor(character,skinId);
   const color=palette.color,accent=palette.accent;
-  // Thin limbs, a straight torso and a plain round head keep every fighter a stickman.
-  return '<svg class="fighter-svg" viewBox="0 0 180 230" role="img" aria-label="'+character.name+' faceless stick fighter">'+
+  const detail={
+    abyss:'<path d="M111 77 L138 58 L132 91 L153 105 L126 111 Z" fill="'+accent+'" opacity=".9"/><path d="M57 84 L38 67 L43 100 L24 119 L59 112 Z" fill="'+color+'" stroke="'+accent+'" stroke-width="3"/><path d="M96 132 Q134 145 144 178 L126 194 Q117 159 88 150" fill="none" stroke="'+accent+'" stroke-width="7" stroke-linecap="round"/>',
+    bastion:'<path d="M107 72 L143 65 L154 95 L130 116 L101 101 Z" fill="'+color+'" stroke="'+accent+'" stroke-width="4"/><path d="M54 74 L35 49 L25 87 L46 104 Z" fill="#283044" stroke="'+accent+'" stroke-width="3"/><path d="M119 111 L151 119 L144 145 L114 139 Z" fill="#7f8ba0" stroke="'+accent+'" stroke-width="3"/>',
+    cinder:'<path d="M62 65 L40 24 L69 45 L80 17 L91 62 Z" fill="'+accent+'" stroke="'+color+'" stroke-width="3"/><path d="M112 80 L147 70 L153 104 L123 119 L103 102 Z" fill="#3d2830" stroke="'+accent+'" stroke-width="4"/><path d="M95 147 Q137 171 124 202" fill="none" stroke="'+accent+'" stroke-width="8" stroke-linecap="round"/>',
+    thorn:'<path d="M63 73 L43 42 L48 84 L23 97 L56 108 Z" fill="'+color+'" stroke="'+accent+'" stroke-width="3"/><path d="M111 78 L139 58 L134 96 L154 111 L124 113 Z" fill="#344738" stroke="'+accent+'" stroke-width="3"/><path d="M97 143 Q139 149 152 183" fill="none" stroke="'+accent+'" stroke-width="6" stroke-linecap="round"/><path d="M130 176 L150 164 L145 192 Z" fill="'+color+'" stroke="'+accent+'" stroke-width="2"/>',
+    mantis:'<path d="M57 79 L22 35 L32 88 L9 117 L53 105 Z" fill="'+color+'" stroke="'+accent+'" stroke-width="3"/><path d="M117 78 L151 38 L138 94 L169 112 L125 111 Z" fill="'+accent+'" stroke="'+color+'" stroke-width="3"/><path d="M104 127 L151 108 L137 151 L116 146 Z" fill="#4b4a59" stroke="'+accent+'" stroke-width="3"/>',
+    specter:'<path d="M60 75 L27 47 L36 92 L12 113 L55 105 Z" fill="#252538" stroke="'+accent+'" stroke-width="3"/><path d="M118 80 L153 56 L145 103 L172 119 L129 111 Z" fill="'+color+'" stroke="'+accent+'" stroke-width="3"/><path d="M94 146 Q146 153 153 202" fill="none" stroke="'+accent+'" stroke-width="8" stroke-linecap="round"/><circle cx="153" cy="203" r="9" fill="'+color+'" stroke="'+accent+'" stroke-width="3"/>'
+  }[character.shape]||"";
+  return '<svg class="fighter-svg" viewBox="0 0 180 230" role="img" aria-label="'+character.name+' faceless hybrid stick fighter">'+
     '<ellipse cx="90" cy="211" rx="37" ry="7" fill="#000" opacity=".38"/>'+
-    '<circle cx="90" cy="116" r="68" fill="'+color+'" opacity=".08"/>'+
-    '<g fill="none" stroke="#0b1220" stroke-width="17" stroke-linecap="round" stroke-linejoin="round">'+
-      '<path d="M90 64 L90 130 M83 76 L60 103 L43 132 M97 76 L120 103 L138 131 M86 128 L72 164 L58 204 M94 128 L108 164 L124 204"/>'+
-    '</g>'+
-    '<g fill="none" stroke="'+color+'" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">'+
-      '<path d="M90 64 L90 130 M83 76 L60 103 L43 132 M97 76 L120 103 L138 131 M86 128 L72 164 L58 204 M94 128 L108 164 L124 204"/>'+
-    '</g>'+
+    '<circle cx="90" cy="116" r="68" fill="'+color+'" opacity=".08"/>'+detail+
+    '<g fill="none" stroke="#0b1220" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"><path d="M90 64 L90 130 M83 76 L60 103 L43 132 M97 76 L120 103 L138 131 M86 128 L72 164 L58 204 M94 128 L108 164 L124 204"/></g>'+
+    '<g fill="none" stroke="'+color+'" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"><path d="M90 64 L90 130 M83 76 L60 103 L43 132 M97 76 L120 103 L138 131 M86 128 L72 164 L58 204 M94 128 L108 164 L124 204"/></g>'+
+    '<path d="M104 75 L128 72 L139 91 L121 105 L101 98 Z" fill="#111b2a" stroke="'+accent+'" stroke-width="3"/><circle cx="124" cy="87" r="4" fill="'+accent+'"/>'+
     '<path d="M83 78 L97 78" stroke="'+accent+'" stroke-width="4" stroke-linecap="round"/>'+
     '<circle cx="60" cy="103" r="4" fill="'+accent+'"/><circle cx="120" cy="103" r="4" fill="'+accent+'"/>'+
     '<circle cx="72" cy="164" r="4" fill="'+accent+'"/><circle cx="108" cy="164" r="4" fill="'+accent+'"/>'+
@@ -207,7 +239,7 @@ function renderHomeHero() {
   const character=selectedCharacter();
   const visual=$("home-hero-visual");
   if(!visual)return;
-  visual.innerHTML=fighterSvg(character,profile.selectedSkin);
+  visual.innerHTML=fighterSvg(character,characterSkin(character.id));
   $("home-hero-name").textContent=character.name;
   $("home-hero-role").textContent=character.role.toUpperCase();
   $("home-hero-hp").textContent=character.hp;
@@ -257,42 +289,39 @@ function initSplash() {
   const progressBar=$("load-progress");
   const progressLabel=$("load-label");
   const enterButton=$("splash-enter");
-
-  // A missing intro animation must never stop the whole game from initializing.
   if(!content||!progressBar||!progressLabel||!enterButton){
     console.error("Splash screen is missing required loading elements.");
+    $("splash-screen")?.classList.add("hidden");
+    $("app-root")?.classList.remove("hidden");
     return;
   }
-
   const startLoading=()=>{
     if(intro)intro.classList.add("hidden");
     content.classList.remove("hidden");
     progressBar.style.width="0%";
     enterButton.classList.add("hidden");
-    let progress=0;
-    const timer=window.setInterval(()=>{
-      progress=Math.min(100,progress+7);
-      progressBar.style.width=progress+"%";
-      progressLabel.textContent="Oyun hazırlanıyor · "+progress+"%";
-      if(progress>=100){
-        window.clearInterval(timer);
-        progressLabel.textContent="ARENA HAZIR";
-        enterButton.classList.remove("hidden");
+    const checkpoints=[8,17,26,35,44,53,62,71,80,89];
+    let index=0;
+    const advance=()=>{
+      const value=checkpoints[index++];
+      progressBar.style.width=value+"%";
+      progressLabel.textContent="Oyun hazırlanıyor · "+value+"%";
+      if(value===89){
+        window.setTimeout(()=>{
+          progressBar.style.width="100%";
+          progressLabel.textContent="ARENA HAZIR";
+          window.setTimeout(()=>enterGame(),260);
+        },2000);
+        return;
       }
-    },100);
+      if(index<checkpoints.length)window.setTimeout(advance,115);
+    };
+    window.setTimeout(advance,120);
   };
-
   progressBar.style.width="0%";
   enterButton.classList.add("hidden");
   content.classList.add("hidden");
-
-  // If an older cached HTML file is opened, skip the intro but still reach loading.
-  if(!intro){
-    console.warn("Splash intro element is missing; continuing to the loading screen.");
-    startLoading();
-    return;
-  }
-
+  if(!intro){startLoading();return;}
   intro.classList.remove("hidden","is-leaving","is-visible");
   intro.classList.add("is-visible");
   window.setTimeout(()=>{
@@ -368,23 +397,43 @@ function renderMaps() {
   $("fun-mode-toggle").checked=profile.funMode;
   $("fun-mode-status").textContent=profile.funMode?"AÇIK":"KAPALI";
 }
+function openSkinEquip(id) {
+  const select=$("skin-equip-character");
+  if(!select)return;
+  state.pendingSkinId=id;
+  select.replaceChildren();
+  CHARACTERS.forEach(character=>{
+    const option=document.createElement("option");option.value=character.id;
+    option.textContent=character.name+(profile.unlocked.includes(character.id)?"":" · KİLİTLİ");select.append(option);
+  });
+  $("skin-equip-title").textContent=getSkin(id).name+" kostümünü hangi savaşçıya giydirmek istiyorsun?";
+  $("skin-equip-panel").classList.remove("hidden");
+}
+function confirmSkinEquip() {
+  const characterId=$("skin-equip-character").value;
+  if(!state.pendingSkinId||!profile.unlocked.includes(characterId))return;
+  profile.characterSkins[characterId]=state.pendingSkinId;
+  if(characterId===profile.selected)profile.selectedSkin=state.pendingSkinId;
+  saveProfile();$("skin-equip-panel").classList.add("hidden");state.pendingSkinId=null;
+  renderShop();renderHomeHero();renderCharacters();playSound("reward");
+}
 function buySkin(id) {
   const skin=getSkin(id);
-  if(profile.ownedSkins.includes(id)){
-    profile.selectedSkin=id;saveProfile();renderShop();renderHomeHero();renderCharacters();playSound("select");return;
-  }
-  if(skin.costCoins>0&&profile.coins<skin.costCoins){$("shop-status").textContent="Yeterli altının yok. Maç kazanarak altın biriktir.";return;}
-  if(skin.costGems>0&&profile.gems<skin.costGems){$("shop-status").textContent="Yeterli elmasın yok. Maçlardan elmas kazanabilirsin.";return;}
-  profile.coins-=skin.costCoins;profile.gems-=skin.costGems;
-  profile.ownedSkins.push(id);profile.selectedSkin=id;saveProfile();
-  renderShop();renderHomeHero();renderCharacters();playSound("reward");
+  if(!profile.ownedSkins.includes(id)){
+    if(skin.costCoins>0&&profile.coins<skin.costCoins){$("shop-status").textContent="Yeterli altının yok. Maç kazanarak altın biriktir.";return;}
+    if(skin.costGems>0&&profile.gems<skin.costGems){$("shop-status").textContent="Yeterli elmasın yok. Maçlardan elmas kazanabilirsin.";return;}
+    profile.coins-=skin.costCoins;profile.gems-=skin.costGems;
+    profile.ownedSkins.push(id);saveProfile();playSound("reward");
+  }else playSound("select");
+  renderShop();openSkinEquip(id);
 }
 function renderShop() {
   const grid=$("shop-grid");if(!grid)return;
   grid.replaceChildren();
+  const activeSkin=characterSkin(profile.selected);
   SKINS.forEach(skin=>{
     const owned=profile.ownedSkins.includes(skin.id);
-    const active=profile.selectedSkin===skin.id;
+    const active=activeSkin===skin.id;
     const card=document.createElement("article");card.className="skin-card"+(active?" active":"");
     const swatch=document.createElement("div");swatch.className="skin-swatch";
     swatch.style.setProperty("--skin-color",skin.color||"#6bc7dc");swatch.style.setProperty("--skin-accent",skin.accent||"#c9f7ff");
@@ -392,14 +441,12 @@ function renderShop() {
     swatch.innerHTML=fighterSvg(previewCharacter,skin.id);
     const title=document.createElement("h3");title.textContent=skin.name;
     const description=document.createElement("p");
-    description.textContent=owned?(active?"ŞU AN KULLANILIYOR":"Açıldı · Seçebilirsin"):(skin.costCoins?skin.costCoins+" ALTIN":skin.costGems+" ELMAS");
-    const button=document.createElement("button");button.textContent=active?"SEÇİLİ":owned?"KULLAN":"SATIN AL";
+    description.textContent=owned?(active?"SEÇİLİ SAVAŞÇIDA":"Açıldı · Bir savaşçıya giydir"):(skin.costCoins?skin.costCoins+" ALTIN":skin.costGems+" ELMAS");
+    const button=document.createElement("button");button.textContent=owned?(active?"SEÇİLİ":"KARAKTERE GİYDİR"):"SATIN AL";
     button.addEventListener("click",()=>buySkin(skin.id));
     card.append(swatch,title,description,button);grid.append(card);
   });
-  let note=$("shop-status");
-  if(!note){note=document.createElement("p");note.id="shop-status";note.className="status-message";grid.after(note);}
-  note.textContent="ALTIN: "+profile.coins+" · ELMAS: "+profile.gems;
+  $("shop-status").textContent="ALTIN: "+profile.coins+" · ELMAS: "+profile.gems+" · Seçili savaşçı: "+selectedCharacter().name;
 }
 
 function renderCharacters() {
@@ -414,8 +461,9 @@ function renderCharacters() {
     const top=document.createElement("div"); top.className="character-top";
     const rarity=document.createElement("span"); rarity.className="rarity"+(character.rarity==="Efsanevi"||character.rarity==="Legendary"?" legendary":""); rarity.textContent=character.rarity.toUpperCase();
     const status=document.createElement("span"); status.textContent=owned?"OWNED":"LOCKED"; top.append(rarity,status);
+    const trophyLabel=document.createElement("small"); trophyLabel.className="character-trophy-count"; trophyLabel.textContent="🏆 "+(profile.characterTrophies[character.id]||0)+" KUPA";
     const art=document.createElement("div"); art.className="character-art";
-    const mini=document.createElement("div"); mini.className="fighter-preview"; mini.innerHTML=fighterSvg(character,profile.ownedSkins.includes(profile.selectedSkin)?profile.selectedSkin:"classic"); art.append(mini);
+    const mini=document.createElement("div"); mini.className="fighter-preview"; mini.innerHTML=fighterSvg(character,characterSkin(character.id)); art.append(mini);
     const name=document.createElement("h3"); name.textContent=character.name;
     const desc=document.createElement("p"); desc.textContent=character.role+" · "+character.description;
     const stats=document.createElement("div"); stats.className="character-card-stats"; stats.textContent="HP "+character.hp+"  ·  ATK "+character.damage;
@@ -425,7 +473,7 @@ function renderCharacters() {
       if(!owned)return;
       profile.selected=character.id; saveProfile(); renderCharacters(); playSound("select");
     });
-    card.append(top,art,name,desc,stats,select); grid.append(card);
+    card.append(top,trophyLabel,art,name,desc,stats,select); grid.append(card);
   });
 
   const detail=$("character-detail");
@@ -434,7 +482,7 @@ function renderCharacters() {
   const kicker=document.createElement("p"); kicker.className="eyebrow"; kicker.textContent="SELECTED MACHINE-BEAST";
   const visual=document.createElement("div"); visual.className="character-detail-art";
   visual.style.setProperty("--hero-color",selected.color);
-  visual.innerHTML=fighterSvg(selected,profile.selectedSkin);
+  visual.innerHTML=fighterSvg(selected,characterSkin(selected.id));
   const title=document.createElement("h2"); title.textContent=selected.name;
   const role=document.createElement("p"); role.className="character-detail-role"; role.textContent=selected.role+" · "+selected.rarity;
   const description=document.createElement("p"); description.className="character-detail-description"; description.textContent=selected.description;
@@ -486,16 +534,28 @@ function renderPass() {
 function renderTrophies() {
   $("trophy-total").textContent=profile.trophies;
   const track=$("trophy-track"); track.replaceChildren();
+  const stages=[
+    {at:0,name:"DEMİR KIYISI",sub:"İlk adımlar",icon:"⚒"},
+    {at:250,name:"KOR TAPINAĞI",sub:"Kıvılcımlar yükseliyor",icon:"🔥"},
+    {at:600,name:"KÖK BAHÇESİ",sub:"Eski güç uyanıyor",icon:"🌿"},
+    {at:1000,name:"GÖK KAPISI",sub:"Bulutların ötesi",icon:"☁"},
+    {at:1600,name:"YILDIZ UÇURUMU",sub:"Efsane sınırı",icon:"✦"},
+    {at:2200,name:"BOŞLUK TAHTI",sub:"En yüksek aşama",icon:"⬢"}
+  ];
+  const stage=stages.filter(item=>profile.trophies>=item.at).slice(-1)[0]||stages[0];
+  const banner=$("trophy-stage-banner");
+  if(banner){banner.dataset.stage=String(stages.indexOf(stage));$("trophy-stage-icon").textContent=stage.icon;$("trophy-stage-name").textContent=stage.name;$("trophy-stage-sub").textContent=stage.sub;}
   TROPHY_STEPS.forEach((step,index)=>{
     const claimed=profile.trophyClaims.includes(index);
     const eligible=profile.trophies>=step.at;
-    const row=document.createElement("div"); row.className="trophy-step"+(claimed?" claimed":"");
+    const row=document.createElement("div"); row.className="trophy-step"+(claimed?" claimed":"")+(eligible&&!claimed?" reward-ready":"");
     const icon=document.createElement("div"); icon.className="trophy-icon"; icon.textContent=index===4?"⬢":"♜";
     const info=document.createElement("div");
     const name=document.createElement("b"); name.textContent=step.title;
-    const detail=document.createElement("small"); detail.textContent=step.at+" TROPHIES · "+step.reward;
+    if(eligible&&!claimed){const alert=document.createElement("span");alert.className="reward-alert inline-reward-alert";alert.textContent="!";name.append(alert);}
+    const detail=document.createElement("small"); detail.textContent=step.at+" KUPA · "+step.reward;
     info.append(name,detail);
-    const button=document.createElement("button"); button.className="secondary-btn"; button.textContent=claimed?"CLAIMED":eligible?"CLAIM":"LOCKED"; button.disabled=!eligible||claimed; button.style.minHeight="34px"; button.style.padding="0 12px";
+    const button=document.createElement("button"); button.className="secondary-btn"; button.textContent=claimed?"ALINDI":eligible?"ÖDÜLÜ AL":"KİLİTLİ"; button.disabled=!eligible||claimed; button.style.minHeight="34px"; button.style.padding="0 12px";
     button.addEventListener("click",()=>{
       if(!eligible||claimed)return;
       profile.trophyClaims.push(index);
@@ -531,29 +591,59 @@ function openCrate(crateId) {
   if(crateId==="cursed")pool=CHARACTERS.filter(c=>c.rarity==="Süper Ender"||c.rarity==="Efsanevi"||c.rarity==="Legendary");
   if(crateId==="void")pool=CHARACTERS.filter(c=>c.rarity==="Efsanevi"||c.rarity==="Legendary");
   const chance=Math.random();
+  const available=pool.filter(c=>!profile.unlocked.includes(c.id));
   let reward=null;
-  if(crateId==="scrap"&&chance<.54)reward=pool.filter(c=>!profile.unlocked.includes(c.id))[0];
-  else if(crateId==="relic"&&chance<.78)reward=pool.filter(c=>!profile.unlocked.includes(c.id))[Math.floor(Math.random()*Math.max(1,pool.filter(c=>!profile.unlocked.includes(c.id)).length))];
-  else if(crateId==="cursed"&&chance<.88)reward=pool.filter(c=>!profile.unlocked.includes(c.id))[Math.floor(Math.random()*Math.max(1,pool.filter(c=>!profile.unlocked.includes(c.id)).length))];
-  else if(crateId==="void"&&chance<.95)reward=pool.filter(c=>!profile.unlocked.includes(c.id))[Math.floor(Math.random()*Math.max(1,pool.filter(c=>!profile.unlocked.includes(c.id)).length))];
+  if(crateId==="scrap"&&chance<.54)reward=available[0]||null;
+  else if(crateId==="relic"&&chance<.78&&available.length)reward=available[Math.floor(Math.random()*available.length)];
+  else if(crateId==="cursed"&&chance<.88&&available.length)reward=available[Math.floor(Math.random()*available.length)];
+  else if(crateId==="void"&&chance<.95&&available.length)reward=available[Math.floor(Math.random()*available.length)];
+  const reveal=$("crate-reveal");
+  const revealVisual=$("crate-reveal-visual");
+  revealVisual.className="crate-reveal-visual silhouette";
+  revealVisual.innerHTML=reward?fighterSvg(reward,"classic"):"🪙";
+  $("crate-reveal-name").textContent="???";
+  $("crate-reveal-detail").textContent="KASA AÇILIYOR...";
+  reveal.classList.remove("hidden","revealed");
+  reveal.classList.add("revealing");
   if(reward){
     grantCharacter(reward.id);
-    $("crate-result").textContent="UNLOCKED: "+reward.name+" · "+reward.rarity;
+    $("crate-result").textContent="YENİ SAVAŞÇI: "+reward.name+" · "+reward.rarity;
+    $("crate-reveal-name").textContent=reward.name;
+    $("crate-reveal-detail").textContent=reward.role+" · "+reward.rarity+" savaşçısı açıldı!";
+    $("crate-reveal-visual").style.setProperty("--reveal-color",reward.color);
+    window.setTimeout(()=>{reveal.classList.remove("revealing");reveal.classList.add("revealed");$("crate-reveal-visual").classList.remove("silhouette");playSound("reward",reward);playBattleLine(reward,"crate-"+reward.id,true);},1700);
   }else{
     const shards=crateId==="void"?300:crateId==="cursed"?180:crateId==="relic"?100:45;
     profile.coins+=shards;
-    $("crate-result").textContent=t("crate_duplicate")+" +"+shards+" shards.";
+    $("crate-result").textContent=t("crate_duplicate")+" +"+shards+" altın.";
+    $("crate-reveal-name").textContent="ALTIN +"+shards;
+    $("crate-reveal-detail").textContent="Bu kasadan tekrar savaşçı çıkmadı.";
+    $("crate-reveal-visual").style.setProperty("--reveal-color","#e7b84f");
+    window.setTimeout(()=>{reveal.classList.remove("revealing");reveal.classList.add("revealed");$("crate-reveal-visual").classList.remove("silhouette");},1700);
   }
   saveProfile();renderCharacters();renderCrates();playSound("crate");
 }
+function claimDailyGift() {
+  const today=new Date().toLocaleDateString("en-CA");
+  if(profile.dailyGiftDate===today)return;
+  const gifts=[
+    {type:"coins",amount:60,label:"60 ALTIN"},{type:"coins",amount:90,label:"90 ALTIN"},
+    {type:"gems",amount:5,label:"5 ELMAS"},{type:"crate",amount:1,label:"1 SCRAP KASASI"}
+  ];
+  const gift=gifts[Math.floor(Math.random()*gifts.length)];
+  if(gift.type==="coins")profile.coins+=gift.amount;
+  if(gift.type==="gems")profile.gems+=gift.amount;
+  if(gift.type==="crate")profile.crates.scrap=(profile.crates.scrap||0)+gift.amount;
+  profile.dailyGiftDate=today;saveProfile();renderCrates();
+  $("daily-gift-status").textContent="Bugünkü rastgele hediyen: "+gift.label;
+  playSound("reward");
+}
 function claimTrophiesAfterMatch(won) {
-  profile.trophies=Math.max(0,profile.trophies+(won?20:-4));
+  const characterId=profile.selected;
+  const current=Math.max(0,Number(profile.characterTrophies[characterId])||0);
+  profile.characterTrophies[characterId]=Math.max(0,current+(won?20:-4));
+  profile.trophies=Object.values(profile.characterTrophies).reduce((sum,n)=>sum+n,0);
   profile.matches+=1;
-  TROPHY_STEPS.forEach((step,index)=>{
-    if(profile.trophies>=step.at&&!profile.trophyClaims.includes(index)){
-      // Milestone rewards are claimed manually from the Trophy Road.
-    }
-  });
 }
 
 function ensureAudio() {
@@ -609,6 +699,27 @@ function playHurtVoice(player) {
   state.voiceCooldowns[player.id]=now;
   playVoice("hurt",getCharacter(player.characterId));
 }
+function playBattleLine(character,playerId="you",force=false) {
+  if(!settings.sound||!character?.voiceLines?.length||!window.speechSynthesis||!window.SpeechSynthesisUtterance)return;
+  const now=performance.now(),last=state.voiceLineTimes?.[playerId]||0;
+  if(!force&&now-last<9500)return;
+  state.voiceLineTimes=state.voiceLineTimes||Object.create(null);
+  state.voiceLineTimes[playerId]=now;
+  if(!force&&Math.random()>.24)return;
+  const line=character.voiceLines[Math.floor(Math.random()*character.voiceLines.length)];
+  try{
+    window.speechSynthesis.cancel();
+    const utterance=new SpeechSynthesisUtterance(line);
+    const voices=window.speechSynthesis.getVoices();
+    const voice=voices.find(item=>/^en(-|_)(US|GB)/i.test(item.lang))||voices.find(item=>item.lang?.startsWith("en"));
+    if(voice)utterance.voice=voice;
+    utterance.lang=voice?.lang||"en-US";
+    utterance.rate=.92+(character.voicePitch%24)/100;
+    utterance.pitch=Math.max(.72,Math.min(1.35,character.voicePitch/115));
+    utterance.volume=.72;
+    window.speechSynthesis.speak(utterance);
+  }catch(error){console.warn("Character voice playback unavailable",error);}
+}
 function setAmbient(enabled) {
   if(!enabled){
     if(state.ambient){try{state.ambient.gain.gain.setTargetAtTime(.0001,state.audio.currentTime,.15);state.ambient.osc.stop(state.audio.currentTime+.5);}catch{}state.ambient=null;}
@@ -652,7 +763,7 @@ function screenPoint(player, cameraX=0) {
 function addAttackTravel(attacker,target,action,damage=0,color=null) {
   if(!attacker||!target)return;
   const from=screenPoint(attacker,state.cameraX||0),to=screenPoint(target,state.cameraX||0);
-  const palette=paletteFor(getCharacter(attacker.characterId),attacker.id==="you"||attacker.id===state.socket?.id?profile.selectedSkin:"classic");
+  const palette=paletteFor(getCharacter(attacker.characterId),attacker.id==="you"||attacker.id===state.socket?.id?characterSkin(attacker.characterId):"classic");
   const tint=color||palette.accent;
   const startX=from.x+(attacker.facing||1)*27*from.scale;
   const startY=from.y-98*from.scale;
@@ -671,24 +782,38 @@ function onCombatFx(event) {
   if(event.damage>0){playSound("hit",getCharacter(target.characterId));playHurtVoice(target);}
   else if(event.action==="heal")playSound("heal");
   if(attacker)state.animations[attacker.id]={kind:event.action,until:performance.now()+(event.action==="skill4"?900:420)};
-  if(event.damage>0)state.animations[target.id]={kind:"hit",until:performance.now()+250};
+  if(event.damage>0)state.animations[target.id]={kind:"hit",until:performance.now()+(event.damage>=95?650:280)};
   if(event.damage>0&&settings.shake)state.cameraShake=Math.max(state.cameraShake,Math.min(18,4+event.damage*.12));
 }
 
 function makeFighter(id,character,x,z,name) {
-  return {id,name,characterId:character.id,x,z,y:0,vy:0,hp:character.hp,maxHp:character.hp,cooldowns:[0,0,0,0],healCharges:2,attackCd:0,healCd:0,shieldUntil:0,slowUntil:0,guard:false,facing:x<0?1:-1,attackAnim:0,hitFlash:0,knockback:0,moving:false,superCharge:null,aiTimer:1.1};
+  return {id,name,characterId:character.id,x,z,y:0,vy:0,hp:character.hp,maxHp:character.hp,cooldowns:[0,0,0,0],healCharges:3,attackCd:0,healCd:0,shieldUntil:0,slowUntil:0,guard:false,facing:x<0?1:-1,attackAnim:0,hitFlash:0,knockback:0,stunnedUntil:0,flightTilt:0,flightPhase:Math.random()*Math.PI*2,moving:false,superCharge:null,aiTimer:1.1,powerScale:1,aiRank:.5};
+}
+function chooseBotCharacter() {
+  const rating=profile.trophies+profile.level*65;
+  let pool=CHARACTERS.filter(character=>character.unlockTrophies!==null?character.unlockTrophies<=rating+220:rating>=1550);
+  if(pool.length<2)pool=CHARACTERS.filter(character=>["mizu","brik","pyro"].includes(character.id));
+  let choices=pool.filter(character=>character.id!==profile.selected);
+  if(!choices.length)choices=pool;
+  return choices[Math.floor(Math.random()*choices.length)]||CHARACTERS[0];
 }
 function startArena(mode) {
-  state.mode=mode;state.resultShown=false;state.vfx.length=0;state.floatingTexts.length=0;state.cameraShake=0;state.currentMap=MAPS.find(map=>map.id===profile.selectedMap)||MAPS[0];state.onlineSuperCharge=null;state.lastRender=0;state.renderPositions=Object.create(null);
+  state.mode=mode;state.resultShown=false;state.vfx.length=0;state.floatingTexts.length=0;state.cameraShake=0;state.currentMap=MAPS.find(map=>map.id===profile.selectedMap)||MAPS[0];state.onlineSuperCharge=null;state.superOwnerId=null;state.emoteBubbles.length=0;state.lastRender=0;state.renderPositions=Object.create(null);
   $("match-overlay").classList.add("hidden");
   $("arena-mode").textContent=mode==="solo"?"TEK OYUNCULU":"ÇEVRİMİÇİ DÜELLO";
   $("arena-map-label").textContent=state.currentMap.name+(profile.funMode?" · EĞLENCE MODU":"");
   $("arena-room").textContent="";
-  $("arena-hint").textContent="A/D move · W/S depth · SPACE jump · J attack · Q/E/R/F skills · C guard · V heal";
+  $("arena-hint").textContent="A/D hareket · W/S derinlik · SPACE zıpla · J saldırı · Q/E/R/F güçler · C korun · V iyileş";
   updateSkillButtons();
   showScreen("arena-screen");
   if(mode==="solo"){
-    state.localGame={players:[makeFighter("you",selectedCharacter(),-2.25,0,profile.name),makeFighter("bot",getCharacter("pyro"),2.25,0.1,"ARENA SENTINEL")],remaining:MATCH_SECONDS,end:false,elapsed:0,hazards:profile.funMode?createFunHazards():[]};
+    const botCharacter=chooseBotCharacter();
+    const bot=makeFighter("bot",botCharacter,2.7,0.1,"ARENA RAKİBİ");
+    const trophyFactor=Math.min(1,profile.trophies/2600);
+    bot.powerScale=.78+trophyFactor*.28+Math.min(.1,profile.level*.004);
+    bot.aiRank=Math.min(1,.25+trophyFactor*.65+profile.level*.006);
+    bot.maxHp=Math.round(bot.maxHp*(.94+trophyFactor*.12));bot.hp=bot.maxHp;
+    state.localGame={players:[makeFighter("you",selectedCharacter(),-2.7,0,profile.name),bot],remaining:MATCH_SECONDS,end:false,elapsed:0,hazards:profile.funMode?createFunHazards():[]};
     updateHud();
   }else{
     state.localGame=null;
@@ -730,7 +855,7 @@ function updateHud() {
   if(Number.isFinite(remaining))$("match-time").textContent=formatTime(remaining);
   const cooldowns=mine.cooldowns||[0,0,0,0];
   cooldowns.forEach((value,index)=>{const node=$("cooldown-"+index);node.style.transform="scaleY("+Math.min(1,Math.max(0,value/(char.skills[index].cooldown||1)))+")";});
-  $("heal-count").textContent=mine.healCharges??2;
+  $("heal-count").textContent=mine.healCharges??3;
 }
 function formatTime(seconds) {
   const value=Math.max(0,Math.ceil(seconds));
@@ -743,8 +868,15 @@ function applySoloDamage(attacker,target,damage,action) {
   if(target.guard)actual*=.42;
   target.hp=Math.max(0,target.hp-actual);
   target.hitFlash=.22;
-  target.knockback=Math.sign(target.x-attacker.x||attacker.facing)*Math.min(1.45,.35+actual/95);
-  const palette=paletteFor(getCharacter(attacker.characterId),attacker.id==="you"?profile.selectedSkin:"classic");
+  const away=Math.sign(target.x-attacker.x||attacker.facing);
+  const heavy=action==="skill4"||actual>=100;
+  target.knockback=away*(heavy?12:Math.max(target.knockback,2.8+actual*.035));
+  if(heavy){
+    target.stunnedUntil=performance.now()+Math.max(330,Math.min(820,300+actual*2.5));
+    target.vy=Math.max(target.vy,3.2);
+    state.animations[target.id]={kind:"hit",until:target.stunnedUntil};
+  }
+  const palette=paletteFor(getCharacter(attacker.characterId),attacker.id==="you"?characterSkin(attacker.characterId):"classic");
   addAttackTravel(attacker,target,action,actual,palette.accent);
   const point=screenPoint(target,state.cameraX||0);
   addVfx(point.x,point.y-58,palette.accent,action,actual);
@@ -757,15 +889,19 @@ function applySoloDamage(attacker,target,damage,action) {
 function soloSkill(attacker,target,slot,charged=false) {
   const character=getCharacter(attacker.characterId);
   const skill=character.skills[slot];
-  if(!skill||attacker.cooldowns[slot]>0)return;
+  if(!skill||attacker.cooldowns[slot]>0||performance.now()<(attacker.stunnedUntil||0))return;
   if(slot===3&&!charged){
+    if(state.superOwnerId&&state.superOwnerId!==attacker.id)return;
     if(!attacker.superCharge){
+      state.superOwnerId=attacker.id;
       attacker.superCharge={slot,elapsed:0,duration:2};
       state.animations[attacker.id]={kind:"charge",until:performance.now()+2100};
       playVoice("super",character);playSound("super",character);
     }
     return;
   }
+  if(slot===3&&state.superOwnerId&&state.superOwnerId!==attacker.id)return;
+  if(slot===3)state.superOwnerId=null;
   attacker.superCharge=null;
   attacker.cooldowns[slot]=skill.cooldown;
   attacker.attackAnim=slot===3?.88:.46;
@@ -779,7 +915,7 @@ function soloSkill(attacker,target,slot,charged=false) {
   if(skill.effect==="dash")attacker.x=Math.max(-4.4,Math.min(4.4,attacker.x+attacker.facing*.78));
   const close=Math.abs(attacker.x-target.x)<=skill.range&&Math.abs(attacker.z-target.z)<=1.15&&Math.abs(attacker.y-target.y)<1.8;
   if(close){
-    applySoloDamage(attacker,target,skill.damage,"skill"+(slot+1));
+    applySoloDamage(attacker,target,skill.damage*(attacker.powerScale||1),"skill"+(slot+1));
     if(skill.effect==="snare")target.slowUntil=performance.now()+2200;
     if(["wave","quake","dash"].includes(skill.effect)){
       target.x=Math.max(-4.4,Math.min(4.4,target.x+Math.sign(target.x-attacker.x||attacker.facing)*.62));
@@ -790,6 +926,7 @@ function soloSkill(attacker,target,slot,charged=false) {
     state.vfx.push({travel:true,x:a.x+attacker.facing*28,y:a.y-96,endX:b.x,endY:b.y-72,color:character.accent,action:"skill"+(slot+1),life:0,maxLife:slot===3?.62:.38});
     const p=screenPoint(attacker,state.cameraX||0);addVfx(p.x+attacker.facing*48,p.y-40,character.accent,skill.effect,0);
   }
+  if(Math.random()<.45)playBattleLine(character,attacker.id);
   playSound(slot===3?"super":"skill",character);
 }
 function advanceSuperCharge(player,target,dt) {
@@ -797,22 +934,24 @@ function advanceSuperCharge(player,target,dt) {
   player.superCharge.elapsed+=dt;
   player.attackAnim=.12;
   state.animations[player.id]={kind:"charge",until:performance.now()+100};
+  if(performance.now()<(player.stunnedUntil||0)){player.superCharge=null;if(state.superOwnerId===player.id)state.superOwnerId=null;return;}
   if(player.superCharge.elapsed>=player.superCharge.duration){
     const slot=player.superCharge.slot;player.superCharge=null;soloSkill(player,target,slot,true);
   }
 }
 function soloBasic(attacker,target) {
-  if(attacker.attackCd>0)return;
+  if(attacker.attackCd>0||performance.now()<(attacker.stunnedUntil||0))return;
   attacker.attackCd=.48;
   attacker.attackAnim=.28;
   state.animations[attacker.id]={kind:"basic",until:performance.now()+300};
   playSound("swing",getCharacter(attacker.characterId));
+  playBattleLine(getCharacter(attacker.characterId),attacker.id);
   const close=Math.abs(attacker.x-target.x)<1.6&&Math.abs(attacker.z-target.z)<1.05&&Math.abs(attacker.y-target.y)<1.4;
-  if(close)applySoloDamage(attacker,target,getCharacter(attacker.characterId).damage,"basic");
+  if(close)applySoloDamage(attacker,target,getCharacter(attacker.characterId).damage*(attacker.powerScale||1),"basic");
 }
 function doHeal(player) {
-  if(player.healCharges<=0||player.healCd>0)return;
-  const healed=Math.min(220,player.maxHp-player.hp);
+  if(player.healCharges<=0||player.healCd>0||performance.now()<(player.stunnedUntil||0))return;
+  const healed=Math.min(220*(player.healFactor||1),player.maxHp-player.hp);
   if(healed<=0)return;
   player.healCharges-=1;player.healCd=35;
   player.hp+=healed;
@@ -827,15 +966,20 @@ function movementInput() {
 }
 function updateFighterPhysics(player,dt,move) {
   const character=getCharacter(player.characterId);
-  const slow=player.slowUntil>performance.now()?.55:1;
+  const now=performance.now();
+  const stunned=now<(player.stunnedUntil||0);
+  const slow=player.slowUntil>now?.55:1;
   const speed=character.speed||3.2;
+  if(stunned)move={x:0,z:0};
   player.moving=Math.hypot(move.x,move.z)>.08;
   player.x=Math.max(-4.4,Math.min(4.4,player.x+move.x*speed*dt*slow));
   player.z=Math.max(-.85,Math.min(.85,player.z+move.z*speed*dt*.48));
   if(Math.abs(move.x)>.05)player.facing=Math.sign(move.x);
+  if(character.flight)player.flightTilt+=(Math.max(-.24,Math.min(.24,move.x*.22+move.z*.07))-player.flightTilt)*Math.min(1,dt*7);
+  else player.flightTilt*=Math.max(0,1-dt*5);
   player.y=Math.max(0,player.y+player.vy*dt);
   player.vy=player.y<=0?0:player.vy-15.5*dt;
-  player.knockback*=Math.max(0,1-dt*5);
+  player.knockback*=Math.max(0,1-dt*2.7);
   player.x=Math.max(-4.4,Math.min(4.4,player.x+player.knockback*dt));
   player.attackCd=Math.max(0,player.attackCd-dt);
   player.healCd=Math.max(0,player.healCd-dt);
@@ -877,36 +1021,42 @@ function updateSolo(dt) {
   const player=game.players[0],bot=game.players[1];
   const move=movementInput();
   updateFighterPhysics(player,dt,move);
-  player.guard=state.held.has("guard")||state.keys.has("c");
+  player.guard=state.held.has("guard")||state.keys.has(settings.bindings.guard);
   if(state.pendingJump&&player.y<=.001)player.vy=6.4;
-  if(state.held.has("attack")||state.keys.has("j"))soloBasic(player,bot);
+  if(state.held.has("attack")||state.keys.has(settings.bindings.attack))soloBasic(player,bot);
   if(state.pendingSkill>=0)soloSkill(player,bot,state.pendingSkill);
   if(state.pendingHeal)doHeal(player);
   state.pendingSkill=-1;state.pendingHeal=false;state.pendingJump=false;
   advanceSuperCharge(player,bot,dt);
 
   const dx=player.x-bot.x,dz=player.z-bot.z,absX=Math.abs(dx),absZ=Math.abs(dz);
+  const preferredGap=2.15+bot.aiRank*.45;
   let botX=0;
-  if(absX>1.62)botX=Math.sign(dx);
-  else if(absX<1.08)botX=-Math.sign(dx||1)*.7;
-  const botZ=Math.max(-.72,Math.min(.72,dz*1.15));
+  if(absX>preferredGap+.3)botX=Math.sign(dx);
+  else if(absX<preferredGap-.28)botX=-Math.sign(dx||1)*.9;
+  const botZ=Math.max(-.72,Math.min(.72,dz*1.35));
   updateFighterPhysics(bot,dt,{x:botX,z:botZ});
   if(absX>.08)bot.facing=Math.sign(dx);
   player.facing=player.x<bot.x?1:-1;
-  if(Math.abs(player.x-bot.x)<1.02&&Math.abs(player.z-bot.z)<.78){
-    bot.x=Math.max(-4.4,Math.min(4.4,bot.x-Math.sign(dx||1)*(.98-Math.abs(player.x-bot.x))*.75));
-  }
   const distance=Math.hypot(player.x-bot.x,(player.z-bot.z)*.8);
-  bot.guard=distance<1.75&&player.attackCd>.2&&Math.random()<.055;
-  if(distance<1.68&&absZ<1.0&&Math.abs(player.y-bot.y)<1.4)soloBasic(bot,player);
+  const playerCharging=!!player.superCharge;
+  bot.guard=performance.now()<(bot.stunnedUntil||0)?false:
+    distance<2.7&&(player.attackCd>.25||playerCharging||Math.random()<.035+bot.aiRank*.055);
+  if(bot.hp<bot.maxHp*.62&&bot.healCharges>0&&bot.healCd<=0&&performance.now()>(bot.stunnedUntil||0)){
+    doHeal(bot);
+    bot.guard=true;
+  }
+  if(distance<1.85&&absZ<1.0&&Math.abs(player.y-bot.y)<1.4)soloBasic(bot,player);
   bot.aiTimer=Math.max(0,bot.aiTimer-dt);
   if(bot.aiTimer<=0){
-    bot.aiTimer=1.25+Math.random()*1.2;
-    const ready=bot.cooldowns.map((value,index)=>({value,index,skill:getCharacter(bot.characterId).skills[index]})).filter(item=>item.value<=0&&item.skill.damage>0&&distance<=item.skill.range+1.0);
-    if(ready.length&&Math.random()<.72){
+    bot.aiTimer=1.05+Math.random()*(1.35-bot.aiRank*.35);
+    const ready=bot.cooldowns.map((value,index)=>({value,index,skill:getCharacter(bot.characterId).skills[index]}))
+      .filter(item=>item.value<=0&&item.skill.damage>0&&distance<=item.skill.range+1.25);
+    if(ready.length&&Math.random()<.5+bot.aiRank*.32){
       const pick=ready[Math.floor(Math.random()*ready.length)];
       soloSkill(bot,player,pick.index);
     }
+    if(Math.random()<.12)state.emoteBubbles.push({id:bot.id,x:bot.x,z:bot.z,emoji:["😎","⚡","😂","👏"][Math.floor(Math.random()*4)],life:0,maxLife:1.7});
   }
   advanceSuperCharge(bot,player,dt);
   updateFunHazards(game.players);
@@ -954,6 +1104,10 @@ function connectSocket() {
       updateHud();
     });
     state.socket.on("combat:fx",onCombatFx);
+    state.socket.on("game:emote",({playerId,emoji})=>{
+      if(!["😎","😂","👏","⚡"].includes(emoji))return;
+      state.emoteBubbles.push({id:playerId,emoji,life:0,maxLife:1.8});
+    });
     state.socket.on("room:error",({message})=>{$("online-status").textContent=message||"Room error";if(state.screen==="arena-screen")showScreen("online-screen");});
     state.socket.on("match:end",(data)=>{
       const won=data.winnerId===null?null:data.winnerId===state.socket.id;
@@ -993,8 +1147,8 @@ function sendOnlineInput(now) {
   }
   state.socket.emit("game:input",{
     x:move.x,z:move.z,jump:state.pendingJump,
-    attack:state.held.has("attack")||state.keys.has("j"),
-    skill:skillToSend,guard:state.held.has("guard")||state.keys.has("c"),
+    attack:state.held.has("attack")||state.keys.has(settings.bindings.attack),
+    skill:skillToSend,guard:state.held.has("guard")||state.keys.has(settings.bindings.guard),
     heal:state.pendingHeal
   });
   state.pendingJump=false;state.pendingSkill=-1;state.pendingHeal=false;
@@ -1019,9 +1173,60 @@ function updateSkillHud() {
   });
   const basic=state.mode==="solo"?(player.attackCd||0):(player.attackCooldown||state.onlineAttackCd||0);
   $("basic-cooldown-label").textContent=basic>.05?basic.toFixed(1)+"s":"";
-  $("heal-count").textContent=player.healCharges??2;
+  $("heal-count").textContent=player.healCharges??3;
 }
 
+function drawOpenPalm(x,y,side,color) {
+  ctx.save();ctx.strokeStyle=color;ctx.lineWidth=2.1;ctx.lineCap="round";ctx.shadowColor=color;ctx.shadowBlur=settings.graphics==="low"?0:5;
+  ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+side*4,y-8);ctx.lineTo(x+side*7,y-17);
+  ctx.moveTo(x+side*2,y-7);ctx.lineTo(x+side*1,y-19);
+  ctx.moveTo(x-side*1,y-7);ctx.lineTo(x-side*4,y-17);
+  ctx.moveTo(x-side*4,y-3);ctx.lineTo(x-side*9,y-12);ctx.stroke();ctx.restore();
+}
+function drawHybridDetails(character,color,accent) {
+  ctx.save();
+  const plate=(points)=>polygon(points,"#182536",accent,2);
+  // Mechanical half: a visible shoulder shell, segmented forearm and lit joint.
+  plate([[7,-108],[24,-119],[39,-107],[34,-91],[14,-92]]);
+  ctx.fillStyle=color;ctx.beginPath();ctx.arc(27,-104,4,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle=accent;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(14,-101);ctx.lineTo(32,-111);ctx.stroke();
+  // Beast half varies by species; the human-like stick silhouette remains readable.
+  if(character.shape==="abyss"){
+    polygon([[-10,-108],[-33,-129],[-30,-103],[-45,-92],[-18,-91]],color,accent,2);
+    ctx.strokeStyle=accent;ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-2,-60);ctx.quadraticCurveTo(-30,-28,-43,-5);ctx.stroke();
+    polygon([[-43,-5],[-58,-18],[-38,-17]],accent,null,0);
+  }else if(character.shape==="bastion"){
+    polygon([[-10,-109],[-36,-116],[-43,-96],[-25,-84],[-8,-92]],"#5e6778",accent,3);
+    ctx.strokeStyle="#b7c6d8";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(18,-60);ctx.lineTo(29,-35);ctx.lineTo(20,-17);ctx.stroke();
+  }else if(character.shape==="cinder"){
+    polygon([[-7,-116],[-22,-142],[-18,-111],[-36,-101],[-13,-99]],accent,color,2);
+    polygon([[7,-87],[25,-92],[31,-78],[12,-73]],"#344052",accent,2);
+    ctx.strokeStyle=accent;ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-4,-58);ctx.quadraticCurveTo(-30,-35,-37,-6);ctx.stroke();
+  }else if(character.shape==="thorn"){
+    polygon([[-9,-109],[-29,-129],[-26,-105],[-42,-92],[-15,-91]],color,accent,2);
+    for(let i=0;i<3;i++){ctx.beginPath();ctx.moveTo(-5+i*4,-75+i*10);ctx.lineTo(-20+i*4,-88+i*10);ctx.lineTo(-11+i*4,-67+i*10);ctx.fillStyle=accent;ctx.fill();}
+  }else if(character.shape==="mantis"){
+    polygon([[-8,-112],[-30,-139],[-20,-105],[-47,-91],[-17,-89]],"#1a2634",accent,2);
+    polygon([[6,-104],[38,-124],[28,-92],[11,-88]],color,accent,2);
+    ctx.strokeStyle=accent;ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-1,-62);ctx.lineTo(-24,-36);ctx.lineTo(-35,-15);ctx.stroke();
+  }else{
+    ctx.globalAlpha=.72;polygon([[-12,-112],[-37,-130],[-27,-96],[-44,-80],[-12,-90]],"#25253a",accent,2);
+    ctx.strokeStyle=accent;ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(0,-60);ctx.quadraticCurveTo(34,-37,24,-7);ctx.stroke();
+    ctx.globalAlpha=1;
+  }
+  ctx.restore();
+}
+function drawEmoteBubbles() {
+  for(let i=state.emoteBubbles.length-1;i>=0;i--){
+    const bubble=state.emoteBubbles[i];bubble.life+=1/60;
+    if(bubble.life>=bubble.maxLife){state.emoteBubbles.splice(i,1);continue;}
+    const player=getRenderedPlayers().find(item=>item.id===bubble.id);
+    const point=screenPoint(player||bubble,state.cameraX||0);
+    ctx.save();ctx.globalAlpha=Math.min(1,(bubble.maxLife-bubble.life)*2);ctx.fillStyle="#f7faff";ctx.strokeStyle="#5b728d";ctx.lineWidth=2;
+    ctx.beginPath();ctx.roundRect(point.x-21,point.y-190-bubble.life*8,42,35,12);ctx.fill();ctx.stroke();
+    ctx.font="22px Arial";ctx.textAlign="center";ctx.fillStyle="#101827";ctx.fillText(bubble.emoji,point.x,point.y-165-bubble.life*8);ctx.restore();
+  }
+}
 function polygon(points,fill,stroke=null,width=2) {
   ctx.beginPath();points.forEach((point,index)=>index?ctx.lineTo(point[0],point[1]):ctx.moveTo(point[0],point[1]));
   ctx.closePath();ctx.fillStyle=fill;ctx.fill();
@@ -1198,7 +1403,7 @@ function drawFunHazards() {
 function drawStickman(player,now) {
   const character=getCharacter(player.characterId);
   const isLocal=player.id==="you"||player.id===state.socket?.id;
-  const palette=paletteFor(character,isLocal?profile.selectedSkin:"classic");
+  const palette=paletteFor(character,isLocal?characterSkin(character.id):"classic");
   const color=palette.color,accent=palette.accent;
   const point=screenPoint(player,state.cameraX||0),scale=point.scale;
   const previous=state.renderPositions[player.id];
@@ -1216,8 +1421,9 @@ function drawStickman(player,now) {
   const charge=player.superCharge?Math.min(1,player.superCharge.elapsed/2):isLocal&&state.onlineSuperCharge?Math.min(1,state.onlineSuperCharge.elapsed/2):0;
   const facing=player.facing||1;
   const hit=kind==="hit"||(player.hitFlash||0)>0;
-  const lean=kind==="basic"?-.12*punch:kind==="skill2"?-.18*punch:hit?.13:0;
-  const bob=(player.y||0)*-74+breath*1.4+Math.abs(step)*1.2;
+  const stunned=performance.now()<(player.stunnedUntil||0);
+  const lean=stunned?.62:kind==="basic"?-.12*punch:kind==="skill2"?-.18*punch:hit?.22:(character.flight?player.flightTilt||0:0);
+  const bob=(player.y||0)*-74+breath*1.4+Math.abs(step)*1.2+(character.flight?Math.sin(now*.004+(player.flightPhase||0))*5:0);
 
   ctx.save();
   ctx.translate(point.x,point.y+bob);
@@ -1256,12 +1462,13 @@ function drawStickman(player,now) {
   joint(leftKnee,-30+Math.abs(stride)*.12);
   joint(rightKnee,-30+Math.abs(stride)*.12);
 
-  // Straight, narrow torso: no armor, bulky body, horns, eyes or mouth.
+  // A thin stick-fighter frame with asymmetrical machine plating and beast traits.
   limb([[0,-111+breath*.6],[0,-57]],7.5);
   limb([[-8,-104],[8,-104]],4.5);
+  drawHybridDetails(character,color,accent);
 
-  let leadElbowX=22,leadElbowY=-87,leadHandX=31,leadHandY=-68;
-  let rearElbowX=-22,rearElbowY=-87,rearHandX=-31,rearHandY=-68;
+  let leadElbowX=34,leadElbowY=-112,leadHandX=46,leadHandY=-105;
+  let rearElbowX=-34,rearElbowY=-112,rearHandX=-46,rearHandY=-105;
   if(kind==="basic"){
     leadElbowX=24+15*punch;leadElbowY=-95;
     leadHandX=34+48*punch;leadHandY=-91-3*punch;
@@ -1290,6 +1497,9 @@ function drawStickman(player,now) {
   ctx.fillStyle=accent;
   ctx.beginPath();ctx.arc(leadHandX,leadHandY,4.2,0,Math.PI*2);ctx.fill();
   ctx.beginPath();ctx.arc(rearHandX,rearHandY,3.5,0,Math.PI*2);ctx.fill();
+  // Open, slightly bent fingers stay raised as if energy is ready to fire.
+  drawOpenPalm(leadHandX,leadHandY,1,accent);
+  drawOpenPalm(rearHandX,rearHandY,-1,accent);
 
   // Each fighter keeps only a small wrist mark as a color cue, not bulky armor.
   ctx.strokeStyle=accent;ctx.lineWidth=3;ctx.lineCap="round";
@@ -1345,7 +1555,9 @@ function drawVfx(dt) {
       ctx.beginPath();ctx.moveTo(fx.x,fx.y);ctx.quadraticCurveTo((fx.x+x)/2,(fx.y+y)/2-24,x,y);ctx.stroke();
       ctx.strokeStyle="#ffffff";ctx.shadowBlur=0;ctx.globalAlpha=(1-progress)*.76;ctx.lineWidth=fx.action==="skill4"?5:2.5;
       ctx.beginPath();ctx.moveTo(fx.x,fx.y);ctx.quadraticCurveTo((fx.x+x)/2,(fx.y+y)/2-24,x,y);ctx.stroke();
-      ctx.fillStyle="#fff";ctx.globalAlpha=1-progress;ctx.beginPath();ctx.arc(x,y,fx.action==="skill4"?12:6,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle=fx.color;ctx.globalAlpha=(1-progress)*.95;ctx.beginPath();ctx.ellipse(x,y,fx.action==="skill4"?18:11,fx.action==="skill4"?13:8,0,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle="#ffffff";ctx.lineWidth=2;ctx.globalAlpha=1-progress;ctx.beginPath();ctx.ellipse(x,y,fx.action==="skill4"?18:11,fx.action==="skill4"?13:8,0,0,Math.PI*2);ctx.stroke();
+      ctx.fillStyle="#fff";ctx.globalAlpha=1-progress;ctx.beginPath();ctx.arc(x,y,fx.action==="skill4"?8:5,0,Math.PI*2);ctx.fill();
       if(fx.action==="skill4"){
         ctx.strokeStyle=fx.color;ctx.lineWidth=4;ctx.shadowColor=fx.color;ctx.shadowBlur=15;
         ctx.beginPath();ctx.arc(x,y,18+progress*13,0,Math.PI*2);ctx.stroke();
@@ -1411,6 +1623,7 @@ function renderGame(dt) {
   drawArenaMap(performance.now());
   drawFunHazards();
   [...players].sort((a,b)=>(a.z||0)-(b.z||0)).forEach(player=>drawStickman(player,performance.now()));
+  drawEmoteBubbles();
   drawVfx(dt);
   if(state.mode==="online"&&state.onlineRoom?.status==="waiting"){
     ctx.fillStyle="#08070cd9";ctx.fillRect(240,205,480,105);ctx.textAlign="center";ctx.fillStyle="#f3e3ea";ctx.font="900 22px Arial";ctx.fillText(t("waiting"),480,252);
@@ -1440,18 +1653,48 @@ function frame(timestamp) {
 function setHeld(name,value) {
   if(value)state.held.add(name);else state.held.delete(name);
 }
+function renderControlBindings() {
+  const host=$("control-bindings");if(!host)return;
+  host.replaceChildren();
+  const entries=[["attack","Normal saldırı"],["skill0","Özel güç 1"],["skill1","Özel güç 2"],["skill2","Özel güç 3"],["skill3","Süper güç"],["guard","Korunma"],["heal","Can yenileme"],["jump","Zıplama / uçuş"]];
+  entries.forEach(([id,label])=>{
+    const row=document.createElement("div");row.className="binding-row";
+    const name=document.createElement("span");name.textContent=label;
+    const button=document.createElement("button");button.type="button";button.className="binding-btn";
+    const key=String(settings.bindings[id]||DEFAULT_BINDINGS[id]);
+    button.textContent=key===" "?"SPACE":key.toUpperCase();
+    button.addEventListener("click",()=>{state.rebindAction=id;button.textContent="TUŞA BAS...";});
+    row.append(name,button);host.append(row);
+  });
+}
 function handleKeyDown(event) {
+  if(state.rebindAction){
+    event.preventDefault();event.stopPropagation();
+    const key=event.key===" "?" ":event.key.toLowerCase();
+    if(key.length===1||key===" "){
+      const reserved="wasd";
+      const duplicate=Object.entries(settings.bindings).find(([id,value])=>id!==state.rebindAction&&value===key);
+      if(duplicate||reserved.includes(key)){
+        $("settings-status").textContent="Bu tuş başka bir kontrol için ayrılmış.";
+        state.rebindAction=null;renderControlBindings();return;
+      }
+      settings.bindings[state.rebindAction]=key;state.rebindAction=null;saveSettings();renderControlBindings();
+      $("settings-status").textContent="Kontroller kaydedildi.";
+    }
+    return;
+  }
   if(["INPUT","TEXTAREA","SELECT"].includes(document.activeElement?.tagName))return;
   const key=event.key.toLowerCase();
   if([" ","arrowup","arrowdown","arrowleft","arrowright"].includes(key))event.preventDefault();
   if(event.repeat)return;
   state.keys.add(key);
-  if(key===" "||key==="w"&&event.code==="Space")state.pendingJump=true;
-  if(key==="q")state.pendingSkill=0;
-  if(key==="e")state.pendingSkill=1;
-  if(key==="r")state.pendingSkill=2;
-  if(key==="f")state.pendingSkill=3;
-  if(key==="v")state.pendingHeal=true;
+  const binding=settings.bindings;
+  if(key===binding.jump)state.pendingJump=true;
+  if(key===binding.skill0)state.pendingSkill=0;
+  if(key===binding.skill1)state.pendingSkill=1;
+  if(key===binding.skill2)state.pendingSkill=2;
+  if(key===binding.skill3)state.pendingSkill=3;
+  if(key===binding.heal)state.pendingHeal=true;
   if(key==="escape"&&state.screen==="arena-screen")leaveArena();
 }
 function handleKeyUp(event) {
@@ -1490,6 +1733,24 @@ function bindActions() {
 }
 function bindInterface() {
   $("splash-enter").addEventListener("click",enterGame);
+  $("confirm-skin-equip")?.addEventListener("click",confirmSkinEquip);
+  $("cancel-skin-equip")?.addEventListener("click",()=>{$("skin-equip-panel").classList.add("hidden");state.pendingSkinId=null;});
+  $("daily-gift-button")?.addEventListener("click",claimDailyGift);
+  $("crate-reveal-close")?.addEventListener("click",()=>{$("crate-reveal").classList.add("hidden");$("crate-reveal").classList.remove("revealing","revealed");});
+  document.querySelectorAll(".emote-btn").forEach(button=>button.addEventListener("click",()=>{
+    const player=state.mode==="solo"?state.localGame?.players?.[0]:state.onlineRoom?.players?.find(p=>p.id===state.socket?.id);
+    if(player){
+      if(state.mode==="online"&&state.socket?.connected)state.socket.emit("game:emote",{emoji:button.dataset.emote});
+      state.emoteBubbles.push({id:player.id,x:player.x,z:player.z,emoji:button.dataset.emote,life:0,maxLife:1.8});
+    }
+  }));
+  $("hamburger-btn")?.addEventListener("click",()=>$("quick-menu").classList.toggle("hidden"));
+  document.querySelectorAll("[data-board]").forEach(button=>button.addEventListener("click",()=>{
+    document.querySelectorAll("[data-board]").forEach(item=>item.classList.toggle("active",item===button));
+    $("leaderboard-message").textContent=button.dataset.board==="country"
+      ?"Ülke sıralaması çevrimiçi oyuncu hesapları ve sunucu veritabanı bağlandığında burada gösterilecek."
+      :"Dünya sıralaması çevrimiçi oyuncu hesapları ve sunucu veritabanı bağlandığında burada gösterilecek.";
+  }));
   $("solo-btn").addEventListener("click",()=>{startArena("solo");playSound("select");});
   $("online-btn").addEventListener("click",()=>{connectSocket();showScreen("online-screen");playSound("select");});
   $("create-room-btn").addEventListener("click",createRoom);
@@ -1510,7 +1771,7 @@ function bindInterface() {
       $("profile-avatar").textContent=profile.avatar;
     });
   });
-  document.querySelectorAll("[data-screen]").forEach((button)=>button.addEventListener("click",()=>showScreen(button.dataset.screen)));
+  document.querySelectorAll("[data-screen]").forEach((button)=>button.addEventListener("click",()=>{showScreen(button.dataset.screen);$("quick-menu")?.classList.add("hidden");}));
   $("copy-code-btn").addEventListener("click",async()=>{
     try{await navigator.clipboard.writeText(state.roomCode);$("copy-code-btn").textContent="COPIED";}
     catch{$("copy-code-btn").textContent=state.roomCode;}
@@ -1539,7 +1800,7 @@ function initialize() {
   $("avatar-picker").querySelectorAll("button").forEach(button=>button.classList.toggle("selected",button.dataset.avatar===profile.avatar));
   applyLanguage();saveSettings();updateProfileUI();
   bindInterface();
-  renderCharacters();renderPass();renderTrophies();renderCrates();renderMaps();renderShop();
+  renderCharacters();renderPass();renderTrophies();renderCrates();renderMaps();renderShop();renderControlBindings();
   requestAnimationFrame(frame);
   connectSocket();
   initSplash();
