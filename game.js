@@ -420,8 +420,12 @@ function updateHud() {
   const enemy=getCharacter(rival.characterId);
   $("player-label").textContent=profile.name.toUpperCase()+" · "+char.name;
   $("enemy-label").textContent=(rival.name||"RIVAL").toUpperCase()+" · "+enemy.name;
-  $("player-portrait").textContent=profile.avatar;
-  $("enemy-portrait").textContent=enemy.name.slice(0,1);
+  $("player-portrait").textContent="";
+  $("player-portrait").style.setProperty("--portrait-color",char.color);
+  $("player-portrait").dataset.shape=char.shape;
+  $("enemy-portrait").textContent="";
+  $("enemy-portrait").style.setProperty("--portrait-color",enemy.color);
+  $("enemy-portrait").dataset.shape=enemy.shape;
   $("player-health").style.width=Math.max(0,mine.hp/mine.maxHp*100)+"%";
   $("enemy-health").style.width=Math.max(0,rival.hp/rival.maxHp*100)+"%";
   $("player-hp-label").textContent=Math.ceil(mine.hp).toLocaleString()+" / "+mine.maxHp.toLocaleString();
@@ -546,18 +550,19 @@ function updateSolo(dt) {
 function finishMatch(won,reason) {
   if(state.resultShown)return;
   state.resultShown=true;
-  if(state.mode==="solo"){
-    if(won){profile.wins+=1;claimTrophiesAfterMatch(true);addProgress(110,25);}
-    else{profile.losses+=1;claimTrophiesAfterMatch(false);addProgress(45,0);profile.xp=Math.max(0,profile.xp-10);}
+  if(won===null){
+    profile.matches+=1;
+    addProgress(60,10);
+  }else if(won){
+    profile.wins+=1;claimTrophiesAfterMatch(true);addProgress(110,25);
   }else{
-    if(won){profile.wins+=1;claimTrophiesAfterMatch(true);addProgress(110,25);}
-    else{profile.losses+=1;claimTrophiesAfterMatch(false);addProgress(45,0);profile.xp=Math.max(0,profile.xp-10);}
+    profile.losses+=1;claimTrophiesAfterMatch(false);addProgress(45,0);profile.xp=Math.max(0,profile.xp-10);
   }
   if(won&&profile.wins%3===0)profile.crates.relic=(profile.crates.relic||0)+1;
   saveProfile();renderTrophies();renderCrates();renderPass();
   $("result-kicker").textContent=reason==="time"?t("time_up"):"MATCH COMPLETE";
-  $("match-result").textContent=won?t("victory"):reason==="draw"?t("draw"):t("defeat");
-  $("match-detail").textContent=won?t("reward_win"):t("reward_loss");
+  $("match-result").textContent=won===null?t("draw"):won?t("victory"):t("defeat");
+  $("match-detail").textContent=won===null?"A draw. 60 XP and 10 shards added.":won?t("reward_win"):t("reward_loss");
   $("match-overlay").classList.remove("hidden");
   if(won)playSound("reward");
 }
@@ -582,7 +587,7 @@ function connectSocket() {
     state.socket.on("combat:fx",onCombatFx);
     state.socket.on("room:error",({message})=>{$("online-status").textContent=message||"Room error";if(state.screen==="arena-screen")showScreen("online-screen");});
     state.socket.on("match:end",(data)=>{
-      const won=data.winnerId===state.socket.id;
+      const won=data.winnerId===null?null:data.winnerId===state.socket.id;
       finishMatch(won,data.reason||"knockout");
     });
     state.socket.on("disconnect",()=>{$("online-status").textContent="Connection lost. Reconnecting…";});
