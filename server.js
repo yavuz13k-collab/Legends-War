@@ -172,7 +172,7 @@ function tickRoom(room, dt, now = Date.now()) {
     if (attacker.input.attack && now - attacker.nextAttackAt >= 430) {
       attacker.nextAttackAt = now;
       if (dx < 1.55 && dz < 1.05 && Math.abs(attacker.y - target.y) < 1.4) {
-        applyDamage(room, attacker, target, 10, "basic", now);
+        applyDamage(room, attacker, target, getCharacter(attacker.characterId).damage, "basic", now);
       } else {
         io.to(room.code).emit("combat:fx", { attackerId: attacker.id, targetId: target.id, action: "swing", damage: 0, at: now });
       }
