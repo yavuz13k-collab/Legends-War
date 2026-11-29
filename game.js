@@ -206,14 +206,46 @@ function renderCharacters() {
     const mini=document.createElement("div"); mini.className="mini-creature"; mini.style.setProperty("--c",character.color); art.append(mini);
     const name=document.createElement("h3"); name.textContent=character.name;
     const desc=document.createElement("p"); desc.textContent=character.role+" · "+character.description;
+    const stats=document.createElement("div"); stats.className="character-card-stats"; stats.textContent="HP "+character.hp+"  ·  ATK "+character.damage;
     const select=document.createElement("button"); select.type="button"; select.textContent=owned?(profile.selected===character.id?"SELECTED":"SELECT"):(character.id==="wisp"?"VOID CRATE ONLY":character.unlockTrophies+" TROPHIES");
     select.disabled=!owned;
     select.addEventListener("click",()=>{
       if(!owned)return;
       profile.selected=character.id; saveProfile(); renderCharacters(); playSound("select");
     });
-    card.append(top,art,name,desc,select); grid.append(card);
+    card.append(top,art,name,desc,stats,select); grid.append(card);
   });
+
+  const detail=$("character-detail");
+  if(!detail)return;
+  const selected=CHARACTERS.find(character=>character.id===profile.selected&&profile.unlocked.includes(character.id))||CHARACTERS[0];
+  const kicker=document.createElement("p"); kicker.className="eyebrow"; kicker.textContent="SELECTED MACHINE-BEAST";
+  const visual=document.createElement("div"); visual.className="character-detail-art";
+  visual.style.setProperty("--hero-color",selected.color);
+  const creature=document.createElement("div"); creature.className="mini-creature"; creature.style.setProperty("--c",selected.color); visual.append(creature);
+  const title=document.createElement("h2"); title.textContent=selected.name;
+  const role=document.createElement("p"); role.className="character-detail-role"; role.textContent=selected.role+" · "+selected.rarity;
+  const description=document.createElement("p"); description.className="character-detail-description"; description.textContent=selected.description;
+  const stats=document.createElement("div"); stats.className="character-detail-stats";
+  [["HP",selected.hp],["ATTACK",selected.damage],["SPEED",selected.speed.toFixed(2)]].forEach(([label,value])=>{
+    const item=document.createElement("div"); item.className="character-stat";
+    const valueNode=document.createElement("strong"); valueNode.textContent=String(value);
+    const labelNode=document.createElement("small"); labelNode.textContent=label;
+    item.append(valueNode,labelNode); stats.append(item);
+  });
+  const skillHeading=document.createElement("p"); skillHeading.className="character-detail-heading"; skillHeading.textContent="SIGNATURE ABILITIES";
+  const skills=document.createElement("div"); skills.className="character-detail-skills";
+  selected.skills.forEach((skill,index)=>{
+    const item=document.createElement("div"); item.className="character-detail-skill";
+    const icon=document.createElement("b"); icon.textContent=skill.icon;
+    const info=document.createElement("span");
+    const name=document.createElement("strong"); name.textContent=(index+1)+". "+skill.name;
+    const detailLine=document.createElement("small"); detailLine.textContent="DMG "+skill.damage+" · "+skill.cooldown+"s cooldown";
+    info.append(name,detailLine); item.append(icon,info); skills.append(item);
+  });
+  const fight=document.createElement("button"); fight.type="button"; fight.className="primary-btn character-detail-fight"; fight.textContent="FIGHT WITH THIS HERO";
+  fight.addEventListener("click",()=>{startArena("solo");playSound("select");});
+  detail.replaceChildren(kicker,visual,title,role,description,stats,skillHeading,skills,fight);
 }
 function renderPass() {
   const grid=$("pass-rewards");
@@ -350,7 +382,7 @@ function applySettingsFromUI() {
   $("settings-status").textContent="Settings saved.";
 }
 function addVfx(x,y,color,type,damage=0) {
-  const count=settings.effects==="low"?5:settings.effects==="high"?19:11;
+  const count=settings.effects==="low"?5:settings.effects==="high"?28:16;
   state.vfx.push({x,y,color,type,life:0,maxLife:type==="heavy"?0.8:.55,damage});
   if(settings.effects!=="low"){
     for(let i=0;i<count;i++){
@@ -485,7 +517,7 @@ function soloBasic(attacker,target) {
   attacker.attackAnim=.24;
   state.animations[attacker.id]={kind:"basic",until:performance.now()+250};
   const close=Math.abs(attacker.x-target.x)<1.6&&Math.abs(attacker.z-target.z)<1.05&&Math.abs(attacker.y-target.y)<1.4;
-  if(close)applySoloDamage(attacker,target,10,"basic");
+  if(close)applySoloDamage(attacker,target,getCharacter(attacker.characterId).damage,"basic");
 }
 function doHeal(player) {
   if(player.healCharges<=0||player.healCd>0)return;
@@ -912,10 +944,20 @@ function drawVfx(dt) {
       polygon([[fx.x,fx.y-40],[fx.x+22,fx.y-8],[fx.x+12,fx.y+23],[fx.x,fx.y+32],[fx.x-12,fx.y+23],[fx.x-22,fx.y-8]],"#9adbe822",fx.color,2);
     }else{
       const radius=12+progress*58;
-      ctx.strokeStyle=fx.color;ctx.lineWidth=Math.max(1,6*(1-progress));ctx.shadowColor=fx.color;ctx.shadowBlur=15;
+      ctx.strokeStyle=fx.color;ctx.lineWidth=Math.max(1,6*(1-progress));ctx.shadowColor=fx.color;ctx.shadowBlur=18;
       ctx.beginPath();ctx.ellipse(fx.x,fx.y,radius,radius*.44,0,0,Math.PI*2);ctx.stroke();
       if(!fx.type.includes("swing")){
         ctx.beginPath();ctx.arc(fx.x,fx.y,radius*.66,progress*Math.PI,Math.PI*1.8+progress*Math.PI);ctx.stroke();
+      }
+      if(fx.type.startsWith("skill")){
+        ctx.lineWidth=Math.max(1,3*(1-progress));
+        for(let ray=0;ray<8;ray++){
+          const angle=ray*Math.PI/4+progress*.35;
+          ctx.beginPath();
+          ctx.moveTo(fx.x+Math.cos(angle)*radius*.28,fx.y+Math.sin(angle)*radius*.28);
+          ctx.lineTo(fx.x+Math.cos(angle)*radius*1.12,fx.y+Math.sin(angle)*radius*1.12);
+          ctx.stroke();
+        }
       }
     }
     ctx.restore();
