@@ -1,6 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
 import {
   MATCH_SECONDS,
+  HEAL_CHARGES,
   clamp,
   createRoomCode,
   getCharacter,
@@ -177,7 +178,7 @@ export class GameRooms extends DurableObject {
       cooldowns: [0, 0, 0, 0],
       nextAttackAt: 0,
       nextHealAt: 0,
-      healCharges: 2,
+      healCharges: HEAL_CHARGES,
       shieldUntil: 0,
       slowUntil: 0,
       facing: index === 0 ? 1 : -1,
