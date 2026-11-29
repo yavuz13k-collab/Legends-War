@@ -5,7 +5,9 @@ import { CHARACTERS, MATCH_SECONDS, clamp, createRoomCode, getCharacter, sanitiz
 test("the roster contains six distinct original machine-beasts", () => {
   assert.equal(CHARACTERS.length, 6);
   assert.equal(new Set(CHARACTERS.map((entry) => entry.id)).size, 6);
-  assert.ok(CHARACTERS.every((entry) => entry.hp > 0 && entry.damage > 0 && entry.speed > 0));
+  assert.ok(CHARACTERS.every((entry) => entry.hp > 0 && entry.hp <= 1700 && entry.damage > 0 && entry.speed > 0));
+  assert.equal(new Set(CHARACTERS.map((entry) => entry.hp)).size, CHARACTERS.length);
+  assert.equal(new Set(CHARACTERS.map((entry) => entry.damage)).size, CHARACTERS.length);
   assert.equal(new Set(CHARACTERS.map((entry) => entry.shape)).size, 6);
 });
 
