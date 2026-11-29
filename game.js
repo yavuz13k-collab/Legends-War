@@ -180,6 +180,7 @@ function updateProfileUI() {
   $("home-trophy-next").textContent=nextStep?(nextTrophy-profile.trophies)+" kupa · "+nextStep.reward:"Tüm ana ödüller açıldı";
   const trophyReady=TROPHY_STEPS.some((step,index)=>profile.trophies>=step.at&&!profile.trophyClaims.includes(index));
   $("home-trophy-alert")?.classList.toggle("hidden",!trophyReady);
+  $("top-trophy-alert")?.classList.toggle("hidden",!trophyReady);
   $("trophy-shortcut-alert")?.classList.toggle("hidden",!trophyReady);
   $("pass-shortcut-alert")?.classList.toggle("hidden",!PASS_REWARDS.some((reward,index)=>profile.passXp>=reward.xp&&!profile.passClaimed.includes(index)));
   $("crate-shortcut-alert")?.classList.toggle("hidden",!Object.values(profile.crates).some(count=>count>0));
@@ -456,6 +457,7 @@ function renderCharacters() {
     const top=document.createElement("div"); top.className="character-top";
     const rarity=document.createElement("span"); rarity.className="rarity"+(character.rarity==="Efsanevi"||character.rarity==="Legendary"?" legendary":""); rarity.textContent=character.rarity.toUpperCase();
     const status=document.createElement("span"); status.textContent=owned?"OWNED":"LOCKED"; top.append(rarity,status);
+    const trophyLabel=document.createElement("small"); trophyLabel.className="character-trophy-count"; trophyLabel.textContent="🏆 "+(profile.characterTrophies[character.id]||0)+" KUPA";
     const art=document.createElement("div"); art.className="character-art";
     const mini=document.createElement("div"); mini.className="fighter-preview"; mini.innerHTML=fighterSvg(character,characterSkin(character.id)); art.append(mini);
     const name=document.createElement("h3"); name.textContent=character.name;
@@ -467,7 +469,7 @@ function renderCharacters() {
       if(!owned)return;
       profile.selected=character.id; saveProfile(); renderCharacters(); playSound("select");
     });
-    card.append(top,art,name,desc,stats,select); grid.append(card);
+    card.append(top,trophyLabel,art,name,desc,stats,select); grid.append(card);
   });
 
   const detail=$("character-detail");
