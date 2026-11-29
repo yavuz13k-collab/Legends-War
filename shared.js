@@ -69,7 +69,7 @@ export function getCharacter(id) {
 export function sanitizeName(value) {
   const cleaned = String(value ?? "Player")
     .normalize("NFKC")
-    .replace(/[<>\\u0000-\\u001f]/g, "")
+    .replace(/[<>\u0000-\u001f]/g, "")
     .trim()
     .replace(/\s+/g, " ")
     .slice(0, 16);
