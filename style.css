@@ -13,3 +13,17 @@ main{flex:1;padding:26px 0 34px}.screen{display:none}.screen.active{display:bloc
 .site-footer{display:flex;justify-content:space-between;gap:12px;padding:18px 0;border-top:1px solid #262e4a;color:#717c9e;font-size:9px;letter-spacing:.5px}.site-footer span:first-child{color:#b8c8e8;font-weight:800;letter-spacing:1.5px}
 @media(max-width:760px){.app-shell{width:min(100% - 22px,620px)}.topbar{height:68px}.brand{font-size:20px}.profile-chip{gap:7px;padding:7px}.xp-wrap{width:78px}.coin-count{font-size:11px}.hero{grid-template-columns:1fr;gap:10px}.hero-copy{padding:28px 3% 8px}.hero h1{font-size:80px}.hero-stage{height:270px}.hero-creature{transform:scale(.75)}.creature-mizu{left:15%;bottom:60px}.creature-pyro{right:14%;bottom:67px}.menu-footer{gap:8px}.tile-btn{grid-template-columns:1fr;grid-template-rows:34px auto auto;padding:11px;gap:4px}.tile-btn span{grid-row:auto;width:32px;height:32px}.tile-btn b{font-size:11px}.tile-btn small{font-size:9px}.panel-card{padding:23px}.character-grid{grid-template-columns:repeat(2,1fr)}.arena-hud{grid-template-columns:1fr 30px 1fr;gap:6px}.fighter-hud{padding:8px}.fighter-hud b{font-size:8px}.versus{font-size:18px}.mobile-controls{display:flex;gap:10px;justify-content:center;margin-top:10px}.mobile-controls button{flex:1;min-height:42px;border:1px solid #4a5a80;border-radius:9px;background:#222d4b;color:white;font-size:10px;font-weight:900}.site-footer span:nth-child(2){display:none}}
 @media(max-width:430px){.xp-wrap{display:none}.menu-buttons>*{flex:1}.stack-buttons{grid-template-columns:1fr}.character-grid{grid-template-columns:1fr 1fr}.character-card{padding:12px;min-height:195px}.arena-hint{font-size:8px}.hero-desc{font-size:12px}}
+
+/* Cursed ring visual direction */
+.hero-stage{background:radial-gradient(ellipse at 50% 72%,#311629 0%,#17101d 34%,#090811 72%,#030309 100%);border-color:#594052;box-shadow:inset 0 0 85px #000e,0 18px 70px #0009}
+.stage-glow{background:#a12c4a20;filter:blur(48px)}
+.orbit{border-color:#8e536044}
+.orbit-two{border-color:#9a6c9a22}
+.hero-stage:before{content:"";position:absolute;inset:13% 14% 15%;border:7px solid #28202b;border-radius:10px;transform:perspective(500px) rotateX(25deg);box-shadow:0 0 0 3px #77506455,0 0 35px #a1375a22,inset 0 0 45px #05040a}
+.hero-stage:after{content:"";position:absolute;z-index:1;bottom:45px;width:80%;height:90px;background:linear-gradient(180deg,#45303f99,#101018);clip-path:polygon(12% 0,88% 0,100% 100%,0 100%);border:1px solid #94708766}
+.hero-creature{z-index:2;filter:drop-shadow(0 20px 14px #000)}
+.hero-creature:before{background:linear-gradient(145deg,#78808a,#303743 65%,#101722);border:3px solid #8da1ac;box-shadow:inset -15px -12px 0 #050b16,inset 10px 7px 0 #aab5c433}
+.hero-creature:after{background:#9cf4ff;box-shadow:32px 0 #9cf4ff,10px 24px 0 -2px #d8b8cc}
+.creature-mizu:before{background:linear-gradient(145deg,#668a9a,#253744 65%,#101722)}
+.creature-pyro:before{background:linear-gradient(145deg,#9f6048,#3a2228 65%,#120f1b);border-color:#e79269}
+.creature-pyro:after{background:#ffb16c;box-shadow:32px 0 #ffb16c,10px 24px 0 -2px #ffb16c}
