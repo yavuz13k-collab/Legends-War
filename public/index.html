@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#08070d">
+  <meta name="description" content="Legend Wars - original 2.5D monster-machine arena battles.">
+  <title>Legend Wars</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <section id="splash-screen" class="splash-screen" aria-label="Legend Wars loading">
+    <div class="splash-runes"></div>
+    <div class="splash-spotlight"></div>
+    <div class="splash-monster splash-monster-one"><i></i><b></b></div>
+    <div class="splash-monster splash-monster-two"><i></i><b></b></div>
+    <div class="splash-content">
+      <div class="splash-emblem">LW</div>
+      <p class="eyebrow" data-i18n="splash_subtitle">THE CURSED ARENA OPENS</p>
+      <h1>LEGEND <span>WARS</span></h1>
+      <p class="splash-line" data-i18n="splash_tagline">BUILT TO FIGHT. BORN FROM THE ABYSS.</p>
+      <div class="loading-track"><div id="load-progress"></div></div>
+      <p id="load-label" class="loading-label">Preparing arena · 0%</p>
+      <button id="splash-enter" class="primary-btn splash-enter hidden" data-i18n="enter_arena">ENTER THE ARENA</button>
+    </div>
+    <div class="splash-version">ORIGINAL CREATURE COMBAT · PREVIEW 0.2</div>
+  </section>
+
+  <div id="app-root" class="app-root hidden">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Legend Wars home">
+        <span class="brand-mark">LW</span><span>LEGEND <b>WARS</b></span>
+      </a>
+      <div class="top-profile">
+        <button id="profile-button" class="profile-avatar" title="Profile"><span id="profile-avatar">◈</span></button>
+        <div class="profile-details">
+          <strong id="profile-name">RiftRunner</strong>
+          <span><b id="level-badge">LV 1</b> <i class="mini-xp"><i id="xp-fill"></i></i> <small id="xp-label">0 / 100 XP</small></span>
+        </div>
+        <div class="top-currency"><span>✧</span><b id="coin-count">0</b></div>
+        <div class="top-trophies"><span>♜</span><b id="trophy-count">0</b></div>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <section class="screen active" id="menu-screen">
+        <div class="menu-hero">
+          <div class="menu-copy">
+            <p class="eyebrow" data-i18n="menu_kicker">ENTER THE FORGOTTEN PIT</p>
+            <h2>ONLY THE<br><span>RELENTLESS</span><br>REMAIN.</h2>
+            <p class="menu-desc" data-i18n="menu_desc">Choose your machine-beast. Master its powers. Fight for the crown.</p>
+            <div class="main-actions">
+              <button id="solo-btn" class="primary-btn"><span data-i18n="solo_play">SOLO BATTLE</span><b>▶</b></button>
+              <button id="online-btn" class="secondary-btn"><span data-i18n="online_play">ONLINE DUEL</span><b>⌁</b></button>
+            </div>
+            <div class="season-ribbon"><span class="season-icon">✦</span><span><small data-i18n="season_label">CURRENT SEASON</small><b>THE BROKEN CROWN</b></span><i>01</i></div>
+          </div>
+          <div class="menu-art">
+            <div class="art-moon"></div><div class="art-ruin ruin-a"></div><div class="art-ruin ruin-b"></div>
+            <div class="art-ring"><i></i><b></b><em></em></div>
+            <div class="menu-beast beast-main"><i></i><b></b><em></em></div>
+            <div class="menu-beast beast-side"><i></i><b></b><em></em></div>
+            <div class="art-smoke smoke-a"></div><div class="art-smoke smoke-b"></div>
+            <div class="art-caption"><small>THE DEEP FORGE</small><b>NO MERCY. NO ESCAPE.</b></div>
+          </div>
+        </div>
+        <div class="feature-grid">
+          <button class="feature-card" data-screen="characters-screen"><span class="feature-icon">◈</span><b data-i18n="characters">BEAST ARMORY</b><small data-i18n="characters_desc">Select your fighter</small><i>→</i></button>
+          <button class="feature-card" data-screen="pass-screen"><span class="feature-icon">✧</span><b data-i18n="pass">FORGE PASS</b><small data-i18n="pass_desc">Earn free season rewards</small><i>→</i></button>
+          <button class="feature-card" data-screen="trophies-screen"><span class="feature-icon">♜</span><b data-i18n="trophy_road">TROPHY ROAD</b><small data-i18n="trophy_desc">Claim five milestone prizes</small><i>→</i></button>
+          <button class="feature-card" data-screen="crates-screen"><span class="feature-icon">▣</span><b data-i18n="crates">RELIC VAULT</b><small data-i18n="crates_desc">Open earned free crates</small><i>→</i></button>
+          <button class="feature-card" data-screen="friends-screen"><span class="feature-icon">♧</span><b data-i18n="friends">FRIENDS</b><small data-i18n="friends_desc">Find and challenge players</small><i>→</i></button>
+          <button class="feature-card" data-screen="settings-screen"><span class="feature-icon">⚙</span><b data-i18n="settings">SETTINGS</b><small data-i18n="settings_desc">Graphics, effects and language</small><i>→</i></button>
+        </div>
+      </section>
+
+      <section class="screen panel-screen" id="profile-screen">
+        <button class="back-btn" data-screen="menu-screen">← <span data-i18n="back">BACK</span></button>
+        <div class="panel-card">
+          <p class="eyebrow">PLAYER ID</p><h2 data-i18n="profile_title">YOUR PROFILE</h2>
+          <label class="field-label" for="account-name" data-i18n="display_name">DISPLAY NAME</label>
+          <input id="account-name" maxlength="16" autocomplete="nickname">
+          <p class="field-label" data-i18n="avatar">PROFILE EMBLEM</p>
+          <div class="avatar-picker" id="avatar-picker">
+            <button type="button" data-avatar="◈">◈</button><button type="button" data-avatar="✦">✦</button><button type="button" data-avatar="⬟">⬟</button><button type="button" data-avatar="♜">♜</button><button type="button" data-avatar="☄">☄</button>
+          </div>
+          <p class="muted" data-i18n="profile_local_note">This preview saves your profile on this browser only. Online account sync is not enabled yet.</p>
+          <button id="save-profile" class="primary-btn" data-i18n="save_profile">SAVE PROFILE</button>
+          <p id="profile-status" class="status-message" role="status"></p>
+        </div>
+      </section>
+
+      <section class="screen panel-screen" id="online-screen">
+        <button class="back-btn" data-screen="menu-screen">← <span data-i18n="back">BACK</span></button>
+        <div class="panel-card online-card">
+          <p class="eyebrow" data-i18n="online_kicker">TWO FIGHTERS · ONE RING</p><h2 data-i18n="online_title">ONLINE DUEL</h2>
+          <p class="muted" data-i18n="online_desc">Create a private room and share its six-digit code with a friend.</p>
+          <label class="field-label" for="player-name" data-i18n="display_name">DISPLAY NAME</label>
+          <input id="player-name" maxlength="16" autocomplete="nickname">
+          <label class="field-label" for="room-code" data-i18n="room_code">ROOM CODE</label>
+          <input id="room-code" inputmode="numeric" maxlength="6" placeholder="000000">
+          <div class="stack-buttons">
+            <button class="primary-btn" id="create-room-btn" data-i18n="create_room">CREATE ROOM</button>
+            <button class="secondary-btn" id="join-room-btn" data-i18n="join_room">JOIN ROOM</button>
+          </div>
+          <p class="status-message" id="online-status" role="status">Connecting to arena server…</p>
+          <div class="room-code-box hidden" id="room-code-box"><small data-i18n="share_code">SHARE THIS CODE</small><strong id="created-code">------</strong><button class="copy-btn" id="copy-code-btn" data-i18n="copy_code">COPY CODE</button></div>
+        </div>
+      </section>
+
+      <section class="screen panel-screen" id="characters-screen">
+        <button class="back-btn" data-screen="menu-screen">← <span data-i18n="back">BACK</span></button>
+        <div class="section-heading"><div><p class="eyebrow">THE FORGE</p><h2 data-i18n="armory_title">BEAST ARMORY</h2></div><span id="character-total" class="count-pill">1 / 6 OWNED</span></div>
+        <div class="character-select-layout"><div class="character-grid" id="character-grid"></div><aside class="character-detail" id="character-detail" aria-live="polite"></aside></div>
+      </section>
+
+      <section class="screen panel-screen" id="pass-screen">
+        <button class="back-btn" data-screen="menu-screen">← <span data-i18n="back">BACK</span></button>
+        <div class="pass-banner"><div><p class="eyebrow">SEASON 01 · FREE TRACK</p><h2>THE FORGE PASS</h2><p data-i18n="pass_note">Play matches to earn XP and unlock every reward. No paid track.</p></div><div class="pass-mark">✦</div></div>
+        <div class="pass-progress"><span data-i18n="pass_progress">SEASON PROGRESS</span><b id="pass-xp-label">0 / 500 XP</b><div class="xp-track"><i id="pass-xp-fill"></i></div></div>
+        <div class="pass-rewards" id="pass-rewards"></div>
+      </section>
+
+      <section class="screen panel-screen" id="trophies-screen">
+        <button class="back-btn" data-screen="menu-screen">← <span data-i18n="back">BACK</span></button>
+        <div class="section-heading"><div><p class="eyebrow">RANKED MILESTONES</p><h2 data-i18n="trophy_title">TROPHY ROAD</h2></div><span class="count-pill"><b id="trophy-total">0</b> ♜</span></div>
+        <div class="trophy-track" id="trophy-track"></div>
+      </section>
+
+      <section class="screen panel-screen" id="crates-screen">
+        <button class="back-btn" data-screen="menu-screen">← <span data-i18n="back">BACK</span></button>
+        <div class="section-heading"><div><p class="eyebrow">RELIC FORGE</p><h2 data-i18n="crate_title">CRATE VAULT</h2></div><span class="count-pill" id="crate-inventory">0 CRATES</span></div>
+        <p class="muted" data-i18n="crate_note">Crates are earned through matches and progress. No paid random rewards.</p>
+        <div class="crate-grid" id="crate-grid"></div>
+        <p id="crate-result" class="status-message" role="status"></p>
+      </section>
+
+      <section class="screen panel-screen" id="friends-screen">
+        <button class="back-btn" data-screen="menu-screen">← <span data-i18n="back">BACK</span></button>
+        <div class="panel-card"><p class="eyebrow">SOCIAL GATE</p><h2 data-i18n="friends">FRIENDS</h2>
+          <p class="muted" data-i18n="friends_note">Friend search, requests, block and report tools need persistent online player accounts. They are not active in this preview yet.</p>
+          <label class="field-label" for="friend-name" data-i18n="friend_name">FRIEND USERNAME</label>
+          <input id="friend-name" maxlength="16" placeholder="Player name" disabled>
+          <button class="secondary-btn" disabled data-i18n="friends_coming">ONLINE FRIENDS — COMING NEXT</button>
+        </div>
+      </section>
+
+      <section class="screen panel-screen" id="settings-screen">
+        <button class="back-btn" data-screen="menu-screen">← <span data-i18n="back">BACK</span></button>
+        <div class="panel-card settings-card"><p class="eyebrow">GAME OPTIONS</p><h2 data-i18n="settings">SETTINGS</h2>
+          <label class="setting-row"><span><b data-i18n="language">LANGUAGE</b><small data-i18n="language_desc">Interface language</small></span><select id="language-select"><option value="en">English</option><option value="tr">Türkçe</option><option value="es">Español</option><option value="de">Deutsch</option><option value="fr">Français</option></select></label>
+          <label class="setting-row"><span><b data-i18n="graphics">GRAPHICS QUALITY</b><small data-i18n="graphics_desc">Lower settings help older devices</small></span><select id="graphics-select"><option value="low" data-i18n="low">Low</option><option value="medium" selected data-i18n="medium">Medium</option><option value="high" data-i18n="high">High</option></select></label>
+          <label class="setting-row"><span><b data-i18n="effects">EFFECT INTENSITY</b><small data-i18n="effects_desc">Keep at least basic hit feedback</small></span><select id="effects-select"><option value="low" data-i18n="low">Low</option><option value="medium" selected data-i18n="medium">Medium</option><option value="high" data-i18n="high">High</option></select></label>
+          <label class="setting-row"><span><b data-i18n="sound">SOUND EFFECTS</b><small data-i18n="sound_desc">Original synthesized game sounds</small></span><input type="checkbox" id="sound-toggle" checked></label>
+          <label class="setting-row"><span><b data-i18n="music">AMBIENT MUSIC</b><small data-i18n="music_desc">Quiet generated arena ambience</small></span><input type="checkbox" id="music-toggle"></label>
+          <label class="setting-row"><span><b data-i18n="camera_shake">CAMERA SHAKE</b><small data-i18n="shake_desc">Disable if motion feels uncomfortable</small></span><input type="checkbox" id="shake-toggle" checked></label>
+          <button id="fullscreen-btn" class="secondary-btn" data-i18n="fullscreen">TOGGLE FULLSCREEN</button>
+          <p id="settings-status" class="status-message" role="status"></p>
+        </div>
+      </section>
+
+      <section class="screen panel-screen" id="how-screen">
+        <button class="back-btn" data-screen="menu-screen">← <span data-i18n="back">BACK</span></button>
+        <div class="panel-card"><p class="eyebrow">FIGHT SCHOOL</p><h2 data-i18n="controls_title">CONTROLS</h2>
+          <div class="control-row"><kbd>A / D</kbd><span data-i18n="move">Move</span></div>
+          <div class="control-row"><kbd>W / S</kbd><span data-i18n="depth">Move through depth</span></div>
+          <div class="control-row"><kbd>SPACE</kbd><span data-i18n="jump">Jump / fly</span></div>
+          <div class="control-row"><kbd>J</kbd><span data-i18n="basic_attack">Basic attack</span></div>
+          <div class="control-row"><kbd>Q E R F</kbd><span data-i18n="skills">Four unique skills</span></div>
+          <div class="control-row"><kbd>C / V</kbd><span data-i18n="guard_heal">Guard / heal</span></div>
+        </div>
+      </section>
+
+      <section class="screen arena-screen" id="arena-screen">
+        <div class="arena-topline">
+          <button class="back-btn" id="leave-arena-btn">← <span data-i18n="leave">LEAVE</span></button>
+          <div class="arena-title"><span>LEGEND WARS</span><small id="arena-mode">SOLO DUEL</small></div>
+          <div class="arena-room" id="arena-room"></div><div class="match-timer" id="match-time">03:00</div>
+        </div>
+        <div class="arena-hud">
+          <div class="fighter-hud">
+            <div class="fighter-info"><div class="fighter-portrait" id="player-portrait">◈</div><div><b id="player-label">PLAYER</b><small id="player-hp-label">1420 / 1420</small></div></div>
+            <div class="health-track"><div id="player-health"></div></div>
+          </div>
+          <div class="versus">VS</div>
+          <div class="fighter-hud enemy-hud">
+            <div class="fighter-info"><div class="fighter-portrait" id="enemy-portrait">✦</div><div><b id="enemy-label">RIVAL</b><small id="enemy-hp-label">1420 / 1420</small></div></div>
+            <div class="health-track"><div id="enemy-health"></div></div>
+          </div>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="game-canvas" width="960" height="540" aria-label="Legend Wars side-view 2.5D arena"></canvas>
+          <div id="arena-hint" class="arena-hint">A / D move · W / S depth · SPACE jump · J attack</div>
+          <div class="match-overlay hidden" id="match-overlay"><div class="result-seal">✦</div><p class="eyebrow" id="result-kicker">MATCH COMPLETE</p><h2 id="match-result">VICTORY</h2><p id="match-detail">Rewards added to your profile.</p><button class="primary-btn" id="result-menu-btn" data-i18n="return_menu">RETURN TO MENU</button></div>
+        </div>
+        <div class="combat-controls">
+          <div class="movement-controls">
+            <div id="joystick" class="joystick" aria-label="Movement joystick"><div class="joystick-ring"></div><div id="joystick-knob" class="joystick-knob"></div></div>
+            <button class="action-btn jump-btn" data-action="jump" aria-label="Jump"><span>↟</span><small>JUMP</small><kbd>SPACE</kbd></button>
+          </div>
+          <div class="action-pad">
+            <button class="action-btn basic-action" data-action="attack"><span>✦</span><small data-i18n="attack">ATTACK</small><kbd>J</kbd></button>
+            <button class="action-btn" data-action="skill-0"><span id="skill-icon-0">◈</span><small id="skill-name-0">SKILL 1</small><kbd>Q</kbd><i class="cooldown-mask" id="cooldown-0"></i></button>
+            <button class="action-btn" data-action="skill-1"><span id="skill-icon-1">➤</span><small id="skill-name-1">SKILL 2</small><kbd>E</kbd><i class="cooldown-mask" id="cooldown-1"></i></button>
+            <button class="action-btn" data-action="skill-2"><span id="skill-icon-2">◉</span><small id="skill-name-2">SKILL 3</small><kbd>R</kbd><i class="cooldown-mask" id="cooldown-2"></i></button>
+            <button class="action-btn" data-action="skill-3"><span id="skill-icon-3">✦</span><small id="skill-name-3">SKILL 4</small><kbd>F</kbd><i class="cooldown-mask" id="cooldown-3"></i></button>
+            <button class="action-btn guard-action" data-action="guard"><span>⬡</span><small data-i18n="guard">GUARD</small><kbd>C</kbd></button>
+            <button class="action-btn heal-action" data-action="heal"><span>✚</span><small data-i18n="heal">HEAL</small><kbd>V</kbd><i id="heal-count" class="action-count">2</i></button>
+          </div>
+        </div>
+        <p class="arena-footnote" id="power-label">Your four signature skills are ready.</p>
+      </section>
+    </main>
+    <footer class="site-footer"><span>LEGEND WARS</span><span>ORIGINAL MACHINE-BEAST COMBAT</span><button data-screen="how-screen" data-i18n="controls_title">CONTROLS</button></footer>
+  </div>
+  <script type="module" src="/game.js"></script>
+</body>
+</html>
