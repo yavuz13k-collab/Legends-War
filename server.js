@@ -273,6 +273,18 @@ io.on("connection", (socket) => {
     };
   });
 
+  socket.on("game:emote",(data={})=>{
+    const code=socket.data.roomCode;
+    const room=rooms.get(code);
+    const player=room?.players.get(socket.id);
+    const allowed=["😎","😂","👏","⚡"];
+    const emoji=String(data.emoji||"");
+    const now=Date.now();
+    if(!room||room.status!=="playing"||!player||!allowed.includes(emoji))return;
+    if(now-(socket.data.lastEmoteAt||0)<850)return;
+    socket.data.lastEmoteAt=now;
+    socket.to(code).emit("game:emote",{playerId:socket.id,emoji});
+  });
   socket.on("room:leave", () => leaveRoom(socket));
   socket.on("disconnect", () => leaveRoom(socket));
 });
