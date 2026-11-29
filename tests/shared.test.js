@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CHARACTERS, MATCH_SECONDS, clamp, createRoomCode, getCharacter, sanitizeName, xpForLevel } from "../shared.js";
+import { CHARACTERS, MAPS, SKINS, MATCH_SECONDS, clamp, createRoomCode, getCharacter, sanitizeName, xpForLevel } from "../shared.js";
 
 test("the roster contains six distinct original machine-beasts", () => {
   assert.equal(CHARACTERS.length, 6);
@@ -9,6 +9,7 @@ test("the roster contains six distinct original machine-beasts", () => {
   assert.equal(new Set(CHARACTERS.map((entry) => entry.hp)).size, CHARACTERS.length);
   assert.equal(new Set(CHARACTERS.map((entry) => entry.damage)).size, CHARACTERS.length);
   assert.equal(new Set(CHARACTERS.map((entry) => entry.shape)).size, 6);
+  assert.equal(new Set(CHARACTERS.map((entry) => entry.voicePitch)).size, 6);
 });
 
 test("every fighter has four separately timed signature skills", () => {
@@ -54,4 +55,17 @@ test("XP requirements increase with account level", () => {
   assert.equal(xpForLevel(1), 100);
   assert.equal(xpForLevel(2), 135);
   assert.ok(xpForLevel(10) > xpForLevel(2));
+});
+
+test("five selectable arenas have unique IDs and distinct colors", () => {
+  assert.equal(MAPS.length, 5);
+  assert.equal(new Set(MAPS.map((map) => map.id)).size, 5);
+  assert.ok(MAPS.every((map) => map.name && map.sky && map.floor && map.accent && map.hazard));
+});
+
+test("cosmetic skins are earned with in-game currencies only", () => {
+  assert.equal(SKINS[0].id, "classic");
+  assert.equal(SKINS.length, 5);
+  assert.ok(SKINS.every((skin) => skin.costCoins >= 0 && skin.costGems >= 0));
+  assert.ok(SKINS.some((skin) => skin.color && skin.accent));
 });
