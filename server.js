@@ -185,8 +185,8 @@ io.on("connection", (socket) => {
     player.input = {
       x: clamp(Number(data.x) || 0, -1, 1),
       z: clamp(Number(data.z) || 0, -1, 1),
-      attack: data.attack === true,
-      special: data.special === true
+      attack: player.input.attack || data.attack === true,
+      special: player.input.special || data.special === true
     };
   });
 
