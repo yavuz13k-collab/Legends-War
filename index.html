@@ -13,7 +13,7 @@
   <section id="splash-screen" class="splash-screen" aria-label="Legend Wars loading">
     <div class="splash-runes"></div>
     <div class="splash-spotlight"></div>
-    <div id="splash-intro" class="splash-intro hidden" aria-live="polite">EĞLENCESİNE :D</div>
+    <div id="splash-intro" class="splash-intro hidden" aria-live="polite"><span class="intro-word intro-word-main">EĞLENCESİNE</span><span class="intro-word intro-word-smile">:D</span></div>
     <svg class="splash-stickman splash-stickman-one" viewBox="0 0 100 240" aria-hidden="true">
       <circle cx="50" cy="25" r="15" fill="#101722" stroke="currentColor" stroke-width="4"/>
       <path d="M50 42 L50 125 M50 61 L19 94 M50 61 L82 88 M50 125 L27 207 M50 125 L76 207" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
@@ -47,8 +47,14 @@
         </div>
         <div class="top-currency"><span>🪙</span><b id="coin-count">0</b><small>ALTIN</small></div>
         <div class="top-gems"><span>◆</span><b id="gem-count">0</b><small>ELMAS</small></div>
-        <button class="top-trophies" data-screen="trophies-screen" aria-label="Kupa yolu"><span>🏆</span><b id="trophy-count">0</b><small>KUPA</small></button>
+        <button class="top-trophies" data-screen="trophies-screen" aria-label="Kupa yolu"><span>🏆</span><b id="trophy-count">0</b><small>KUPA</small><i id="top-trophy-alert" class="reward-alert hidden">!</i></button>
+        <button id="hamburger-btn" class="hamburger-btn" aria-label="Menüyü aç" aria-expanded="false"><i></i><i></i><i></i></button>
       </div>
+      <nav id="quick-menu" class="quick-menu hidden" aria-label="Hızlı menü">
+        <button data-screen="settings-screen">⚙ AYARLAR</button>
+        <button data-screen="leaderboard-screen">🏆 LİDERLİK TABLOSU</button>
+        <button data-screen="account-status-screen">◉ HESAP DURUMU</button>
+      </nav>
     </header>
 
     <main class="main-content">
@@ -71,14 +77,14 @@
           </section>
           <aside class="home-side-panel">
             <button class="home-trophy-card" data-screen="trophies-screen">
-              <span class="home-trophy-icon">🏆</span><span class="home-trophy-copy"><small>KUPA YOLU</small><b><span id="home-trophy-count">0</span> KUPA</b><i class="home-trophy-track"><i id="home-trophy-progress"></i></i><em id="home-trophy-next">İlk ödüle doğru</em></span><strong>›</strong>
+              <span class="home-trophy-icon">🏆</span><span class="home-trophy-copy"><small>KUPA YOLU</small><b><span id="home-trophy-count">0</span> KUPA</b><i class="home-trophy-track"><i id="home-trophy-progress"></i></i><em id="home-trophy-next">İlk ödüle doğru</em></span><i id="home-trophy-alert" class="reward-alert hidden">!</i><strong>›</strong>
             </button>
-            <div class="home-resource-card"><div><small>TOPLAM İLERLEME</small><b id="home-level">SEVİYE 1</b></div><div class="home-xp-track"><i id="home-xp-progress"></i></div><p><span id="home-xp-label">0 / 100 XP</span><span id="home-match-count">0 MAÇ</span></p></div>
+            <button class="daily-gift-card" id="daily-gift-button">GÜNLÜK HEDİYEYİ AL</button><p id="daily-gift-status" class="daily-gift-status">Her gün farklı bir oyun içi hediye.</p><div class="home-resource-card"><div><small>TOPLAM İLERLEME</small><b id="home-level">SEVİYE 1</b></div><div class="home-xp-track"><i id="home-xp-progress"></i></div><p><span id="home-xp-label">0 / 100 XP</span><span id="home-match-count">0 MAÇ</span></p></div>
             <div class="home-shortcut-grid">
               <button class="home-shortcut" data-screen="characters-screen"><span>⚔</span><b>SAVAŞÇILAR</b><small>Karakter seç</small></button>
               <button class="home-shortcut" data-screen="shop-screen"><span>✨</span><b>KOSTÜM DÜKKÂNI</b><small>Görünüşleri aç</small></button>
-              <button class="home-shortcut" data-screen="crates-screen"><span>🎁</span><b>KASALAR</b><small>Ödüllerini aç</small></button>
-              <button class="home-shortcut" data-screen="pass-screen"><span>⭐</span><b>XP ÖDÜLLERİ</b><small>İlerlemeni gör</small></button>
+              <button class="home-shortcut" data-screen="crates-screen"><span>🎁</span><b>KASALAR</b><small>Ödüllerini aç</small><i id="crate-shortcut-alert" class="reward-alert hidden">!</i></button>
+              <button class="home-shortcut" data-screen="pass-screen"><span>⭐</span><b>XP ÖDÜLLERİ</b><small>İlerlemeni gör</small><i id="pass-shortcut-alert" class="reward-alert hidden">!</i></button>
             </div>
             <div class="home-bottom-links">
               <button data-screen="friends-screen">ARKADAŞLAR</button><button data-screen="settings-screen">AYARLAR</button><button data-screen="how-screen">KONTROLLER</button>
@@ -136,7 +142,8 @@
 
       <section class="screen panel-screen" id="trophies-screen">
         <button class="back-btn" data-screen="menu-screen">← <span data-i18n="back">BACK</span></button>
-        <div class="section-heading"><div><p class="eyebrow">RANKED MILESTONES</p><h2 data-i18n="trophy_title">TROPHY ROAD</h2></div><span class="count-pill"><b id="trophy-total">0</b> ♜</span></div>
+        <div class="section-heading"><div><p class="eyebrow">RANKED MILESTONES</p><h2 data-i18n="trophy_title">KUPA YOLU</h2></div><span class="count-pill"><b id="trophy-total">0</b> 🏆</span></div>
+        <div id="trophy-stage-banner" class="trophy-stage-banner" data-stage="0"><span id="trophy-stage-icon">⚒</span><div><b id="trophy-stage-name">DEMİR KIYISI</b><small id="trophy-stage-sub">İlk adımlar</small></div><i class="stage-cloud"></i></div>
         <div class="trophy-track" id="trophy-track"></div>
       </section>
 
@@ -161,6 +168,7 @@
         <div class="section-heading"><div><p class="eyebrow">GÖRÜNÜŞ ATÖLYESİ</p><h2>KOSTÜM DÜKKÂNI</h2></div><span class="count-pill">SADECE OYUN İÇİ ÖDÜL</span></div>
         <p class="muted">Altın ve maçlardan kazandığın elmaslarla savaşçının görünüşünü değiştir. Gerçek para veya ödeme yok.</p>
         <div id="shop-grid" class="shop-grid"></div>
+        <div id="skin-equip-panel" class="skin-equip-panel hidden"><b id="skin-equip-title">Bu kostümü hangi savaşçıya giydirmek istiyorsun?</b><select id="skin-equip-character"></select><div><button id="confirm-skin-equip" class="primary-btn">BU SAVAŞÇIYA GİYDİR</button><button id="cancel-skin-equip" class="secondary-btn">VAZGEÇ</button></div></div>
         <p id="shop-status" class="status-message" role="status"></p>
       </section>
 
@@ -188,6 +196,21 @@
         </div>
       </section>
 
+      <section class="screen panel-screen" id="leaderboard-screen">
+        <button class="back-btn" data-screen="menu-screen">← GERİ</button>
+        <div class="panel-card leaderboard-card"><p class="eyebrow">EN İYİ SAVAŞÇILAR</p><h2>LİDERLİK TABLOSU</h2>
+          <div class="leaderboard-tabs"><button class="active" data-board="country">ÜLKE SIRALAMASI</button><button data-board="world">DÜNYA SIRALAMASI</button></div>
+          <p id="leaderboard-message" class="muted">Ülke sıralaması, oyuncu hesapları ve çevrimiçi skor veritabanı bağlandığında gösterilecek.</p>
+        </div>
+      </section>
+      <section class="screen panel-screen" id="account-status-screen">
+        <button class="back-btn" data-screen="menu-screen">← GERİ</button>
+        <div class="panel-card"><p class="eyebrow">PLAYER ACCOUNT</p><h2>HESAP DURUMU</h2>
+          <p class="account-status-line"><b>PROFİL:</b> <span id="account-status-name">RiftRunner</span></p>
+          <p class="account-status-line"><b>KAYIT:</b> Bu tarayıcıda yerel kayıt</p>
+          <p class="muted">Bu sürümde çevrimiçi hesap açma ve cihazlar arası eşitleme henüz yok. Oyun ilerlemen bu tarayıcının hafızasında tutulur.</p>
+        </div>
+      </section>
       <section class="screen panel-screen" id="how-screen">
         <button class="back-btn" data-screen="menu-screen">← <span data-i18n="back">BACK</span></button>
         <div class="panel-card"><p class="eyebrow">FIGHT SCHOOL</p><h2 data-i18n="controls_title">CONTROLS</h2>
@@ -200,7 +223,10 @@
         </div>
       </section>
 
-      <section class="screen arena-screen" id="arena-screen">
+      <div id="crate-reveal" class="crate-reveal hidden" role="dialog" aria-modal="true" aria-label="Kasa ödülü">
+      <div class="crate-reveal-card"><p class="eyebrow">KASA ÖDÜLÜ</p><div id="crate-reveal-visual" class="crate-reveal-visual silhouette">✦</div><h2 id="crate-reveal-name">???</h2><p id="crate-reveal-detail">KASA AÇILIYOR...</p><button id="crate-reveal-close" class="primary-btn">TAMAM</button></div>
+    </div>
+    <section class="screen arena-screen" id="arena-screen">
         <div class="arena-topline">
           <button class="back-btn" id="leave-arena-btn">← <span data-i18n="leave">LEAVE</span></button>
           <div class="arena-title"><span>LEGEND WARS</span><small id="arena-mode">SOLO DUEL</small></div>
@@ -228,7 +254,7 @@
             <button class="action-btn jump-btn" data-action="jump" aria-label="Jump"><span>↟</span><small>JUMP</small><kbd>SPACE</kbd></button>
           </div>
           <div class="action-pad">
-            <button class="action-btn basic-action" data-action="attack"><span>✦</span><small data-i18n="attack">ATTACK</small><kbd>J</kbd><em class="cooldown-label" id="basic-cooldown-label"></em></button>
+            <button class="action-btn basic-action" data-action="attack" aria-label="Normal saldırı"><span>✊</span><small data-i18n="attack">ATTACK</small><kbd>J</kbd><em class="cooldown-label" id="basic-cooldown-label"></em></button>
             <button class="action-btn" data-action="skill-0"><span id="skill-icon-0">◈</span><small id="skill-name-0">SKILL 1</small><kbd>Q</kbd><i class="cooldown-mask" id="cooldown-0"></i><em class="cooldown-label" id="cooldown-label-0"></em></button>
             <button class="action-btn" data-action="skill-1"><span id="skill-icon-1">➤</span><small id="skill-name-1">SKILL 2</small><kbd>E</kbd><i class="cooldown-mask" id="cooldown-1"></i><em class="cooldown-label" id="cooldown-label-1"></em></button>
             <button class="action-btn" data-action="skill-2"><span id="skill-icon-2">◉</span><small id="skill-name-2">SKILL 3</small><kbd>R</kbd><i class="cooldown-mask" id="cooldown-2"></i><em class="cooldown-label" id="cooldown-label-2"></em></button>
@@ -237,7 +263,9 @@
             <button class="action-btn heal-action" data-action="heal"><span>✚</span><small data-i18n="heal">HEAL</small><kbd>V</kbd><i id="heal-count" class="action-count">2</i></button>
           </div>
         </div>
-        <p class="arena-footnote" id="power-label">Dört özel güç hazır.</p><p class="arena-map-label" id="arena-map-label"></p>
+        <p class="arena-footnote" id="power-label">Dört özel güç hazır.</p>
+        <div class="emote-row" aria-label="Emoji gönder"><span>EMOJİ</span><button class="emote-btn" data-emote="😎">😎</button><button class="emote-btn" data-emote="😂">😂</button><button class="emote-btn" data-emote="👏">👏</button><button class="emote-btn" data-emote="⚡">⚡</button></div>
+        <p class="arena-map-label" id="arena-map-label"></p>
       </section>
     </main>
     <footer class="site-footer"><span>LEGEND WARS</span><span>ORIGINAL MACHINE-BEAST COMBAT</span><button data-screen="how-screen" data-i18n="controls_title">CONTROLS</button></footer>
