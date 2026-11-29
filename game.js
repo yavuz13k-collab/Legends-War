@@ -67,13 +67,15 @@ function loadProfile() {
     funMode:value.funMode===true,gems:Math.max(0,Number(value.gems)||0)};
 }
 const profile=loadProfile();
+const DEFAULT_BINDINGS={attack:"j",skill0:"q",skill1:"e",skill2:"r",skill3:"f",guard:"c",heal:"v",jump:" "};
 const settings={graphics:"medium",effects:"medium",sound:true,music:false,shake:true,language:"tr",...loadJson(SETTINGS_KEY,{})};
+settings.bindings={...DEFAULT_BINDINGS,...(settings.bindings||{})};
 
 const state={
   profile,settings,screen:"menu-screen",keys:new Set(),held:new Set(),stick:{x:0,z:0},pendingSkill:-1,pendingHeal:false,pendingJump:false,
   socket:null,roomCode:"",onlineRoom:null,mode:"solo",localGame:null,resultShown:false,lastFrame:performance.now(),
   cameraShake:0,hitStopUntil:0,vfx:[],floatingTexts:[],animations:Object.create(null),audio:null,ambient:null,lastNetworkSend:0,
-  joystickPointer:null,buttonPointers:new Map(),renderPositions:Object.create(null),currentMap:MAPS[0],lastRender:0,onlineAttackCd:0,onlineSuperCharge:null,voiceCooldowns:Object.create(null),voiceLineTimes:Object.create(null),superOwnerId:null,pendingSkinId:null,emoteBubbles:[]
+  joystickPointer:null,buttonPointers:new Map(),renderPositions:Object.create(null),currentMap:MAPS[0],lastRender:0,onlineAttackCd:0,onlineSuperCharge:null,voiceCooldowns:Object.create(null),voiceLineTimes:Object.create(null),superOwnerId:null,pendingSkinId:null,rebindAction:null,emoteBubbles:[]
 };
 
 
@@ -181,6 +183,7 @@ function updateProfileUI() {
   const trophyReady=TROPHY_STEPS.some((step,index)=>profile.trophies>=step.at&&!profile.trophyClaims.includes(index));
   $("home-trophy-alert")?.classList.toggle("hidden",!trophyReady);
   $("top-trophy-alert")?.classList.toggle("hidden",!trophyReady);
+  if($("account-status-name"))$("account-status-name").textContent=profile.name;
   $("trophy-shortcut-alert")?.classList.toggle("hidden",!trophyReady);
   $("pass-shortcut-alert")?.classList.toggle("hidden",!PASS_REWARDS.some((reward,index)=>profile.passXp>=reward.xp&&!profile.passClaimed.includes(index)));
   $("crate-shortcut-alert")?.classList.toggle("hidden",!Object.values(profile.crates).some(count=>count>0));
@@ -399,8 +402,9 @@ function openSkinEquip(id) {
   if(!select)return;
   state.pendingSkinId=id;
   select.replaceChildren();
-  profile.unlocked.map(getCharacter).forEach(character=>{
-    const option=document.createElement("option");option.value=character.id;option.textContent=character.name;select.append(option);
+  CHARACTERS.forEach(character=>{
+    const option=document.createElement("option");option.value=character.id;
+    option.textContent=character.name+(profile.unlocked.includes(character.id)?"":" · KİLİTLİ");select.append(option);
   });
   $("skin-equip-title").textContent=getSkin(id).name+" kostümünü hangi savaşçıya giydirmek istiyorsun?";
   $("skin-equip-panel").classList.remove("hidden");
@@ -594,8 +598,9 @@ function openCrate(crateId) {
   else if(crateId==="cursed"&&chance<.88&&available.length)reward=available[Math.floor(Math.random()*available.length)];
   else if(crateId==="void"&&chance<.95&&available.length)reward=available[Math.floor(Math.random()*available.length)];
   const reveal=$("crate-reveal");
-  $("crate-reveal-visual").className="crate-reveal-visual silhouette";
-  $("crate-reveal-visual").textContent=reward?"✦":"▣";
+  const revealVisual=$("crate-reveal-visual");
+  revealVisual.className="crate-reveal-visual silhouette";
+  revealVisual.innerHTML=reward?fighterSvg(reward,"classic"):"🪙";
   $("crate-reveal-name").textContent="???";
   $("crate-reveal-detail").textContent="KASA AÇILIYOR...";
   reveal.classList.remove("hidden","revealed");
@@ -606,7 +611,7 @@ function openCrate(crateId) {
     $("crate-reveal-name").textContent=reward.name;
     $("crate-reveal-detail").textContent=reward.role+" · "+reward.rarity+" savaşçısı açıldı!";
     $("crate-reveal-visual").style.setProperty("--reveal-color",reward.color);
-    window.setTimeout(()=>{reveal.classList.remove("revealing");reveal.classList.add("revealed");playSound("reward",reward);playBattleLine(reward,"crate-"+reward.id,true);},1700);
+    window.setTimeout(()=>{reveal.classList.remove("revealing");reveal.classList.add("revealed");$("crate-reveal-visual").classList.remove("silhouette");playSound("reward",reward);playBattleLine(reward,"crate-"+reward.id,true);},1700);
   }else{
     const shards=crateId==="void"?300:crateId==="cursed"?180:crateId==="relic"?100:45;
     profile.coins+=shards;
@@ -614,7 +619,7 @@ function openCrate(crateId) {
     $("crate-reveal-name").textContent="ALTIN +"+shards;
     $("crate-reveal-detail").textContent="Bu kasadan tekrar savaşçı çıkmadı.";
     $("crate-reveal-visual").style.setProperty("--reveal-color","#e7b84f");
-    window.setTimeout(()=>{reveal.classList.remove("revealing");reveal.classList.add("revealed");},1700);
+    window.setTimeout(()=>{reveal.classList.remove("revealing");reveal.classList.add("revealed");$("crate-reveal-visual").classList.remove("silhouette");},1700);
   }
   saveProfile();renderCharacters();renderCrates();playSound("crate");
 }
@@ -871,7 +876,7 @@ function applySoloDamage(attacker,target,damage,action) {
     target.vy=Math.max(target.vy,3.2);
     state.animations[target.id]={kind:"hit",until:target.stunnedUntil};
   }
-  const palette=paletteFor(getCharacter(attacker.characterId),attacker.id==="you"?profile.selectedSkin:"classic");
+  const palette=paletteFor(getCharacter(attacker.characterId),attacker.id==="you"?characterSkin(attacker.characterId):"classic");
   addAttackTravel(attacker,target,action,actual,palette.accent);
   const point=screenPoint(target,state.cameraX||0);
   addVfx(point.x,point.y-58,palette.accent,action,actual);
@@ -1016,9 +1021,9 @@ function updateSolo(dt) {
   const player=game.players[0],bot=game.players[1];
   const move=movementInput();
   updateFighterPhysics(player,dt,move);
-  player.guard=state.held.has("guard")||state.keys.has("c");
+  player.guard=state.held.has("guard")||state.keys.has(settings.bindings.guard);
   if(state.pendingJump&&player.y<=.001)player.vy=6.4;
-  if(state.held.has("attack")||state.keys.has("j"))soloBasic(player,bot);
+  if(state.held.has("attack")||state.keys.has(settings.bindings.attack))soloBasic(player,bot);
   if(state.pendingSkill>=0)soloSkill(player,bot,state.pendingSkill);
   if(state.pendingHeal)doHeal(player);
   state.pendingSkill=-1;state.pendingHeal=false;state.pendingJump=false;
@@ -1099,6 +1104,10 @@ function connectSocket() {
       updateHud();
     });
     state.socket.on("combat:fx",onCombatFx);
+    state.socket.on("game:emote",({playerId,emoji})=>{
+      if(!["😎","😂","👏","⚡"].includes(emoji))return;
+      state.emoteBubbles.push({id:playerId,emoji,life:0,maxLife:1.8});
+    });
     state.socket.on("room:error",({message})=>{$("online-status").textContent=message||"Room error";if(state.screen==="arena-screen")showScreen("online-screen");});
     state.socket.on("match:end",(data)=>{
       const won=data.winnerId===null?null:data.winnerId===state.socket.id;
@@ -1138,8 +1147,8 @@ function sendOnlineInput(now) {
   }
   state.socket.emit("game:input",{
     x:move.x,z:move.z,jump:state.pendingJump,
-    attack:state.held.has("attack")||state.keys.has("j"),
-    skill:skillToSend,guard:state.held.has("guard")||state.keys.has("c"),
+    attack:state.held.has("attack")||state.keys.has(settings.bindings.attack),
+    skill:skillToSend,guard:state.held.has("guard")||state.keys.has(settings.bindings.guard),
     heal:state.pendingHeal
   });
   state.pendingJump=false;state.pendingSkill=-1;state.pendingHeal=false;
@@ -1644,18 +1653,48 @@ function frame(timestamp) {
 function setHeld(name,value) {
   if(value)state.held.add(name);else state.held.delete(name);
 }
+function renderControlBindings() {
+  const host=$("control-bindings");if(!host)return;
+  host.replaceChildren();
+  const entries=[["attack","Normal saldırı"],["skill0","Özel güç 1"],["skill1","Özel güç 2"],["skill2","Özel güç 3"],["skill3","Süper güç"],["guard","Korunma"],["heal","Can yenileme"],["jump","Zıplama / uçuş"]];
+  entries.forEach(([id,label])=>{
+    const row=document.createElement("div");row.className="binding-row";
+    const name=document.createElement("span");name.textContent=label;
+    const button=document.createElement("button");button.type="button";button.className="binding-btn";
+    const key=String(settings.bindings[id]||DEFAULT_BINDINGS[id]);
+    button.textContent=key===" "?"SPACE":key.toUpperCase();
+    button.addEventListener("click",()=>{state.rebindAction=id;button.textContent="TUŞA BAS...";});
+    row.append(name,button);host.append(row);
+  });
+}
 function handleKeyDown(event) {
+  if(state.rebindAction){
+    event.preventDefault();event.stopPropagation();
+    const key=event.key===" "?" ":event.key.toLowerCase();
+    if(key.length===1||key===" "){
+      const reserved="wasd";
+      const duplicate=Object.entries(settings.bindings).find(([id,value])=>id!==state.rebindAction&&value===key);
+      if(duplicate||reserved.includes(key)){
+        $("settings-status").textContent="Bu tuş başka bir kontrol için ayrılmış.";
+        state.rebindAction=null;renderControlBindings();return;
+      }
+      settings.bindings[state.rebindAction]=key;state.rebindAction=null;saveSettings();renderControlBindings();
+      $("settings-status").textContent="Kontroller kaydedildi.";
+    }
+    return;
+  }
   if(["INPUT","TEXTAREA","SELECT"].includes(document.activeElement?.tagName))return;
   const key=event.key.toLowerCase();
   if([" ","arrowup","arrowdown","arrowleft","arrowright"].includes(key))event.preventDefault();
   if(event.repeat)return;
   state.keys.add(key);
-  if(key===" "||key==="w"&&event.code==="Space")state.pendingJump=true;
-  if(key==="q")state.pendingSkill=0;
-  if(key==="e")state.pendingSkill=1;
-  if(key==="r")state.pendingSkill=2;
-  if(key==="f")state.pendingSkill=3;
-  if(key==="v")state.pendingHeal=true;
+  const binding=settings.bindings;
+  if(key===binding.jump)state.pendingJump=true;
+  if(key===binding.skill0)state.pendingSkill=0;
+  if(key===binding.skill1)state.pendingSkill=1;
+  if(key===binding.skill2)state.pendingSkill=2;
+  if(key===binding.skill3)state.pendingSkill=3;
+  if(key===binding.heal)state.pendingHeal=true;
   if(key==="escape"&&state.screen==="arena-screen")leaveArena();
 }
 function handleKeyUp(event) {
@@ -1700,7 +1739,10 @@ function bindInterface() {
   $("crate-reveal-close")?.addEventListener("click",()=>{$("crate-reveal").classList.add("hidden");$("crate-reveal").classList.remove("revealing","revealed");});
   document.querySelectorAll(".emote-btn").forEach(button=>button.addEventListener("click",()=>{
     const player=state.mode==="solo"?state.localGame?.players?.[0]:state.onlineRoom?.players?.find(p=>p.id===state.socket?.id);
-    if(player)state.emoteBubbles.push({id:player.id,x:player.x,z:player.z,emoji:button.dataset.emote,life:0,maxLife:1.8});
+    if(player){
+      if(state.mode==="online"&&state.socket?.connected)state.socket.emit("game:emote",{emoji:button.dataset.emote});
+      state.emoteBubbles.push({id:player.id,x:player.x,z:player.z,emoji:button.dataset.emote,life:0,maxLife:1.8});
+    }
   }));
   $("hamburger-btn")?.addEventListener("click",()=>$("quick-menu").classList.toggle("hidden"));
   document.querySelectorAll("[data-board]").forEach(button=>button.addEventListener("click",()=>{
@@ -1758,7 +1800,7 @@ function initialize() {
   $("avatar-picker").querySelectorAll("button").forEach(button=>button.classList.toggle("selected",button.dataset.avatar===profile.avatar));
   applyLanguage();saveSettings();updateProfileUI();
   bindInterface();
-  renderCharacters();renderPass();renderTrophies();renderCrates();renderMaps();renderShop();
+  renderCharacters();renderPass();renderTrophies();renderCrates();renderMaps();renderShop();renderControlBindings();
   requestAnimationFrame(frame);
   connectSocket();
   initSplash();
