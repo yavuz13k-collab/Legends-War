@@ -1,15 +1,28 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CHARACTERS, clamp, createRoomCode, getCharacter, sanitizeName } from "../shared.js";
+import { CHARACTERS, MATCH_SECONDS, clamp, createRoomCode, getCharacter, sanitizeName, xpForLevel } from "../shared.js";
 
-test("the roster contains six non-human creature entries", () => {
+test("the roster contains six distinct original machine-beasts", () => {
   assert.equal(CHARACTERS.length, 6);
   assert.equal(new Set(CHARACTERS.map((entry) => entry.id)).size, 6);
   assert.ok(CHARACTERS.every((entry) => entry.hp > 0 && entry.damage > 0 && entry.speed > 0));
+  assert.equal(new Set(CHARACTERS.map((entry) => entry.shape)).size, 6);
 });
 
-test("every character has a unique special power", () => {
-  assert.equal(new Set(CHARACTERS.map((entry) => entry.power)).size, 6);
+test("every fighter has four separately timed signature skills", () => {
+  for (const character of CHARACTERS) {
+    assert.equal(character.skills.length, 4);
+    assert.equal(new Set(character.skills.map((skill) => skill.name)).size, 4);
+    assert.ok(character.skills.every((skill) => skill.cooldown > 0 && skill.range >= 0 && skill.damage >= 0));
+  }
+});
+
+test("the online match duration is three minutes", () => {
+  assert.equal(MATCH_SECONDS, 180);
+});
+
+test("the legendary Wisp is not on the trophy road", () => {
+  assert.equal(getCharacter("wisp").unlockTrophies, null);
 });
 
 test("getCharacter falls back to the starter creature", () => {
@@ -20,7 +33,7 @@ test("room codes are six digits and avoid existing rooms", () => {
   const rooms = new Map([["190000", {}]]);
   const values = [0.1, 0.2];
   const code = createRoomCode(rooms, () => values.shift() ?? 0.3);
-  assert.match(code, /^\d{6}$/);
+  assert.match(code, /^\\d{6}$/);
   assert.equal(code, "280000");
 });
 
@@ -33,4 +46,10 @@ test("clamp keeps numeric values inside the requested range", () => {
   assert.equal(clamp(5, 0, 2), 2);
   assert.equal(clamp(-1, 0, 2), 0);
   assert.equal(clamp(1, 0, 2), 1);
+});
+
+test("XP requirements increase with account level", () => {
+  assert.equal(xpForLevel(1), 100);
+  assert.equal(xpForLevel(2), 135);
+  assert.ok(xpForLevel(10) > xpForLevel(2));
 });
