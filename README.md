@@ -1,6 +1,6 @@
 # Legend Wars
 
-Legend Wars is an original browser-based monster-machine arena combat prototype. It uses a side-view pseudo-2.5D presentation with depth lanes, perspective arena geometry, layered lighting, and original vector-drawn creature designs. It is inspired by the broad feel of side-view arena fighters, but does not use another game's characters, artwork, animations, sounds, or assets.
+Legend Wars is an original browser-based arena fighter. The battle renderer uses smooth, faceless stick-fighter line art with a pseudo-2.5D arena, five selectable map palettes, animated limb poses, glowing attack trails, synthesized character sounds and optional random hazard maps. It takes broad inspiration from the arena-fighter genre without copying another game's fighters, art, sounds or assets.
 
 ## Run locally
 
@@ -48,15 +48,17 @@ Matches last 180 seconds. When time expires, the fighter with more remaining hea
 
 ## Current features
 
-- Animated splash / loading screen and full-window game layout
+- Animated “EĞLENCESİNE :D” intro, custom app icon, loading progress and a redesigned fighter-centred home screen
+- Five selectable arenas plus a fun mode with random damaging hazards
+- In-game earned gold, gems, XP, crates and unlockable fighter costumes
 - Solo mode against a CPU opponent
 - Two-player online rooms with six-digit join codes
-- Six original robot-monster fighters with unique silhouettes, different HP values (all at or below 1,700), distinct basic-attack damage, and four skills each
+- Six original slim, faceless stick fighters with distinct silhouettes, individual voice pitches, different HP values (all at or below 1,700), distinct basic-attack damage, and four skills each
 - Four ability cooldowns, basic attack, guard, jump and healing
-- Damage hit effects, floating damage numbers, synthesized original sound effects and adjustable camera shake
+- Individual attack poses, travelling projectile/slash trails, impact flashes, floating damage numbers, synthesized hit/hurt/super sounds, a two-second charged super, visible cooldown timers and adjustable camera shake
 - Full-window arena HUD, left-side movement joystick, right-side circular ability controls, and shared PC/touch action controls
 - English default interface plus Turkish, Spanish, German and French language choices
-- Graphics/effects settings
+- Graphics/effects settings with lower mobile canvas resolution, capped particles and adaptive render rate
 - Local browser profile, XP/levels, trophies, free season pass and earned crate inventory
 
 ## Important preview limitations
@@ -118,4 +120,4 @@ GitHub Actions runs these checks on each push to the main branch.
 
 ## Copyright
 
-All original character names, shapes and visual effects in this project are created for Legend Wars. It does not include assets from Stickman Warriors or other third-party games.
+All character designs, SVG previews, animations, effects and synthesized sounds in this project are original. The fighters are genre-inspired faceless stick figures, not copies of Stickman Warriors or other third-party games.
