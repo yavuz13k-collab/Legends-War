@@ -1014,7 +1014,7 @@ function bindInterface() {
   $("result-menu-btn").addEventListener("click",leaveArena);
   $("profile-button").addEventListener("click",()=>showScreen("profile-screen"));
   $("save-profile").addEventListener("click",()=>{
-    const name=$("account-name").value.replace(/[<>\\u0000-\\u001f]/g,"").trim().replace(/\s+/g," ").slice(0,16);
+    const name=$("account-name").value.replace(/[<>\u0000-\u001f]/g,"").trim().replace(/\s+/g," ").slice(0,16);
     if(name)profile.name=name;
     $("player-name").value=profile.name;
     saveProfile();$("profile-status").textContent=t("profile_saved");playSound("select");
