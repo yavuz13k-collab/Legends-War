@@ -276,3 +276,84 @@ body:has(#arena-screen.active){overflow:hidden;overscroll-behavior:none}
 }
 @media(max-width:390px){.profile-details{min-width:58px}.top-gems,.top-currency{padding:5px}.home-stage-heading h2{font-size:25px}.hero-change-btn{max-width:92px;white-space:normal}.home-hero-display{grid-template-columns:1fr .8fr}.home-hero-info h3{font-size:25px}.home-shortcut b{font-size:7px}}
 @media(prefers-reduced-motion:reduce){.splash-runes,.home-hero-visual,.hero-halo,.emblem-core{animation:none!important}.splash-intro.is-visible{animation:none!important;opacity:1;transform:none;filter:none}}
+
+
+/* ===== NOVEMBER UPDATE: splash, hybrid fighters, road and rewards ===== */
+.splash-intro{
+  top:50%!important;bottom:auto!important;left:50%!important;width:100%;height:auto;
+  display:flex;align-items:center;justify-content:center;gap:clamp(8px,2vw,22px);
+  transform:translate(-50%,-50%)!important;white-space:nowrap;text-align:center;
+}
+.splash-intro.is-visible{animation:intro-holder-in .2s ease both!important}
+.splash-intro.is-leaving{animation:intro-holder-out .48s ease forwards!important}
+.intro-word{display:inline-block;opacity:0;filter:blur(8px);font-size:clamp(25px,6.5vw,62px)}
+.intro-word-main{transform:translateX(-42vw) rotate(-12deg)}
+.intro-word-smile{transform:translateX(42vw) rotate(12deg);color:#ffe1a1}
+.splash-intro.is-visible .intro-word-main{animation:intro-word-left .85s cubic-bezier(.15,.9,.22,1) .12s forwards}
+.splash-intro.is-visible .intro-word-smile{animation:intro-word-right .85s cubic-bezier(.15,.9,.22,1) .38s forwards}
+@keyframes intro-holder-in{from{opacity:1}to{opacity:1}}
+@keyframes intro-holder-out{to{opacity:0;filter:blur(5px)}}
+@keyframes intro-word-left{65%{opacity:1;filter:blur(0);transform:translateX(5px) rotate(2deg) scale(1.12)}100%{opacity:1;filter:blur(0);transform:translateX(0) rotate(0) scale(1)}}
+@keyframes intro-word-right{65%{opacity:1;filter:blur(0);transform:translateX(-5px) rotate(-2deg) scale(1.12)}100%{opacity:1;filter:blur(0);transform:translateX(0) rotate(0) scale(1)}}
+.topbar{position:relative}
+.hamburger-btn{width:40px;height:40px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;border:1px solid #49637c;border-radius:9px;background:#111d2d}
+.hamburger-btn i{display:block;width:18px;height:2px;border-radius:2px;background:#d9f5ff}
+.quick-menu{position:absolute;z-index:60;right:0;top:calc(100% + 8px);width:220px;padding:8px;border:1px solid #59718b;border-radius:12px;background:#101a2a;box-shadow:0 16px 40px #000b}
+.quick-menu button{width:100%;padding:12px 10px;text-align:left;border:0;border-radius:7px;background:transparent;color:#e4f6ff;font-size:10px;font-weight:900}
+.quick-menu button:hover{background:#233650}
+.reward-alert{width:19px;height:19px;display:inline-grid;place-items:center;border-radius:50%;background:#ed3f4d;color:#fff;font:1000 13px/1 Arial;box-shadow:0 0 0 2px #4e1728,0 0 18px #ff304e;animation:reward-alert-pulse .82s ease-in-out infinite alternate;flex:0 0 auto}
+@keyframes reward-alert-pulse{to{transform:scale(1.26);box-shadow:0 0 0 3px #4e1728,0 0 24px #ff304e}}
+.top-trophies{position:relative}
+.home-trophy-card{position:relative}
+.home-shortcut{position:relative}
+.inline-reward-alert{vertical-align:middle;margin-left:8px;width:16px;height:16px;font-size:11px}
+.daily-gift-card{width:100%;padding:12px;border:1px solid #997d43;border-radius:10px;background:linear-gradient(110deg,#4a3c25,#1b2331);color:#ffe9ad;font-weight:1000;font-size:10px;letter-spacing:.8px}
+.daily-gift-card.claimed{border-color:#506e66;background:#182a2a;color:#a9cbbd}
+.daily-gift-status{margin:-7px 0 0;color:#9caec3;font-size:8px;line-height:1.45}
+.trophy-stage-banner{position:relative;isolation:isolate;overflow:hidden;min-height:88px;margin:0 0 13px;padding:17px 22px;display:flex;align-items:center;gap:14px;border:1px solid #6886a7;border-radius:13px;background:radial-gradient(ellipse at 76% 20%,#85d7ed66,transparent 42%),linear-gradient(110deg,#172c48,#1b3150 55%,#222748);box-shadow:inset 0 0 30px #9bdff51b}
+.trophy-stage-banner:before,.trophy-stage-banner:after{content:"";position:absolute;z-index:-1;width:175px;height:55px;border-radius:50%;background:#c6eaff22;filter:blur(7px);animation:stage-cloud-drift 7s ease-in-out infinite alternate}
+.trophy-stage-banner:before{right:4%;top:-10px}.trophy-stage-banner:after{right:23%;bottom:-28px;animation-delay:-3s}
+.trophy-stage-banner>span{font-size:36px;filter:drop-shadow(0 0 13px #d8f7ff88)}
+.trophy-stage-banner>div{display:flex;flex-direction:column;gap:5px}
+.trophy-stage-banner b{font:1000 21px var(--display);letter-spacing:1px;color:#e7f8ff}
+.trophy-stage-banner small{font-size:9px;color:#aac6dd}
+@keyframes stage-cloud-drift{to{transform:translateX(-26px) scale(1.16);opacity:.55}}
+.trophy-stage-banner[data-stage="1"]{background:radial-gradient(ellipse at 80% 20%,#ffae7866,transparent 43%),linear-gradient(110deg,#43271e,#452b32 55%,#29213a)}
+.trophy-stage-banner[data-stage="2"]{background:radial-gradient(ellipse at 80% 15%,#a4e88b55,transparent 44%),linear-gradient(110deg,#183b34,#1c453c 55%,#24364a)}
+.trophy-stage-banner[data-stage="3"]{background:radial-gradient(ellipse at 80% 20%,#d0eaff77,transparent 45%),linear-gradient(110deg,#244263,#316184 55%,#34365d)}
+.trophy-stage-banner[data-stage="4"]{background:radial-gradient(ellipse at 80% 20%,#d2a0ff66,transparent 43%),linear-gradient(110deg,#30254e,#44336b 55%,#1d2448)}
+.trophy-stage-banner[data-stage="5"]{background:radial-gradient(ellipse at 80% 15%,#ffd48a77,transparent 45%),linear-gradient(110deg,#38294b,#51406f 55%,#152b4b)}
+.trophy-track{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(245px,1fr);grid-template-columns:none;gap:12px;overflow-x:auto;padding:5px 2px 16px;scroll-snap-type:x mandatory;overscroll-behavior-x:contain}
+.trophy-step{min-width:245px;min-height:140px;grid-template-columns:48px 1fr;grid-template-rows:1fr auto;align-content:space-between;scroll-snap-align:start;background:linear-gradient(155deg,#1b2c42,#101827)}
+.trophy-step .trophy-icon{grid-row:1;grid-column:1;width:46px;height:46px}
+.trophy-step>div:nth-child(2){grid-column:2}
+.trophy-step>button{grid-column:1/-1;width:100%;margin-top:5px}
+.trophy-step.reward-ready{border-color:#e5ba69;box-shadow:0 0 23px #e5ba6930}
+.trophy-step.reward-ready .trophy-icon{animation:stage-reward-glow 1.1s ease-in-out infinite alternate}
+@keyframes stage-reward-glow{to{box-shadow:0 0 25px #ffdf8c88;transform:scale(1.05)}}
+.skin-equip-panel{margin-top:15px;padding:16px;border:1px solid #83c8d8;border-radius:12px;background:linear-gradient(130deg,#183448,#152039);display:flex;flex-direction:column;gap:10px}
+.skin-equip-panel>b{font-size:11px;color:#e6f7ff}
+.skin-equip-panel select{height:38px;padding:0 10px;border:1px solid #54788f;border-radius:7px;background:#101b2c;color:#fff}
+.skin-equip-panel>div{display:flex;gap:8px;flex-wrap:wrap}
+.skin-equip-panel button{min-height:38px;padding:0 12px;font-size:9px}
+.skin-equip-panel .primary-btn{background:linear-gradient(100deg,#86e5ec,#569ec4);color:#081625}
+.crate-reveal{position:fixed;z-index:200;inset:0;display:grid;place-items:center;padding:18px;background:#030711df;backdrop-filter:blur(10px)}
+.crate-reveal-card{width:min(430px,100%);padding:25px;border:1px solid #79d5e5;border-radius:18px;background:radial-gradient(circle at 50% 28%,#285b7d,#111a2b 60%,#0c1220);text-align:center;box-shadow:0 0 60px #68d9ee33}
+.crate-reveal-card h2{margin:5px 0;color:#f2fbff;font:1000 34px var(--display);letter-spacing:1px}
+.crate-reveal-card>p:not(.eyebrow){min-height:30px;color:#c2d3e5;font-size:10px}
+.crate-reveal-visual{--reveal-color:#83d9ec;width:112px;height:150px;margin:8px auto 16px;display:grid;place-items:center;color:var(--reveal-color);font-size:78px;text-shadow:0 0 25px var(--reveal-color);filter:drop-shadow(0 0 20px var(--reveal-color))}
+.crate-reveal-visual.silhouette{color:#01030a!important;filter:brightness(0) drop-shadow(0 0 13px #72c7ff);transform:scale(.25);opacity:.7}
+.crate-reveal.revealing .crate-reveal-visual{animation:crate-grow 1.65s cubic-bezier(.16,.8,.2,1) forwards}
+.crate-reveal.revealed .crate-reveal-visual{animation:crate-reveal-flash .65s ease both}
+@keyframes crate-grow{0%{transform:scale(.22) rotate(-14deg);filter:brightness(0) drop-shadow(0 0 18px #83ceff);opacity:.4}68%{transform:scale(1.16) rotate(5deg);opacity:1}100%{transform:scale(1) rotate(0);filter:brightness(.25) drop-shadow(0 0 30px var(--reveal-color));}}
+@keyframes crate-reveal-flash{0%{filter:brightness(0);transform:scale(.88)}55%{filter:brightness(2.2);transform:scale(1.12)}100%{filter:brightness(1);transform:scale(1)}}
+.emote-row{display:flex;align-items:center;justify-content:center;gap:7px;margin-top:8px}
+.emote-row>span{font-size:8px;letter-spacing:1px;color:#8fa9c0;font-weight:900}
+.emote-btn{width:36px;height:32px;border:1px solid #46617a;border-radius:8px;background:#132239;font-size:17px}
+.emote-btn:hover{transform:translateY(-2px);border-color:#9eeaf1}
+.leaderboard-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:18px 0}
+.leaderboard-tabs button{min-height:38px;border:1px solid #496782;border-radius:8px;background:#17263b;color:#b6d7eb;font-size:9px;font-weight:900}
+.leaderboard-tabs button.active{background:#34536b;border-color:#9fe9ef;color:#fff}
+.account-status-line{padding:11px 0;border-bottom:1px solid #34485e;color:#d8e9f7;font-size:10px}
+@media(max-width:650px){.quick-menu{right:0}.hamburger-btn{width:34px;height:34px}.trophy-track{grid-auto-columns:minmax(225px,82vw)}.trophy-stage-banner{min-height:76px;padding:13px}.trophy-stage-banner b{font-size:17px}.skin-equip-panel>div{flex-direction:column}.skin-equip-panel button{width:100%}.crate-reveal-visual{height:120px}}
+@media(prefers-reduced-motion:reduce){.intro-word,.trophy-stage-banner:before,.trophy-stage-banner:after,.reward-alert,.trophy-step.reward-ready .trophy-icon{animation:none!important;opacity:1;filter:none;transform:none}}
