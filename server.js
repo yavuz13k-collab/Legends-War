@@ -15,8 +15,14 @@ const io = new Server(httpServer, {
   pingTimeout: 20000
 });
 
-app.use(express.static(__dirname, { extensions: ["html"] }));
+// Only publish the game shell and the three browser assets. Do not expose
+// server source, package files, tests, or deployment configuration to visitors.
+app.get("/", (_req, res) => res.sendFile(path.join(__dirname, "index.html")));
+for (const asset of ["style.css", "game.js", "shared.js"]) {
+  app.get("/" + asset, (_req, res) => res.sendFile(path.join(__dirname, asset)));
+}
 app.get("/health", (_req, res) => res.json({ ok: true, game: "Legend Wars", version: "0.2.0" }));
+app.use((_req, res) => res.status(404).send("Not found"));
 
 const rooms = new Map();
 const TICK_MS = 33;
