@@ -1,0 +1,494 @@
+import { DurableObject } from "cloudflare:workers";
+import {
+  MATCH_SECONDS,
+  clamp,
+  createRoomCode,
+  getCharacter,
+  sanitizeName
+} from "./shared.js";
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+
+    if (url.pathname === "/health") {
+      return Response.json({
+        ok: true,
+        game: "Legend Wars",
+        runtime: "Cloudflare Workers + Durable Objects",
+        websocket: "/ws"
+      });
+    }
+
+    if (url.pathname === "/ws") {
+      if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
+        return new Response("Expected a WebSocket upgrade.", { status: 426 });
+      }
+      const id = env.GAME_ROOMS.idFromName("legend-wars-global-rooms");
+      return env.GAME_ROOMS.get(id).fetch(request);
+    }
+
+    return env.ASSETS.fetch(request);
+  }
+};
+
+export class GameRooms extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.rooms = new Map();
+    this.sessions = new Map();
+
+    // Rebuild the in-memory room index after a hibernated object wakes up.
+    for (const ws of this.ctx.getWebSockets()) {
+      const attachment = ws.deserializeAttachment();
+      if (!attachment) continue;
+      this.sessions.set(ws, attachment);
+      if (!attachment.roomCode || !attachment.player || !attachment.room) continue;
+
+      let room = this.rooms.get(attachment.roomCode);
+      if (!room) {
+        room = this.restoreRoom(attachment.room);
+        this.rooms.set(room.code, room);
+      }
+      room.players.set(attachment.player.id, attachment.player);
+      room.sockets.set(attachment.player.id, ws);
+    }
+  }
+
+  restoreRoom(meta) {
+    return {
+      code: meta.code,
+      status: meta.status,
+      createdAt: meta.createdAt,
+      startedAt: meta.startedAt,
+      lastTick: meta.lastTick || Date.now(),
+      lastStateAt: meta.lastStateAt || 0,
+      players: new Map(),
+      sockets: new Map()
+    };
+  }
+
+  async fetch(request) {
+    const pair = new WebSocketPair();
+    const [client, server] = Object.values(pair);
+    this.ctx.acceptWebSocket(server);
+
+    const session = {
+      id: crypto.randomUUID(),
+      roomCode: null
+    };
+    server.serializeAttachment(session);
+    this.sessions.set(server, session);
+    this.send(server, "connect", { id: session.id });
+
+    return new Response(null, {
+      status: 101,
+      webSocket: client
+    });
+  }
+
+  send(ws, event, data = {}) {
+    if (!ws || ws.readyState !== 1) return;
+    try {
+      ws.send(JSON.stringify({ event, data }));
+    } catch {
+      // A disconnected player is removed by webSocketClose.
+    }
+  }
+
+  broadcast(room, event, data = {}) {
+    for (const ws of room.sockets.values()) this.send(ws, event, data);
+  }
+
+  persistRoom(room) {
+    const meta = {
+      code: room.code,
+      status: room.status,
+      createdAt: room.createdAt,
+      startedAt: room.startedAt,
+      lastTick: room.lastTick,
+      lastStateAt: room.lastStateAt
+    };
+
+    for (const [playerId, ws] of room.sockets) {
+      const player = room.players.get(playerId);
+      if (!player) continue;
+      const attachment = {
+        id: playerId,
+        roomCode: room.code,
+        player,
+        room: meta
+      };
+      try {
+        ws.serializeAttachment(attachment);
+        this.sessions.set(ws, attachment);
+      } catch {
+        // Closed connections are removed by the WebSocket close handler.
+      }
+    }
+  }
+
+  publicRoom(room, now = Date.now()) {
+    const elapsed = room.startedAt
+      ? Math.max(0, (now - room.startedAt) / 1000)
+      : 0;
+
+    return {
+      code: room.code,
+      status: room.status,
+      remaining: Math.max(0, MATCH_SECONDS - elapsed),
+      players: [...room.players.values()].map((player) => ({
+        id: player.id,
+        name: player.name,
+        characterId: player.characterId,
+        x: player.x,
+        z: player.z,
+        y: player.y,
+        hp: player.hp,
+        maxHp: player.maxHp,
+        cooldowns: [...player.cooldowns],
+        healCharges: player.healCharges,
+        guarding: player.input.guard,
+        shield: player.shieldUntil > now
+      }))
+    };
+  }
+
+  sendRoomState(room, now = Date.now()) {
+    this.broadcast(room, "room:state", this.publicRoom(room, now));
+  }
+
+  makePlayer(id, data = {}, index = 0) {
+    const character = getCharacter(data.characterId);
+    return {
+      id,
+      name: sanitizeName(data.name),
+      characterId: character.id,
+      x: index === 0 ? -2.45 : 2.45,
+      z: 0,
+      y: 0,
+      vy: 0,
+      hp: character.hp,
+      maxHp: character.hp,
+      input: {
+        x: 0, z: 0, jump: false, attack: false,
+        skill: -1, guard: false, heal: false
+      },
+      cooldowns: [0, 0, 0, 0],
+      nextAttackAt: 0,
+      nextHealAt: 0,
+      healCharges: 2,
+      shieldUntil: 0,
+      slowUntil: 0,
+      facing: index === 0 ? 1 : -1,
+      lastInputAt: 0
+    };
+  }
+
+  findSession(ws) {
+    let session = this.sessions.get(ws) || ws.deserializeAttachment();
+    if (!session) session = { id: crypto.randomUUID(), roomCode: null };
+    this.sessions.set(ws, session);
+    return session;
+  }
+
+  webSocketMessage(ws, message) {
+    let packet;
+    try {
+      const raw = typeof message === "string"
+        ? message
+        : new TextDecoder().decode(message);
+      packet = JSON.parse(raw);
+    } catch {
+      this.send(ws, "room:error", { message: "Invalid message." });
+      return;
+    }
+
+    const session = this.findSession(ws);
+    const data = packet?.data && typeof packet.data === "object" ? packet.data : {};
+
+    if (packet.event === "room:create") {
+      this.leaveRoom(ws);
+      const code = createRoomCode(this.rooms, () => {
+        const random = new Uint32Array(1);
+        crypto.getRandomValues(random);
+        return random[0] / 4294967296;
+      });
+      const room = {
+        code,
+        status: "waiting",
+        createdAt: Date.now(),
+        startedAt: 0,
+        lastTick: Date.now(),
+        lastStateAt: 0,
+        players: new Map(),
+        sockets: new Map()
+      };
+      const player = this.makePlayer(session.id, data, 0);
+      room.players.set(player.id, player);
+      room.sockets.set(player.id, ws);
+      this.rooms.set(code, room);
+      session.roomCode = code;
+      this.send(ws, "room:created", { code });
+      this.persistRoom(room);
+      this.sendRoomState(room);
+      return;
+    }
+
+    if (packet.event === "room:join") {
+      const code = String(data.code ?? "").replace(/\D/g, "").slice(0, 6);
+      const room = this.rooms.get(code);
+      if (!/^\d{6}$/.test(code) || !room) {
+        this.send(ws, "room:error", { message: "Room code not found." });
+        return;
+      }
+      if (session.roomCode) this.leaveRoom(ws);
+      if (room.status !== "waiting" || room.players.size >= 2) {
+        this.send(ws, "room:error", { message: "This room is full or the match has started." });
+        return;
+      }
+
+      const player = this.makePlayer(session.id, data, 1);
+      room.players.set(player.id, player);
+      room.sockets.set(player.id, ws);
+      room.status = "playing";
+      room.startedAt = Date.now();
+      room.lastTick = room.startedAt;
+      session.roomCode = code;
+      this.send(ws, "room:joined", { code });
+      this.broadcast(room, "match:start", { code, seconds: MATCH_SECONDS });
+      this.persistRoom(room);
+      this.sendRoomState(room);
+      return;
+    }
+
+    if (packet.event === "room:leave") {
+      this.leaveRoom(ws);
+      return;
+    }
+
+    if (packet.event === "game:input") {
+      const room = this.rooms.get(session.roomCode);
+      const player = room?.players.get(session.id);
+      const now = Date.now();
+      if (!room || room.status !== "playing" || !player) return;
+      if (now - player.lastInputAt < 45) return;
+
+      player.lastInputAt = now;
+      player.input = {
+        x: clamp(Number(data.x) || 0, -1, 1),
+        z: clamp(Number(data.z) || 0, -1, 1),
+        jump: data.jump === true,
+        attack: data.attack === true,
+        skill: Number.isInteger(data.skill) && data.skill >= 0 && data.skill < 4 ? data.skill : -1,
+        guard: data.guard === true,
+        heal: data.heal === true
+      };
+      this.tickRoom(room, now);
+      this.persistRoom(room);
+    }
+  }
+
+  leaveRoom(ws) {
+    const session = this.findSession(ws);
+    const code = session.roomCode;
+    if (!code) return;
+
+    session.roomCode = null;
+    const room = this.rooms.get(code);
+    if (!room) {
+      ws.serializeAttachment(session);
+      this.sessions.set(ws, session);
+      return;
+    }
+
+    room.players.delete(session.id);
+    room.sockets.delete(session.id);
+    ws.serializeAttachment(session);
+    this.sessions.set(ws, session);
+
+    if (room.players.size === 0) {
+      this.rooms.delete(code);
+      return;
+    }
+
+    if (room.status === "playing") {
+      room.status = "waiting";
+      room.startedAt = 0;
+      room.lastTick = Date.now();
+      this.broadcast(room, "room:error", { message: "The other player disconnected." });
+    }
+    this.persistRoom(room);
+    this.sendRoomState(room);
+  }
+
+  applyDamage(room, attacker, target, amount, action, now) {
+    if (amount <= 0 || target.hp <= 0) return;
+    let damage = amount;
+    if (target.shieldUntil > now) damage = Math.ceil(damage * 0.35);
+    if (target.input.guard) damage = Math.ceil(damage * 0.42);
+    target.hp = Math.max(0, target.hp - damage);
+    this.broadcast(room, "combat:fx", {
+      attackerId: attacker.id,
+      targetId: target.id,
+      action,
+      damage,
+      targetHp: target.hp,
+      at: now
+    });
+  }
+
+  performSkill(room, attacker, target, slot, now) {
+    const character = getCharacter(attacker.characterId);
+    const skill = character.skills[slot];
+    if (!skill || attacker.cooldowns[slot] > 0) return;
+    attacker.cooldowns[slot] = skill.cooldown;
+
+    if (skill.effect === "shield") {
+      attacker.shieldUntil = now + 2600;
+      this.broadcast(room, "combat:fx", {
+        attackerId: attacker.id,
+        targetId: attacker.id,
+        action: "shield",
+        damage: 0,
+        at: now
+      });
+      return;
+    }
+
+    if (skill.flight) {
+      attacker.vy = Math.max(attacker.vy, 7);
+      attacker.y = Math.max(attacker.y, 0.05);
+    }
+    if (skill.effect === "dash") {
+      attacker.x = clamp(attacker.x + attacker.facing * 0.7, -4.4, 4.4);
+    }
+
+    const dx = Math.abs(attacker.x - target.x);
+    const dz = Math.abs(attacker.z - target.z);
+    if (dx <= skill.range && dz <= 1.15) {
+      this.applyDamage(room, attacker, target, skill.damage, "skill" + (slot + 1), now);
+      if (skill.effect === "snare") target.slowUntil = now + 2200;
+      if (["wave", "quake", "dash"].includes(skill.effect)) {
+        target.x = clamp(
+          target.x + Math.sign(target.x - attacker.x || attacker.facing) * 0.48,
+          -4.4,
+          4.4
+        );
+        target.vy = Math.max(target.vy, 1.25);
+      }
+    } else {
+      this.broadcast(room, "combat:fx", {
+        attackerId: attacker.id,
+        targetId: target.id,
+        action: "miss-skill" + (slot + 1),
+        damage: 0,
+        at: now
+      });
+    }
+  }
+
+  finishMatch(room, winner, reason = "knockout") {
+    if (room.status !== "playing") return;
+    room.status = "finished";
+    this.broadcast(room, "match:end", {
+      winnerId: winner?.id ?? null,
+      winnerName: winner?.name ?? "Draw",
+      reason,
+      code: room.code
+    });
+    this.sendRoomState(room);
+    this.persistRoom(room);
+  }
+
+  tickRoom(room, now = Date.now()) {
+    if (room.status !== "playing" || room.players.size !== 2) return;
+    const players = [...room.players.values()];
+    const [first, second] = players;
+    const dt = clamp((now - room.lastTick) / 1000, 0, 0.1);
+    room.lastTick = now;
+    const elapsed = Math.max(0, (now - room.startedAt) / 1000);
+
+    for (const player of players) {
+      const character = getCharacter(player.characterId);
+      const slowFactor = player.slowUntil > now ? 0.55 : 1;
+      const movement = character.speed * dt * slowFactor;
+      const ix = clamp(player.input.x, -1, 1);
+      const iz = clamp(player.input.z, -1, 1);
+      const magnitude = Math.hypot(ix, iz) || 1;
+      player.x = clamp(player.x + (ix / magnitude) * movement, -4.4, 4.4);
+      player.z = clamp(player.z + (iz / magnitude) * movement * 0.48, -0.85, 0.85);
+      if (Math.abs(ix) > 0.05) player.facing = Math.sign(ix);
+
+      if (player.input.jump && player.y <= 0.001) player.vy = 6.4;
+      player.y = Math.max(0, player.y + player.vy * dt);
+      player.vy = player.y <= 0 ? 0 : player.vy - 15.5 * dt;
+      for (let slot = 0; slot < 4; slot += 1) {
+        player.cooldowns[slot] = Math.max(0, player.cooldowns[slot] - dt);
+      }
+      player.input.jump = false;
+    }
+
+    for (const attacker of players) {
+      const target = attacker === first ? second : first;
+      const dx = Math.abs(attacker.x - target.x);
+      const dz = Math.abs(attacker.z - target.z);
+
+      if (attacker.input.attack && now - attacker.nextAttackAt >= 430) {
+        attacker.nextAttackAt = now;
+        if (dx < 1.55 && dz < 1.05 && Math.abs(attacker.y - target.y) < 1.4) {
+          this.applyDamage(room, attacker, target, getCharacter(attacker.characterId).damage, "basic", now);
+        } else {
+          this.broadcast(room, "combat:fx", {
+            attackerId: attacker.id, targetId: target.id,
+            action: "swing", damage: 0, at: now
+          });
+        }
+      }
+
+      if (attacker.input.skill >= 0 && attacker.input.skill < 4) {
+        this.performSkill(room, attacker, target, attacker.input.skill, now);
+        attacker.input.skill = -1;
+      }
+
+      if (attacker.input.heal) {
+        if (attacker.healCharges > 0 && now >= attacker.nextHealAt) {
+          attacker.healCharges -= 1;
+          attacker.nextHealAt = now + 35000;
+          const healed = Math.min(220, attacker.maxHp - attacker.hp);
+          attacker.hp += healed;
+          this.broadcast(room, "combat:fx", {
+            attackerId: attacker.id, targetId: attacker.id,
+            action: "heal", damage: -healed, at: now
+          });
+        }
+        attacker.input.heal = false;
+      }
+    }
+
+    const defeated = players.find((player) => player.hp <= 0);
+    if (defeated) {
+      this.finishMatch(room, players.find((player) => player.id !== defeated.id), "knockout");
+      return;
+    }
+    if (elapsed >= MATCH_SECONDS) {
+      const winner = first.hp === second.hp ? null : first.hp > second.hp ? first : second;
+      this.finishMatch(room, winner, "time");
+      return;
+    }
+    if (now - room.lastStateAt >= 66) {
+      this.sendRoomState(room, now);
+      room.lastStateAt = now;
+    }
+  }
+
+  webSocketClose(ws) {
+    this.leaveRoom(ws);
+    this.sessions.delete(ws);
+  }
+
+  webSocketError(ws) {
+    this.leaveRoom(ws);
+    this.sessions.delete(ws);
+  }
+}
