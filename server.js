@@ -45,7 +45,7 @@ function makePlayer(socket, data = {}, index = 0) {
     cooldowns: [0, 0, 0, 0],
     nextAttackAt: 0,
     nextHealAt: 0,
-    healCharges: 2,
+    healCharges: 3,
     shieldUntil: 0,
     slowUntil: 0,
     facing: index === 0 ? 1 : -1,
@@ -114,6 +114,8 @@ function performSkill(room, attacker, target, slot, now) {
   const character = getCharacter(attacker.characterId);
   const skill = character.skills[slot];
   if (!skill || attacker.cooldowns[slot] > 0) return;
+  if(slot===3&&room.superActiveUntil>now)return;
+  if(slot===3){room.superActiveUntil=now+2800;room.superOwnerId=attacker.id;}
   attacker.cooldowns[slot] = skill.cooldown;
   if (skill.effect === "shield") {
     attacker.shieldUntil = now + 2600;
@@ -221,7 +223,7 @@ io.on("connection", (socket) => {
   socket.on("room:create", (data = {}) => {
     if (socket.data.roomCode) leaveRoom(socket);
     const code = createRoomCode(rooms);
-    const room = { code, status: "waiting", players: new Map(), createdAt: Date.now(), startedAt: 0 };
+    const room = { code, status: "waiting", players: new Map(), createdAt: Date.now(), startedAt: 0, superActiveUntil:0, superOwnerId:null };
     room.players.set(socket.id, makePlayer(socket, data, 0));
     rooms.set(code, room);
     socket.data.roomCode = code;
