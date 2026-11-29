@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#08070d">
   <link rel="icon" type="image/svg+xml" href="/icon.svg">
-  <meta name="description" content="Legend Wars - original 2.5D monster-machine arena battles.">
+  <meta name="description" content="Legend Wars - original 2.5D stick-fighter arena battles.">
   <title>Legend Wars</title>
   <link rel="stylesheet" href="/style.css">
 </head>
@@ -13,8 +13,15 @@
   <section id="splash-screen" class="splash-screen" aria-label="Legend Wars loading">
     <div class="splash-runes"></div>
     <div class="splash-spotlight"></div>
-    <div class="splash-monster splash-monster-one"><i></i><b></b></div>
-    <div class="splash-monster splash-monster-two"><i></i><b></b></div>
+    <div id="splash-intro" class="splash-intro hidden" aria-live="polite">EĞLENCESİNE :D</div>
+    <svg class="splash-stickman splash-stickman-one" viewBox="0 0 100 240" aria-hidden="true">
+      <circle cx="50" cy="25" r="15" fill="#101722" stroke="currentColor" stroke-width="4"/>
+      <path d="M50 42 L50 125 M50 61 L19 94 M50 61 L82 88 M50 125 L27 207 M50 125 L76 207" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <svg class="splash-stickman splash-stickman-two" viewBox="0 0 100 240" aria-hidden="true">
+      <circle cx="50" cy="25" r="15" fill="#101722" stroke="currentColor" stroke-width="4"/>
+      <path d="M50 42 L50 125 M50 61 L15 78 M50 61 L81 98 M50 125 L20 204 M50 125 L83 199" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
     <div class="splash-content hidden">
       <div class="splash-emblem"><span class="emblem-core">✦</span></div>
       <p class="eyebrow" data-i18n="splash_subtitle">THE CURSED ARENA OPENS</p>
