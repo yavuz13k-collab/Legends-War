@@ -1,7 +1,8 @@
 export const MATCH_SECONDS = 180;
 export const CHARACTERS = [
   {
-    id:"mizu",name:"MIZU",rarity:"Ender",unlockTrophies:0,hp:1420,damage:10,speed:3.7,color:"#4bcce8",accent:"#b7f7ff",shape:"abyss",voicePitch:118,
+    id:"mizu",name:"MIZU",rarity:"Ender",unlockTrophies:0,hp:1420,damage:10,speed:3.7,color:"#4bcce8",accent:"#b7f7ff",shape:"abyss",voicePitch:118,flight:false,
+    voiceLines:["The tide answers me!","Too slow, surface-walker!","Feel the deep pressure!","You picked the wrong wave!","Back to the reef with you!",
     role:"Dalgıç",description:"Zırhlı çene, uzun kuyruk ve basınç çekirdeği.",
     skills:[
       {name:"Basınç Isırığı",icon:"◈",damage:42,cooldown:7,range:2.2,effect:"bite"},
@@ -11,7 +12,8 @@ export const CHARACTERS = [
     ]
   },
   {
-    id:"brik",name:"BRIK",rarity:"Süper Ender",unlockTrophies:250,hp:1680,damage:8,speed:2.65,color:"#9a83ed",accent:"#ded5ff",shape:"bastion",voicePitch:82,
+    id:"brik",name:"BRIK",rarity:"Süper Ender",unlockTrophies:250,hp:1680,damage:8,speed:2.65,color:"#9a83ed",accent:"#ded5ff",shape:"bastion",voicePitch:82,flight:false,
+    voiceLines:["I do not move!","Try breaking this wall!","Heavy steps, heavier hits!","Your turn is over!","Stand firm against me!",
     role:"Ağır Tank",description:"Taş kabuk, dev çekiç kolu ve kristal zırh.",
     skills:[
       {name:"Sismik Yumruk",icon:"✊",damage:48,cooldown:8,range:2.3,effect:"slam"},
@@ -21,7 +23,8 @@ export const CHARACTERS = [
     ]
   },
   {
-    id:"pyro",name:"PYRO",rarity:"Ender",unlockTrophies:600,hp:1290,damage:13,speed:3.55,color:"#ff754e",accent:"#ffd28b",shape:"cinder",voicePitch:145,
+    id:"pyro",name:"PYRO",rarity:"Ender",unlockTrophies:600,hp:1290,damage:13,speed:3.55,color:"#ff754e",accent:"#ffd28b",shape:"cinder",voicePitch:145,flight:false,
+    voiceLines:["Let the sparks fly!","That barely warmed me up!","I bring the heat!","Run before the embers rise!","Burn bright, fall fast!",
     role:"Alev Avcısı",description:"Tek devasa metal kol, lav plakaları ve kor boynuzları.",
     skills:[
       {name:"Köz Pençesi",icon:"✧",damage:44,cooldown:7,range:2.25,effect:"claw"},
@@ -31,7 +34,8 @@ export const CHARACTERS = [
     ]
   },
   {
-    id:"moss",name:"MOSSBACK",rarity:"Süper Ender",unlockTrophies:1000,hp:1580,damage:9,speed:2.95,color:"#79c879",accent:"#d1f3a1",shape:"thorn",voicePitch:96,
+    id:"moss",name:"MOSSBACK",rarity:"Süper Ender",unlockTrophies:1000,hp:1580,damage:9,speed:2.95,color:"#79c879",accent:"#d1f3a1",shape:"thorn",voicePitch:96,flight:false,
+    voiceLines:["The wilds fight back!","You stepped into my roots!","Nature keeps its own score!","A thorn for every mistake!","The grove remembers!",
     role:"Kök Muhafızı",description:"Kabuklu böcek gövdesi, sarmaşık zırh ve kemiksi kollar.",
     skills:[
       {name:"Kök Tokadı",icon:"♣",damage:40,cooldown:7,range:2.4,effect:"claw"},
@@ -41,7 +45,8 @@ export const CHARACTERS = [
     ]
   },
   {
-    id:"zeph",name:"ZEPH",rarity:"Ender",unlockTrophies:1600,hp:1180,damage:11,speed:4.25,color:"#e8c65c",accent:"#fff0ad",shape:"mantis",voicePitch:172,
+    id:"zeph",name:"ZEPH",rarity:"Ender",unlockTrophies:1600,hp:1180,damage:11,speed:4.25,color:"#e8c65c",accent:"#fff0ad",shape:"mantis",voicePitch:172,flight:true,
+    voiceLines:["Above you, beyond you!","You cannot catch the wind!","Sky belongs to me!","Look up before you fall!","One swift strike!",
     role:"Hava Avcısı",description:"Yüzen metal manta, tırpan uzuvlar ve itici motorlar.",
     skills:[
       {name:"Hava Tırpanı",icon:"⌁",damage:43,cooldown:7,range:2.7,effect:"claw"},
@@ -51,7 +56,8 @@ export const CHARACTERS = [
     ]
   },
   {
-    id:"wisp",name:"WISP",rarity:"Efsanevi",unlockTrophies:null,hp:1260,damage:12,speed:3.8,color:"#a98cff",accent:"#e4d9ff",shape:"specter",voicePitch:132,
+    id:"wisp",name:"WISP",rarity:"Efsanevi",unlockTrophies:null,hp:1260,damage:12,speed:3.8,color:"#a98cff",accent:"#e4d9ff",shape:"specter",voicePitch:132,flight:true,
+    voiceLines:["I was never where you looked!","The void has noticed you!","Chase a shadow!","Your aim fades into mist!","Vanishing is an art!",
     role:"Ruh Makinesi",description:"Yüzen hayalet çekirdek, akrep kuyruğu ve kayıp zırh parçaları.",
     skills:[
       {name:"Faz Pençesi",icon:"◇",damage:48,cooldown:7,range:2.5,effect:"claw"},
