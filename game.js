@@ -184,7 +184,6 @@ function updateProfileUI() {
   $("home-trophy-alert")?.classList.toggle("hidden",!trophyReady);
   $("top-trophy-alert")?.classList.toggle("hidden",!trophyReady);
   if($("account-status-name"))$("account-status-name").textContent=profile.name;
-  $("trophy-shortcut-alert")?.classList.toggle("hidden",!trophyReady);
   $("pass-shortcut-alert")?.classList.toggle("hidden",!PASS_REWARDS.some((reward,index)=>profile.passXp>=reward.xp&&!profile.passClaimed.includes(index)));
   $("crate-shortcut-alert")?.classList.toggle("hidden",!Object.values(profile.crates).some(count=>count>0));
   const today=new Date().toLocaleDateString("en-CA");
@@ -221,7 +220,7 @@ function fighterSvg(character,skinId=characterSkin(character.id)) {
     mantis:'<path d="M57 79 L22 35 L32 88 L9 117 L53 105 Z" fill="'+color+'" stroke="'+accent+'" stroke-width="3"/><path d="M117 78 L151 38 L138 94 L169 112 L125 111 Z" fill="'+accent+'" stroke="'+color+'" stroke-width="3"/><path d="M104 127 L151 108 L137 151 L116 146 Z" fill="#4b4a59" stroke="'+accent+'" stroke-width="3"/>',
     specter:'<path d="M60 75 L27 47 L36 92 L12 113 L55 105 Z" fill="#252538" stroke="'+accent+'" stroke-width="3"/><path d="M118 80 L153 56 L145 103 L172 119 L129 111 Z" fill="'+color+'" stroke="'+accent+'" stroke-width="3"/><path d="M94 146 Q146 153 153 202" fill="none" stroke="'+accent+'" stroke-width="8" stroke-linecap="round"/><circle cx="153" cy="203" r="9" fill="'+color+'" stroke="'+accent+'" stroke-width="3"/>'
   }[character.shape]||"";
-  return '<svg class="fighter-svg" viewBox="0 0 180 230" role="img" aria-label="'+character.name+' faceless hybrid stick fighter">'+
+  return '<svg class="fighter-svg" viewBox="0 0 180 230" role="img" aria-label="'+character.name+' faceless stick fighter with hybrid armor">'+
     '<ellipse cx="90" cy="211" rx="37" ry="7" fill="#000" opacity=".38"/>'+
     '<circle cx="90" cy="116" r="68" fill="'+color+'" opacity=".08"/>'+detail+
     '<g fill="none" stroke="#0b1220" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"><path d="M90 64 L90 130 M83 76 L60 103 L43 132 M97 76 L120 103 L138 131 M86 128 L72 164 L58 204 M94 128 L108 164 L124 204"/></g>'+
