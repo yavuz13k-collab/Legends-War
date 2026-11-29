@@ -18,7 +18,7 @@ const io = new Server(httpServer, {
 // Only publish the game shell and the three browser assets. Do not expose
 // server source, package files, tests, or deployment configuration to visitors.
 app.get("/", (_req, res) => res.sendFile(path.join(__dirname, "index.html")));
-for (const asset of ["style.css", "game.js", "shared.js"]) {
+for (const asset of ["style.css", "game.js", "shared.js", "icon.svg"]) {
   app.get("/" + asset, (_req, res) => res.sendFile(path.join(__dirname, asset)));
 }
 app.get("/health", (_req, res) => res.json({ ok: true, game: "Legend Wars", version: "0.2.0" }));
@@ -69,6 +69,8 @@ function publicRoom(room, now = Date.now()) {
       hp: player.hp,
       maxHp: player.maxHp,
       cooldowns: [...player.cooldowns],
+      attackCooldown: Math.max(0, (player.nextAttackAt - now) / 1000),
+      facing: player.facing,
       healCharges: player.healCharges,
       guarding: player.input.guard,
       shield: player.shieldUntil > now
