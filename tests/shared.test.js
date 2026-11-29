@@ -33,7 +33,7 @@ test("room codes are six digits and avoid existing rooms", () => {
   const rooms = new Map([["190000", {}]]);
   const values = [0.1, 0.2];
   const code = createRoomCode(rooms, () => values.shift() ?? 0.3);
-  assert.match(code, /^\\d{6}$/);
+  assert.match(code, /^\d{6}$/);
   assert.equal(code, "280000");
 });
 
