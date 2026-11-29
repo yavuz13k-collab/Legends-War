@@ -379,3 +379,15 @@ body:has(#arena-screen.active){overflow:hidden;overscroll-behavior:none}
 .crate-reveal.revealing .crate-reveal-visual.silhouette .fighter-svg{animation:crate-fighter-grow 1.65s cubic-bezier(.16,.8,.2,1) forwards}
 @keyframes crate-fighter-grow{0%{transform:scale(.22);opacity:.4}70%{transform:scale(1.1);opacity:1}100%{transform:scale(1);opacity:1}}
 @media(max-width:520px){.control-bindings{grid-template-columns:1fr}}
+
+.crate-reveal-card{position:relative;isolation:isolate;overflow:hidden;transition:background 1s ease,border-color 1s ease}
+.crate-reveal-card:before{content:"";position:absolute;z-index:-1;inset:-60%;opacity:0;pointer-events:none;background:repeating-linear-gradient(112deg,transparent 0 20px,#9beaff25 21px 24px,transparent 25px 43px);transform:translateX(-20%) rotate(8deg)}
+.crate-reveal.rarity-end .crate-reveal-card{border-color:#6fc9ef;background:radial-gradient(circle at 50% 28%,#25608c,#121c32 61%,#0b1222)}
+.crate-reveal.rarity-super .crate-reveal-card{border-color:#bd8aff;background:radial-gradient(circle at 50% 28%,#69429a,#211a43 62%,#0b1222)}
+.crate-reveal.rarity-legendary .crate-reveal-card{border-color:#ffd77d;background:radial-gradient(circle at 50% 28%,#96713d,#463046 58%,#111526)}
+.crate-reveal.rarity-coins .crate-reveal-card{border-color:#d0ab59;background:radial-gradient(circle at 50% 28%,#806331,#2d2531 58%,#111526)}
+.crate-reveal.rarity-end .crate-reveal-card:before,.crate-reveal.rarity-super .crate-reveal-card:before,.crate-reveal.rarity-legendary .crate-reveal-card:before{opacity:1;animation:rarity-lines 4.5s linear infinite}
+.crate-reveal.rarity-super .crate-reveal-card:before{background:repeating-linear-gradient(112deg,transparent 0 17px,#d8b1ff2b 18px 21px,transparent 22px 39px)}
+.crate-reveal.rarity-legendary .crate-reveal-card:before{background:repeating-linear-gradient(112deg,transparent 0 14px,#ffe4a348 15px 18px,transparent 19px 34px)}
+@keyframes rarity-lines{to{transform:translateX(25%) rotate(8deg)}}
+.crate-reveal-card>*{position:relative}
