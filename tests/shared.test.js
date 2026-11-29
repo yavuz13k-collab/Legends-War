@@ -10,6 +10,9 @@ test("the roster contains six distinct original machine-beasts", () => {
   assert.equal(new Set(CHARACTERS.map((entry) => entry.damage)).size, CHARACTERS.length);
   assert.equal(new Set(CHARACTERS.map((entry) => entry.shape)).size, 6);
   assert.equal(new Set(CHARACTERS.map((entry) => entry.voicePitch)).size, 6);
+  assert.ok(CHARACTERS.every((entry) => Array.isArray(entry.voiceLines) && entry.voiceLines.length === 5));
+  assert.equal(CHARACTERS.filter((entry) => entry.flight).length, 2);
+  assert.equal(new Set(CHARACTERS.map((entry) => entry.voiceLines.join("|"))).size, 6);
 });
 
 test("every fighter has four separately timed signature skills", () => {
@@ -18,6 +21,14 @@ test("every fighter has four separately timed signature skills", () => {
     assert.equal(new Set(character.skills.map((skill) => skill.name)).size, 4);
     assert.ok(character.skills.every((skill) => skill.cooldown > 0 && skill.range >= 0 && skill.damage >= 0));
   }
+});
+
+test("every fighter has five distinct spoken battle lines and flight is reserved for rare flyers", () => {
+  for (const fighter of CHARACTERS) {
+    assert.equal(fighter.voiceLines.length, 5);
+    assert.equal(new Set(fighter.voiceLines).size, 5);
+  }
+  assert.deepEqual(CHARACTERS.filter(fighter => fighter.flight).map(fighter => fighter.id).sort(), ["mantis","specter"]);
 });
 
 test("the online match duration is three minutes", () => {
