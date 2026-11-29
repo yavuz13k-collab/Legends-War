@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#08070d">
+  <link rel="icon" type="image/svg+xml" href="/icon.svg">
   <meta name="description" content="Legend Wars - original 2.5D monster-machine arena battles.">
   <title>Legend Wars</title>
   <link rel="stylesheet" href="/style.css">
@@ -14,8 +15,8 @@
     <div class="splash-spotlight"></div>
     <div class="splash-monster splash-monster-one"><i></i><b></b></div>
     <div class="splash-monster splash-monster-two"><i></i><b></b></div>
-    <div class="splash-content">
-      <div class="splash-emblem">LW</div>
+    <div class="splash-content hidden">
+      <div class="splash-emblem"><span class="emblem-core">✦</span></div>
       <p class="eyebrow" data-i18n="splash_subtitle">THE CURSED ARENA OPENS</p>
       <h1>LEGEND <span>WARS</span></h1>
       <p class="splash-line" data-i18n="splash_tagline">BUILT TO FIGHT. BORN FROM THE ABYSS.</p>
@@ -37,40 +38,45 @@
           <strong id="profile-name">RiftRunner</strong>
           <span><b id="level-badge">LV 1</b> <i class="mini-xp"><i id="xp-fill"></i></i> <small id="xp-label">0 / 100 XP</small></span>
         </div>
-        <div class="top-currency"><span>✧</span><b id="coin-count">0</b></div>
-        <div class="top-trophies"><span>♜</span><b id="trophy-count">0</b></div>
+        <div class="top-currency"><span>🪙</span><b id="coin-count">0</b><small>ALTIN</small></div>
+        <div class="top-gems"><span>◆</span><b id="gem-count">0</b><small>ELMAS</small></div>
+        <button class="top-trophies" data-screen="trophies-screen" aria-label="Kupa yolu"><span>🏆</span><b id="trophy-count">0</b><small>KUPA</small></button>
       </div>
     </header>
 
     <main class="main-content">
       <section class="screen active" id="menu-screen">
-        <div class="menu-hero">
-          <div class="menu-copy">
-            <p class="eyebrow" data-i18n="menu_kicker">ENTER THE FORGOTTEN PIT</p>
-            <h2>ONLY THE<br><span>RELENTLESS</span><br>REMAIN.</h2>
-            <p class="menu-desc" data-i18n="menu_desc">Choose your machine-beast. Master its powers. Fight for the crown.</p>
-            <div class="main-actions">
-              <button id="solo-btn" class="primary-btn"><span data-i18n="solo_play">SOLO BATTLE</span><b>▶</b></button>
-              <button id="online-btn" class="secondary-btn"><span data-i18n="online_play">ONLINE DUEL</span><b>⌁</b></button>
+        <div class="home-dashboard">
+          <section class="home-main-stage">
+            <div class="home-stage-heading">
+              <div><p class="eyebrow">LEGEND WARS ARENA</p><h2>ARENA'YA <span>HAZIR MISIN?</span></h2><p class="home-subtitle">Savaşçını seç, haritanı belirle ve arenaya çık.</p></div>
+              <button class="hero-change-btn" data-screen="characters-screen">SAVAŞÇI DEĞİŞTİR ↗</button>
             </div>
-            <div class="season-ribbon"><span class="season-icon">✦</span><span><small data-i18n="season_label">CURRENT SEASON</small><b>THE BROKEN CROWN</b></span><i>01</i></div>
-          </div>
-          <div class="menu-art">
-            <div class="art-moon"></div><div class="art-ruin ruin-a"></div><div class="art-ruin ruin-b"></div>
-            <div class="art-ring"><i></i><b></b><em></em></div>
-            <div class="menu-beast beast-main"><i></i><b></b><em></em></div>
-            <div class="menu-beast beast-side"><i></i><b></b><em></em></div>
-            <div class="art-smoke smoke-a"></div><div class="art-smoke smoke-b"></div>
-            <div class="art-caption"><small>THE DEEP FORGE</small><b>NO MERCY. NO ESCAPE.</b></div>
-          </div>
-        </div>
-        <div class="feature-grid">
-          <button class="feature-card" data-screen="characters-screen"><span class="feature-icon">◈</span><b data-i18n="characters">BEAST ARMORY</b><small data-i18n="characters_desc">Select your fighter</small><i>→</i></button>
-          <button class="feature-card" data-screen="pass-screen"><span class="feature-icon">✧</span><b data-i18n="pass">FORGE PASS</b><small data-i18n="pass_desc">Earn free season rewards</small><i>→</i></button>
-          <button class="feature-card" data-screen="trophies-screen"><span class="feature-icon">♜</span><b data-i18n="trophy_road">TROPHY ROAD</b><small data-i18n="trophy_desc">Claim five milestone prizes</small><i>→</i></button>
-          <button class="feature-card" data-screen="crates-screen"><span class="feature-icon">▣</span><b data-i18n="crates">RELIC VAULT</b><small data-i18n="crates_desc">Open earned free crates</small><i>→</i></button>
-          <button class="feature-card" data-screen="friends-screen"><span class="feature-icon">♧</span><b data-i18n="friends">FRIENDS</b><small data-i18n="friends_desc">Find and challenge players</small><i>→</i></button>
-          <button class="feature-card" data-screen="settings-screen"><span class="feature-icon">⚙</span><b data-i18n="settings">SETTINGS</b><small data-i18n="settings_desc">Graphics, effects and language</small><i>→</i></button>
+            <div class="home-hero-display">
+              <div class="hero-backdrop"><div class="hero-halo"></div><div class="hero-floor"></div><div id="home-hero-visual" class="home-hero-visual"></div></div>
+              <div class="home-hero-info"><span class="hero-label">SEÇİLİ SAVAŞÇI</span><h3 id="home-hero-name">MIZU</h3><p id="home-hero-role">DALGIÇ</p><div class="home-hero-stats"><span>CAN <b id="home-hero-hp">1420</b></span><span>GÜÇ <b id="home-hero-damage">10</b></span><span>HIZ <b id="home-hero-speed">3.70</b></span></div></div>
+            </div>
+            <div class="home-play-row">
+              <button id="solo-btn" class="primary-btn home-play-btn"><span>TEK OYUNCULU</span><b>▶</b></button>
+              <button id="online-btn" class="secondary-btn home-online-btn"><span>ARKADAŞINLA OYNA</span><b>⌁</b></button>
+              <button class="map-open-btn" data-screen="maps-screen"><span>🗺</span><b id="home-map-name">ABYSS REEF</b><small>HARİTA SEÇ</small></button>
+            </div>
+          </section>
+          <aside class="home-side-panel">
+            <button class="home-trophy-card" data-screen="trophies-screen">
+              <span class="home-trophy-icon">🏆</span><span class="home-trophy-copy"><small>KUPA YOLU</small><b><span id="home-trophy-count">0</span> KUPA</b><i class="home-trophy-track"><i id="home-trophy-progress"></i></i><em id="home-trophy-next">İlk ödüle doğru</em></span><strong>›</strong>
+            </button>
+            <div class="home-resource-card"><div><small>TOPLAM İLERLEME</small><b id="home-level">SEVİYE 1</b></div><div class="home-xp-track"><i id="home-xp-progress"></i></div><p><span id="home-xp-label">0 / 100 XP</span><span id="home-match-count">0 MAÇ</span></p></div>
+            <div class="home-shortcut-grid">
+              <button class="home-shortcut" data-screen="characters-screen"><span>⚔</span><b>SAVAŞÇILAR</b><small>Karakter seç</small></button>
+              <button class="home-shortcut" data-screen="shop-screen"><span>✨</span><b>KOSTÜM DÜKKÂNI</b><small>Görünüşleri aç</small></button>
+              <button class="home-shortcut" data-screen="crates-screen"><span>🎁</span><b>KASALAR</b><small>Ödüllerini aç</small></button>
+              <button class="home-shortcut" data-screen="pass-screen"><span>⭐</span><b>XP ÖDÜLLERİ</b><small>İlerlemeni gör</small></button>
+            </div>
+            <div class="home-bottom-links">
+              <button data-screen="friends-screen">ARKADAŞLAR</button><button data-screen="settings-screen">AYARLAR</button><button data-screen="how-screen">KONTROLLER</button>
+            </div>
+          </aside>
         </div>
       </section>
 
@@ -133,6 +139,21 @@
         <p class="muted" data-i18n="crate_note">Crates are earned through matches and progress. No paid random rewards.</p>
         <div class="crate-grid" id="crate-grid"></div>
         <p id="crate-result" class="status-message" role="status"></p>
+      </section>
+
+      <section class="screen panel-screen" id="maps-screen">
+        <button class="back-btn" data-screen="menu-screen">← GERİ</button>
+        <div class="section-heading"><div><p class="eyebrow">ARENA ROTASI</p><h2>HARİTA SEÇ</h2></div><span class="count-pill">5 ARENA</span></div>
+        <p class="muted">Her arenanın farklı atmosferi var. Eğlence modunda rastgele tuzaklar ve engeller belirir.</p>
+        <div id="map-grid" class="map-grid"></div>
+        <label class="fun-mode-row"><input id="fun-mode-toggle" type="checkbox"><span><b>🎲 EĞLENCE MODU</b><small>Rastgele engeller, hareketli tuzaklar ve ekstra mücadele</small></span><i id="fun-mode-status">KAPALI</i></label>
+      </section>
+
+      <section class="screen panel-screen" id="shop-screen">
+        <button class="back-btn" data-screen="menu-screen">← GERİ</button>
+        <div class="section-heading"><div><p class="eyebrow">GÖRÜNÜŞ ATÖLYESİ</p><h2>KOSTÜM DÜKKÂNI</h2></div><span class="count-pill">SADECE OYUN İÇİ ÖDÜL</span></div>
+        <p class="muted">Altın ve maçlardan kazandığın elmaslarla savaşçının görünüşünü değiştir. Gerçek para veya ödeme yok.</p>
+        <div id="shop-grid" class="shop-grid"></div>
       </section>
 
       <section class="screen panel-screen" id="friends-screen">
@@ -199,16 +220,16 @@
             <button class="action-btn jump-btn" data-action="jump" aria-label="Jump"><span>↟</span><small>JUMP</small><kbd>SPACE</kbd></button>
           </div>
           <div class="action-pad">
-            <button class="action-btn basic-action" data-action="attack"><span>✦</span><small data-i18n="attack">ATTACK</small><kbd>J</kbd></button>
-            <button class="action-btn" data-action="skill-0"><span id="skill-icon-0">◈</span><small id="skill-name-0">SKILL 1</small><kbd>Q</kbd><i class="cooldown-mask" id="cooldown-0"></i></button>
-            <button class="action-btn" data-action="skill-1"><span id="skill-icon-1">➤</span><small id="skill-name-1">SKILL 2</small><kbd>E</kbd><i class="cooldown-mask" id="cooldown-1"></i></button>
-            <button class="action-btn" data-action="skill-2"><span id="skill-icon-2">◉</span><small id="skill-name-2">SKILL 3</small><kbd>R</kbd><i class="cooldown-mask" id="cooldown-2"></i></button>
-            <button class="action-btn" data-action="skill-3"><span id="skill-icon-3">✦</span><small id="skill-name-3">SKILL 4</small><kbd>F</kbd><i class="cooldown-mask" id="cooldown-3"></i></button>
+            <button class="action-btn basic-action" data-action="attack"><span>✦</span><small data-i18n="attack">ATTACK</small><kbd>J</kbd><em class="cooldown-label" id="basic-cooldown-label"></em></button>
+            <button class="action-btn" data-action="skill-0"><span id="skill-icon-0">◈</span><small id="skill-name-0">SKILL 1</small><kbd>Q</kbd><i class="cooldown-mask" id="cooldown-0"></i><em class="cooldown-label" id="cooldown-label-0"></em></button>
+            <button class="action-btn" data-action="skill-1"><span id="skill-icon-1">➤</span><small id="skill-name-1">SKILL 2</small><kbd>E</kbd><i class="cooldown-mask" id="cooldown-1"></i><em class="cooldown-label" id="cooldown-label-1"></em></button>
+            <button class="action-btn" data-action="skill-2"><span id="skill-icon-2">◉</span><small id="skill-name-2">SKILL 3</small><kbd>R</kbd><i class="cooldown-mask" id="cooldown-2"></i><em class="cooldown-label" id="cooldown-label-2"></em></button>
+            <button class="action-btn" data-action="skill-3"><span id="skill-icon-3">✦</span><small id="skill-name-3">SKILL 4</small><kbd>F</kbd><i class="cooldown-mask" id="cooldown-3"></i><em class="cooldown-label" id="cooldown-label-3"></em></button>
             <button class="action-btn guard-action" data-action="guard"><span>⬡</span><small data-i18n="guard">GUARD</small><kbd>C</kbd></button>
             <button class="action-btn heal-action" data-action="heal"><span>✚</span><small data-i18n="heal">HEAL</small><kbd>V</kbd><i id="heal-count" class="action-count">2</i></button>
           </div>
         </div>
-        <p class="arena-footnote" id="power-label">Your four signature skills are ready.</p>
+        <p class="arena-footnote" id="power-label">Dört özel güç hazır.</p><p class="arena-map-label" id="arena-map-label"></p>
       </section>
     </main>
     <footer class="site-footer"><span>LEGEND WARS</span><span>ORIGINAL MACHINE-BEAST COMBAT</span><button data-screen="how-screen" data-i18n="controls_title">CONTROLS</button></footer>
