@@ -28,7 +28,7 @@ test("every fighter has five distinct spoken battle lines and flight is reserved
     assert.equal(fighter.voiceLines.length, 5);
     assert.equal(new Set(fighter.voiceLines).size, 5);
   }
-  assert.deepEqual(CHARACTERS.filter(fighter => fighter.flight).map(fighter => fighter.id).sort(), ["mantis","specter"]);
+  assert.deepEqual(CHARACTERS.filter(fighter => fighter.flight).map(fighter => fighter.id).sort(), ["wisp","zeph"]);
 });
 
 test("the online match duration is three minutes", () => {
