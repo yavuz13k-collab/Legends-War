@@ -357,3 +357,12 @@ body:has(#arena-screen.active){overflow:hidden;overscroll-behavior:none}
 .account-status-line{padding:11px 0;border-bottom:1px solid #34485e;color:#d8e9f7;font-size:10px}
 @media(max-width:650px){.quick-menu{right:0}.hamburger-btn{width:34px;height:34px}.trophy-track{grid-auto-columns:minmax(225px,82vw)}.trophy-stage-banner{min-height:76px;padding:13px}.trophy-stage-banner b{font-size:17px}.skin-equip-panel>div{flex-direction:column}.skin-equip-panel button{width:100%}.crate-reveal-visual{height:120px}}
 @media(prefers-reduced-motion:reduce){.intro-word,.trophy-stage-banner:before,.trophy-stage-banner:after,.reward-alert,.trophy-step.reward-ready .trophy-icon{animation:none!important;opacity:1;filter:none;transform:none}}
+
+.character-trophy-count{display:block;margin:-3px 0 3px;color:#e8ca86;font-size:8px;letter-spacing:.6px}
+.trophy-stage-banner{transition:background 1.15s ease,border-color 1.15s ease,filter 1.15s ease}
+.crate-reveal-layout{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:center;min-height:160px}
+.crate-reveal-info{text-align:left;min-width:0}
+.crate-reveal-info h2{overflow-wrap:anywhere}
+.crate-reveal-info p{line-height:1.7}
+.crate-reveal-visual{width:100%;height:155px}
+@media(max-width:430px){.crate-reveal-layout{grid-template-columns:1fr;gap:0}.crate-reveal-visual{height:115px}.crate-reveal-info{text-align:center}.crate-reveal-card h2{font-size:28px}}
