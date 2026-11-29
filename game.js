@@ -117,9 +117,8 @@ function openCrate() {
     message = `Yeni karakter açıldı: ${reward.name} — ${reward.rarity}!`;
   } else {
     const coins = 80 + Math.floor(Math.random() * 71);
-    state.profile.coins += coins;
-    state.profile.xp += 35;
     message = `${coins} kristal ve 35 XP kazandın!`;
+    addProgress(35, coins);
   }
   saveProfile();
   renderCharacters();
@@ -214,11 +213,11 @@ function connectSocket() {
     });
     state.socket.on("room:state", (room) => {
       state.onlineRoom = room;
-      if (room.status === "playing") startArena("online");
+      if (room.status === "playing" && (!$("arena-screen").classList.contains("active") || state.mode !== "online")) startArena("online");
       const mine = room.players.find((player) => player.id === state.socket.id);
       const rival = room.players.find((player) => player.id !== state.socket.id);
       if (mine && rival) setHealthBars(mine, rival);
-      if (room.status === "waiting" && state.screen !== "arena-screen") {
+      if (room.status === "waiting" && !$("arena-screen").classList.contains("active")) {
         $("online-status").textContent = "Arkadaşın bekleniyor. Oda kodunu paylaş.";
       }
     });
