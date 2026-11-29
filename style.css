@@ -366,3 +366,16 @@ body:has(#arena-screen.active){overflow:hidden;overscroll-behavior:none}
 .crate-reveal-info p{line-height:1.7}
 .crate-reveal-visual{width:100%;height:155px}
 @media(max-width:430px){.crate-reveal-layout{grid-template-columns:1fr;gap:0}.crate-reveal-visual{height:115px}.crate-reveal-info{text-align:center}.crate-reveal-card h2{font-size:28px}}
+
+.control-binding-panel{margin-top:20px;padding:13px;border:1px solid #415b76;border-radius:10px;background:#111d2e}
+.control-binding-panel>b{display:block;color:#dff5ff;font-size:10px;letter-spacing:1px}
+.control-binding-panel>small{display:block;margin:5px 0 11px;color:#91a9c0;font-size:8px}
+.control-bindings{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.binding-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px;border:1px solid #2e455e;border-radius:7px;background:#17263a}
+.binding-row>span{font-size:8px;color:#c1d1e1}
+.binding-btn{min-width:42px;min-height:30px;border:1px solid #6790a9;border-radius:6px;background:#223c57;color:#e8faff;font-size:9px;font-weight:1000}
+.crate-reveal-visual .fighter-svg{width:100%;height:100%;overflow:visible}
+.crate-reveal-visual.silhouette .fighter-svg{filter:brightness(0) drop-shadow(0 0 16px #82dfff);transform:scale(.22);opacity:.62}
+.crate-reveal.revealing .crate-reveal-visual.silhouette .fighter-svg{animation:crate-fighter-grow 1.65s cubic-bezier(.16,.8,.2,1) forwards}
+@keyframes crate-fighter-grow{0%{transform:scale(.22);opacity:.4}70%{transform:scale(1.1);opacity:1}100%{transform:scale(1);opacity:1}}
+@media(max-width:520px){.control-bindings{grid-template-columns:1fr}}
