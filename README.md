@@ -33,10 +33,10 @@ Matches last 180 seconds. When time expires, the fighter with more remaining hea
 - Animated splash / loading screen and full-window game layout
 - Solo mode against a CPU opponent
 - Two-player online rooms with six-digit join codes
-- Six original robot-monster fighters with unique silhouettes and four skills each
+- Six original robot-monster fighters with unique silhouettes, different HP values (all at or below 1,700), distinct basic-attack damage, and four skills each
 - Four ability cooldowns, basic attack, guard, jump and healing
 - Damage hit effects, floating damage numbers, synthesized original sound effects and adjustable camera shake
-- Mobile joystick and shared PC/touch action controls
+- Full-window arena HUD, left-side movement joystick, right-side circular ability controls, and shared PC/touch action controls
 - English default interface plus Turkish, Spanish, German and French language choices
 - Graphics/effects settings
 - Local browser profile, XP/levels, trophies, free season pass and earned crate inventory
