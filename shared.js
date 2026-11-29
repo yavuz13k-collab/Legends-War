@@ -1,7 +1,7 @@
 export const MATCH_SECONDS = 180;
 export const CHARACTERS = [
   {
-    id:"mizu",name:"MIZU",rarity:"Ender",unlockTrophies:0,hp:1420,damage:10,speed:3.7,color:"#4bcce8",accent:"#b7f7ff",shape:"abyss",
+    id:"mizu",name:"MIZU",rarity:"Ender",unlockTrophies:0,hp:1420,damage:10,speed:3.7,color:"#4bcce8",accent:"#b7f7ff",shape:"abyss",voicePitch:118,
     role:"Dalgıç",description:"Zırhlı çene, uzun kuyruk ve basınç çekirdeği.",
     skills:[
       {name:"Basınç Isırığı",icon:"◈",damage:42,cooldown:7,range:2.2,effect:"bite"},
@@ -11,7 +11,7 @@ export const CHARACTERS = [
     ]
   },
   {
-    id:"brik",name:"BRIK",rarity:"Süper Ender",unlockTrophies:250,hp:1680,damage:8,speed:2.65,color:"#9a83ed",accent:"#ded5ff",shape:"bastion",
+    id:"brik",name:"BRIK",rarity:"Süper Ender",unlockTrophies:250,hp:1680,damage:8,speed:2.65,color:"#9a83ed",accent:"#ded5ff",shape:"bastion",voicePitch:82,
     role:"Ağır Tank",description:"Taş kabuk, dev çekiç kolu ve kristal zırh.",
     skills:[
       {name:"Sismik Yumruk",icon:"✊",damage:48,cooldown:8,range:2.3,effect:"slam"},
@@ -21,7 +21,7 @@ export const CHARACTERS = [
     ]
   },
   {
-    id:"pyro",name:"PYRO",rarity:"Ender",unlockTrophies:600,hp:1290,damage:13,speed:3.55,color:"#ff754e",accent:"#ffd28b",shape:"cinder",
+    id:"pyro",name:"PYRO",rarity:"Ender",unlockTrophies:600,hp:1290,damage:13,speed:3.55,color:"#ff754e",accent:"#ffd28b",shape:"cinder",voicePitch:145,
     role:"Alev Avcısı",description:"Tek devasa metal kol, lav plakaları ve kor boynuzları.",
     skills:[
       {name:"Köz Pençesi",icon:"✧",damage:44,cooldown:7,range:2.25,effect:"claw"},
@@ -31,7 +31,7 @@ export const CHARACTERS = [
     ]
   },
   {
-    id:"moss",name:"MOSSBACK",rarity:"Süper Ender",unlockTrophies:1000,hp:1580,damage:9,speed:2.95,color:"#79c879",accent:"#d1f3a1",shape:"thorn",
+    id:"moss",name:"MOSSBACK",rarity:"Süper Ender",unlockTrophies:1000,hp:1580,damage:9,speed:2.95,color:"#79c879",accent:"#d1f3a1",shape:"thorn",voicePitch:96,
     role:"Kök Muhafızı",description:"Kabuklu böcek gövdesi, sarmaşık zırh ve kemiksi kollar.",
     skills:[
       {name:"Kök Tokadı",icon:"♣",damage:40,cooldown:7,range:2.4,effect:"claw"},
@@ -41,7 +41,7 @@ export const CHARACTERS = [
     ]
   },
   {
-    id:"zeph",name:"ZEPH",rarity:"Ender",unlockTrophies:1600,hp:1180,damage:11,speed:4.25,color:"#e8c65c",accent:"#fff0ad",shape:"mantis",
+    id:"zeph",name:"ZEPH",rarity:"Ender",unlockTrophies:1600,hp:1180,damage:11,speed:4.25,color:"#e8c65c",accent:"#fff0ad",shape:"mantis",voicePitch:172,
     role:"Hava Avcısı",description:"Yüzen metal manta, tırpan uzuvlar ve itici motorlar.",
     skills:[
       {name:"Hava Tırpanı",icon:"⌁",damage:43,cooldown:7,range:2.7,effect:"claw"},
@@ -51,7 +51,7 @@ export const CHARACTERS = [
     ]
   },
   {
-    id:"wisp",name:"WISP",rarity:"Efsanevi",unlockTrophies:null,hp:1260,damage:12,speed:3.8,color:"#a98cff",accent:"#e4d9ff",shape:"specter",
+    id:"wisp",name:"WISP",rarity:"Efsanevi",unlockTrophies:null,hp:1260,damage:12,speed:3.8,color:"#a98cff",accent:"#e4d9ff",shape:"specter",voicePitch:132,
     role:"Ruh Makinesi",description:"Yüzen hayalet çekirdek, akrep kuyruğu ve kayıp zırh parçaları.",
     skills:[
       {name:"Faz Pençesi",icon:"◇",damage:48,cooldown:7,range:2.5,effect:"claw"},
@@ -60,6 +60,23 @@ export const CHARACTERS = [
       {name:"Boşluk Yarığı",icon:"✧",damage:120,cooldown:29,range:6.8,effect:"beam"}
     ]
   }
+];
+
+
+export const MAPS = [
+  {id:"reef",name:"ABYSS REEF",subtitle:"Sunken arena",sky:"#081c2a",glow:"#287d91",floor:"#183b4a",accent:"#70e3ee",hazard:"#4bcce8"},
+  {id:"ember",name:"EMBER SHRINE",subtitle:"Ash and fire",sky:"#2a100d",glow:"#a84429",floor:"#48251d",accent:"#ff9860",hazard:"#ff754e"},
+  {id:"neon",name:"NEON RIFT",subtitle:"Electric night",sky:"#140d2b",glow:"#7044bf",floor:"#2b1d4c",accent:"#c6a0ff",hazard:"#a98cff"},
+  {id:"grove",name:"SKY GARDEN",subtitle:"Ancient canopy",sky:"#10251f",glow:"#3e805d",floor:"#254b3b",accent:"#c1e88b",hazard:"#79c879"},
+  {id:"crystal",name:"CRYSTAL PIT",subtitle:"Frozen prism",sky:"#101b31",glow:"#4d78ae",floor:"#263b5d",accent:"#a6e6ff",hazard:"#7dc6ff"}
+];
+
+export const SKINS = [
+  {id:"classic",name:"ORIGINAL",costCoins:0,costGems:0,color:null,accent:null},
+  {id:"gilded",name:"GILDED",costCoins:450,costGems:0,color:"#e7b84f",accent:"#fff0a5"},
+  {id:"frost",name:"FROSTBYTE",costCoins:0,costGems:35,color:"#7dc9e9",accent:"#e5fbff"},
+  {id:"nova",name:"NOVA",costCoins:650,costGems:0,color:"#bb83ef",accent:"#f5d8ff"},
+  {id:"inferno",name:"INFERNO",costCoins:0,costGems:55,color:"#f06a4f",accent:"#ffe0a0"}
 ];
 
 export function getCharacter(id) {
