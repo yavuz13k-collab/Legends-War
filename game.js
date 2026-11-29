@@ -245,7 +245,7 @@ function showScreen(id) {
 }
 function initSplash() {
   const intro=$("splash-intro");
-  const content=$(".splash-content");
+  const content=document.querySelector(".splash-content");
   intro.classList.remove("is-leaving");
   intro.classList.add("is-visible");
   content.classList.add("hidden");
