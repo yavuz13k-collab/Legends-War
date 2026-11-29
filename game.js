@@ -1,4 +1,4 @@
-import { CHARACTERS, MATCH_SECONDS, getCharacter, xpForLevel } from "./shared.js";
+import { CHARACTERS, MAPS, SKINS, MATCH_SECONDS, getCharacter, xpForLevel } from "./shared.js";
 
 const $ = (id) => document.getElementById(id);
 const canvas = $("game-canvas");
@@ -39,8 +39,8 @@ const TEXT = {
 };
 
 const defaultProfile = () => ({
-  name:"RiftRunner",avatar:"◈",level:1,xp:0,passXp:0,coins:0,trophies:0,wins:0,losses:0,
-  unlocked:["mizu"],selected:"mizu",
+  name:"RiftRunner",avatar:"◈",level:1,xp:0,passXp:0,coins:0,gems:0,trophies:0,wins:0,losses:0,
+  unlocked:["mizu"],selected:"mizu",selectedSkin:"classic",ownedSkins:["classic"],selectedMap:"reef",funMode:false,
   crates:{scrap:1,relic:0,cursed:0,void:0},
   passClaimed:[],trophyClaims:[],matches:0
 });
@@ -52,16 +52,16 @@ function loadJson(key,fallback) {
 function loadProfile() {
   const fallback=defaultProfile();
   const value=loadJson(PROFILE_KEY,fallback);
-  return {...fallback,...value,crates:{...fallback.crates,...(value.crates||{})},unlocked:Array.from(new Set(["mizu",...(Array.isArray(value.unlocked)?value.unlocked:[]) ]))};
+  return {...fallback,...value,crates:{...fallback.crates,...(value.crates||{})},unlocked:Array.from(new Set(["mizu",...(Array.isArray(value.unlocked)?value.unlocked:[])])),ownedSkins:Array.from(new Set(["classic",...(Array.isArray(value.ownedSkins)?value.ownedSkins:[])])),selectedSkin:SKINS.some(s=>s.id===value.selectedSkin&&Array.isArray(value.ownedSkins)&&value.ownedSkins.includes(s.id))?value.selectedSkin:"classic",selectedMap:MAPS.some(m=>m.id===value.selectedMap)?value.selectedMap:"reef",funMode:value.funMode===true,gems:Math.max(0,Number(value.gems)||0)};
 }
 const profile=loadProfile();
-const settings={graphics:"medium",effects:"medium",sound:true,music:false,shake:true,language:"en",...loadJson(SETTINGS_KEY,{})};
+const settings={graphics:"medium",effects:"medium",sound:true,music:false,shake:true,language:"tr",...loadJson(SETTINGS_KEY,{})};
 
 const state={
   profile,settings,screen:"menu-screen",keys:new Set(),held:new Set(),stick:{x:0,z:0},pendingSkill:-1,pendingHeal:false,pendingJump:false,
   socket:null,roomCode:"",onlineRoom:null,mode:"solo",localGame:null,resultShown:false,lastFrame:performance.now(),
   cameraShake:0,hitStopUntil:0,vfx:[],floatingTexts:[],animations:Object.create(null),audio:null,ambient:null,lastNetworkSend:0,
-  joystickPointer:null,buttonPointers:new Map()
+  joystickPointer:null,buttonPointers:new Map(),renderPositions:Object.create(null),currentMap:MAPS[0],lastRender:0,onlineAttackCd:0,onlineSuperCharge:null,voiceCooldowns:Object.create(null)
 };
 
 
@@ -146,6 +146,17 @@ function updateProfileUI() {
   $("level-badge").textContent="LV "+profile.level;
   $("coin-count").textContent=profile.coins;
   $("trophy-count").textContent=profile.trophies;
+  $("gem-count").textContent=profile.gems||0;
+  $("home-level").textContent="SEVİYE "+profile.level;
+  $("home-match-count").textContent=(profile.matches||0)+" MAÇ";
+  $("home-xp-label").textContent=profile.xp+" / "+xpNeeded()+" XP";
+  $("home-xp-progress").style.width=Math.min(100,profile.xp/xpNeeded()*100)+"%";
+  const nextStep=TROPHY_STEPS.find(step=>profile.trophies<step.at);
+  const nextTrophy=nextStep?.at||2500;
+  const previous=TROPHY_STEPS.filter(step=>step.at<=profile.trophies).slice(-1)[0]?.at||0;
+  $("home-trophy-count").textContent=profile.trophies;
+  $("home-trophy-progress").style.width=Math.max(0,Math.min(100,(profile.trophies-previous)/(nextTrophy-previous)*100))+"%";
+  $("home-trophy-next").textContent=nextStep?(nextTrophy-profile.trophies)+" kupa · "+nextStep.reward:"Tüm ana ödüller açıldı";
   const needed=xpNeeded();
   $("xp-fill").style.width=Math.min(100,profile.xp/needed*100)+"%";
   $("xp-label").textContent=profile.xp+" / "+needed+" XP";
@@ -155,6 +166,40 @@ function updateProfileUI() {
 function selectedCharacter() {
   return profile.unlocked.includes(profile.selected)?getCharacter(profile.selected):getCharacter("mizu");
 }
+function getSkin(id=profile.selectedSkin) {
+  return SKINS.find(skin=>skin.id===id)||SKINS[0];
+}
+function paletteFor(character,skinId=profile.selectedSkin) {
+  const skin=getSkin(skinId);
+  return {color:skin.color||character.color,accent:skin.accent||character.accent};
+}
+function fighterSvg(character,skinId="classic") {
+  const palette=paletteFor(character,skinId);
+  const color=palette.color,accent=palette.accent;
+  const id="fighter-"+character.id+"-"+skinId;
+  let gear="";
+  if(character.shape==="abyss") gear='<path d="M83 143 Q48 150 34 186 Q21 181 31 164 Q47 137 79 130" fill="none" stroke="'+accent+'" stroke-width="7" stroke-linecap="round"/><path d="M105 97 Q129 106 137 123" fill="none" stroke="'+color+'" stroke-width="5" stroke-linecap="round"/>';
+  else if(character.shape==="bastion") gear='<path d="M102 130 L128 117 L145 131 L143 157 L119 167 L105 151Z" fill="'+color+'" stroke="'+accent+'" stroke-width="3"/>';
+  else if(character.shape==="cinder") gear='<path d="M111 105 Q146 92 151 62 Q171 96 144 124Z" fill="'+color+'" stroke="'+accent+'" stroke-width="3"/><path d="M131 108 Q152 98 156 80" fill="none" stroke="#fff0a5" stroke-width="3"/>';
+  else if(character.shape==="thorn") gear='<path d="M82 130 Q49 121 43 94 Q66 99 82 116 M81 142 Q49 146 34 166" fill="none" stroke="'+accent+'" stroke-width="7" stroke-linecap="round"/>';
+  else if(character.shape==="mantis") gear='<path d="M100 114 L138 82 L151 91 L126 130 M99 129 L132 149 L143 143" fill="none" stroke="'+accent+'" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>';
+  else gear='<circle cx="139" cy="111" r="11" fill="none" stroke="'+accent+'" stroke-width="4"/><circle cx="145" cy="86" r="5" fill="'+color+'"/><circle cx="36" cy="132" r="5" fill="'+accent+'"/>';
+  return '<svg class="fighter-svg" viewBox="0 0 180 230" role="img" aria-label="'+character.name+' faceless stick fighter"><defs><linearGradient id="'+id+'-body" x1="0" y1="0" x2="1" y2="1"><stop stop-color="'+accent+'"/><stop offset=".45" stop-color="'+color+'"/><stop offset="1" stop-color="#111b2b"/></linearGradient><radialGradient id="'+id+'-glow"><stop stop-color="'+color+'" stop-opacity=".5"/><stop offset="1" stop-color="'+color+'" stop-opacity="0"/></radialGradient></defs><ellipse cx="90" cy="211" rx="42" ry="9" fill="#000" opacity=".42"/><circle cx="90" cy="112" r="74" fill="url(#'+id+'-glow)"/>'+gear+'<g fill="none" stroke="#101722" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"><path d="M85 130 L70 163 L58 201 M95 130 L112 163 L125 201 M78 77 L60 103 L43 133 M102 77 L119 102 L139 124"/></g><g fill="none" stroke="url(#'+id+'-body)" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"><path d="M85 130 L70 163 L58 201 M95 130 L112 163 L125 201 M78 77 L60 103 L43 133 M102 77 L119 102 L139 124"/></g><path d="M90 63 L90 133" stroke="#111722" stroke-width="22" stroke-linecap="round"/><path d="M90 65 L90 128" stroke="url(#'+id+'-body)" stroke-width="14" stroke-linecap="round"/><path d="M82 79 L98 79 L105 110 L90 122 L75 110Z" fill="'+color+'" stroke="'+accent+'" stroke-width="2"/><circle cx="43" cy="133" r="7" fill="'+accent+'"/><circle cx="139" cy="124" r="8" fill="'+accent+'"/><circle cx="90" cy="43" r="18" fill="url(#'+id+'-body)" stroke="'+accent+'" stroke-width="3"/><path d="M75 37 Q90 17 105 37" fill="none" stroke="'+accent+'" stroke-width="5" stroke-linecap="round"/><path d="M82 57 L98 57" stroke="'+accent+'" stroke-width="4" stroke-linecap="round"/><path d="M48 202 L65 202 M116 202 L134 202" stroke="'+accent+'" stroke-width="6" stroke-linecap="round"/><g fill="'+accent+'" opacity=".8"><circle cx="76" cy="97" r="2.5"/><circle cx="103" cy="97" r="2.5"/><circle cx="90" cy="107" r="3"/></g></svg>';
+}
+function renderHomeHero() {
+  const character=selectedCharacter();
+  const visual=$("home-hero-visual");
+  if(!visual)return;
+  visual.innerHTML=fighterSvg(character,profile.selectedSkin);
+  $("home-hero-name").textContent=character.name;
+  $("home-hero-role").textContent=character.role.toUpperCase();
+  $("home-hero-hp").textContent=character.hp;
+  $("home-hero-damage").textContent=character.damage;
+  $("home-hero-speed").textContent=character.speed.toFixed(2);
+  const map=MAPS.find(m=>m.id===profile.selectedMap)||MAPS[0];
+  $("home-map-name").textContent=map.name;
+}
+
 function grantCharacter(id) {
   if(!profile.unlocked.includes(id)) { profile.unlocked.push(id); return true; }
   return false;
@@ -184,20 +229,36 @@ function showScreen(id) {
   if(id==="pass-screen") renderPass();
   if(id==="trophies-screen") renderTrophies();
   if(id==="crates-screen") renderCrates();
+  if(id==="maps-screen") renderMaps();
+  if(id==="shop-screen") renderShop();
   if(id==="profile-screen") $("account-name").value=profile.name;
 }
 function initSplash() {
-  let progress=0;
-  const timer=setInterval(()=>{
-    progress=Math.min(100,progress+8+Math.random()*11);
-    $("load-progress").style.width=progress+"%";
-    $("load-label").textContent="Preparing arena · "+Math.round(progress)+"%";
-    if(progress>=100) {
-      clearInterval(timer);
-      $("load-label").textContent="Arena ready";
-      $("splash-enter").classList.remove("hidden");
-    }
-  },70);
+  const intro=$("splash-intro");
+  const content=$(".splash-content");
+  intro.classList.remove("is-leaving");
+  intro.classList.add("is-visible");
+  content.classList.add("hidden");
+  $("load-progress").style.width="0%";
+  $("splash-enter").classList.add("hidden");
+  window.setTimeout(()=>{
+    intro.classList.add("is-leaving");
+    window.setTimeout(()=>{
+      intro.classList.add("hidden");
+      content.classList.remove("hidden");
+      let progress=0;
+      const timer=setInterval(()=>{
+        progress=Math.min(100,progress+5+Math.random()*8);
+        $("load-progress").style.width=progress+"%";
+        $("load-label").textContent="Oyun hazırlanıyor · "+Math.round(progress)+"%";
+        if(progress>=100){
+          clearInterval(timer);
+          $("load-label").textContent="ARENA HAZIR";
+          $("splash-enter").classList.remove("hidden");
+        }
+      },85);
+    },520);
+  },2750);
 }
 async function enterGame() {
   $("splash-screen").classList.add("hidden");
@@ -206,10 +267,13 @@ async function enterGame() {
   applyLanguage();
   saveSettings();
   updateProfileUI();
+  configureCanvasQuality();
   renderCharacters();
   renderPass();
   renderTrophies();
   renderCrates();
+  renderMaps();
+  renderShop();
   $("player-name").value=profile.name;
   $("account-name").value=profile.name;
   $("language-select").value=settings.language;
@@ -244,6 +308,59 @@ const CRATE_TYPES=[
   {id:"void",name:"VOID VAULT",icon:"⬢",color:"#65a7b1",description:"Best free crate · legendary chance"}
 ];
 
+function renderMaps() {
+  const grid=$("map-grid");if(!grid)return;
+  grid.replaceChildren();
+  const icons={reef:"🌊",ember:"🔥",neon:"⚡",grove:"🌿",crystal:"❄"};
+  MAPS.forEach(map=>{
+    const button=document.createElement("button");
+    button.type="button";button.className="map-card"+(profile.selectedMap===map.id?" selected":"");
+    button.style.setProperty("--map-sky",map.sky);button.style.setProperty("--map-accent",map.accent);
+    const icon=document.createElement("span");icon.className="map-card-icon";icon.textContent=icons[map.id]||"✦";
+    const name=document.createElement("b");name.textContent=map.name;
+    const subtitle=document.createElement("small");subtitle.textContent=map.subtitle;
+    const status=document.createElement("em");status.textContent=profile.selectedMap===map.id?"SEÇİLİ":"ARENAYI SEÇ";
+    button.append(icon,name,subtitle,status);
+    button.addEventListener("click",()=>{profile.selectedMap=map.id;saveProfile();renderMaps();renderHomeHero();playSound("select");});
+    grid.append(button);
+  });
+  $("fun-mode-toggle").checked=profile.funMode;
+  $("fun-mode-status").textContent=profile.funMode?"AÇIK":"KAPALI";
+}
+function buySkin(id) {
+  const skin=getSkin(id);
+  if(profile.ownedSkins.includes(id)){
+    profile.selectedSkin=id;saveProfile();renderShop();renderHomeHero();renderCharacters();playSound("select");return;
+  }
+  if(skin.costCoins>0&&profile.coins<skin.costCoins){$("shop-status").textContent="Yeterli altının yok. Maç kazanarak altın biriktir.";return;}
+  if(skin.costGems>0&&profile.gems<skin.costGems){$("shop-status").textContent="Yeterli elmasın yok. Maçlardan elmas kazanabilirsin.";return;}
+  profile.coins-=skin.costCoins;profile.gems-=skin.costGems;
+  profile.ownedSkins.push(id);profile.selectedSkin=id;saveProfile();
+  renderShop();renderHomeHero();renderCharacters();playSound("reward");
+}
+function renderShop() {
+  const grid=$("shop-grid");if(!grid)return;
+  grid.replaceChildren();
+  SKINS.forEach(skin=>{
+    const owned=profile.ownedSkins.includes(skin.id);
+    const active=profile.selectedSkin===skin.id;
+    const card=document.createElement("article");card.className="skin-card"+(active?" active":"");
+    const swatch=document.createElement("div");swatch.className="skin-swatch";
+    swatch.style.setProperty("--skin-color",skin.color||"#6bc7dc");swatch.style.setProperty("--skin-accent",skin.accent||"#c9f7ff");
+    const previewCharacter=selectedCharacter();
+    swatch.innerHTML=fighterSvg(previewCharacter,skin.id);
+    const title=document.createElement("h3");title.textContent=skin.name;
+    const description=document.createElement("p");
+    description.textContent=owned?(active?"ŞU AN KULLANILIYOR":"Açıldı · Seçebilirsin"):(skin.costCoins?skin.costCoins+" ALTIN":skin.costGems+" ELMAS");
+    const button=document.createElement("button");button.textContent=active?"SEÇİLİ":owned?"KULLAN":"SATIN AL";
+    button.addEventListener("click",()=>buySkin(skin.id));
+    card.append(swatch,title,description,button);grid.append(card);
+  });
+  let note=$("shop-status");
+  if(!note){note=document.createElement("p");note.id="shop-status";note.className="status-message";grid.after(note);}
+  note.textContent="ALTIN: "+profile.coins+" · ELMAS: "+profile.gems;
+}
+
 function renderCharacters() {
   const grid=$("character-grid");
   if(!grid)return;
@@ -257,7 +374,7 @@ function renderCharacters() {
     const rarity=document.createElement("span"); rarity.className="rarity"+(character.rarity==="Efsanevi"||character.rarity==="Legendary"?" legendary":""); rarity.textContent=character.rarity.toUpperCase();
     const status=document.createElement("span"); status.textContent=owned?"OWNED":"LOCKED"; top.append(rarity,status);
     const art=document.createElement("div"); art.className="character-art";
-    const mini=document.createElement("div"); mini.className="mini-creature"; mini.style.setProperty("--c",character.color); art.append(mini);
+    const mini=document.createElement("div"); mini.className="fighter-preview"; mini.innerHTML=fighterSvg(character,profile.ownedSkins.includes(profile.selectedSkin)?profile.selectedSkin:"classic"); art.append(mini);
     const name=document.createElement("h3"); name.textContent=character.name;
     const desc=document.createElement("p"); desc.textContent=character.role+" · "+character.description;
     const stats=document.createElement("div"); stats.className="character-card-stats"; stats.textContent="HP "+character.hp+"  ·  ATK "+character.damage;
@@ -276,7 +393,7 @@ function renderCharacters() {
   const kicker=document.createElement("p"); kicker.className="eyebrow"; kicker.textContent="SELECTED MACHINE-BEAST";
   const visual=document.createElement("div"); visual.className="character-detail-art";
   visual.style.setProperty("--hero-color",selected.color);
-  const creature=document.createElement("div"); creature.className="mini-creature"; creature.style.setProperty("--c",selected.color); visual.append(creature);
+  visual.innerHTML=fighterSvg(selected,profile.selectedSkin);
   const title=document.createElement("h2"); title.textContent=selected.name;
   const role=document.createElement("p"); role.className="character-detail-role"; role.textContent=selected.role+" · "+selected.rarity;
   const description=document.createElement("p"); description.className="character-detail-description"; description.textContent=selected.description;
@@ -300,6 +417,7 @@ function renderCharacters() {
   const fight=document.createElement("button"); fight.type="button"; fight.className="primary-btn character-detail-fight"; fight.textContent="FIGHT WITH THIS HERO";
   fight.addEventListener("click",()=>{startArena("solo");playSound("select");});
   detail.replaceChildren(kicker,visual,title,role,description,stats,skillHeading,skills,fight);
+  renderHomeHero();
 }
 function renderPass() {
   const grid=$("pass-rewards");
