@@ -391,3 +391,19 @@ body:has(#arena-screen.active){overflow:hidden;overscroll-behavior:none}
 .crate-reveal.rarity-legendary .crate-reveal-card:before{background:repeating-linear-gradient(112deg,transparent 0 14px,#ffe4a348 15px 18px,transparent 19px 34px)}
 @keyframes rarity-lines{to{transform:translateX(25%) rotate(8deg)}}
 .crate-reveal-card>*{position:relative}
+
+
+/* Match-result actions remain usable on narrow and touch screens. */
+.match-overlay .result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+.match-overlay .result-actions button { min-width: min(210px, 100%); }
+@media (max-width: 520px) {
+  .match-overlay .result-actions { flex-direction: column; }
+  .match-overlay .result-actions button { width: 100%; }
+}
