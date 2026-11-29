@@ -64,6 +64,60 @@ const state={
   joystickPointer:null,buttonPointers:new Map()
 };
 
+
+class BrowserRoomSocket {
+  constructor() {
+    this.id = null;
+    this.connected = false;
+    this.handlers = new Map();
+    this.pending = [];
+    const endpoint = new URL("/ws", window.location.href);
+    endpoint.protocol = endpoint.protocol === "https:" ? "wss:" : "ws:";
+    this.ws = new WebSocket(endpoint.href);
+    this.ws.addEventListener("open", () => {
+      this.connected = true;
+      for (const packet of this.pending.splice(0)) this.ws.send(packet);
+    });
+    this.ws.addEventListener("message", (message) => {
+      try {
+        const packet = JSON.parse(message.data);
+        if (packet.event === "connect") this.id = packet.data?.id || null;
+        this.dispatch(packet.event, packet.data);
+      } catch {
+        this.dispatch("connect_error", new Error("Invalid arena server message."));
+      }
+    });
+    this.ws.addEventListener("error", () => {
+      this.dispatch("connect_error", new Error("Could not connect to the arena server."));
+    });
+    this.ws.addEventListener("close", () => {
+      this.connected = false;
+      this.dispatch("disconnect", "Connection closed");
+    });
+  }
+
+  on(event, callback) {
+    if (!this.handlers.has(event)) this.handlers.set(event, new Set());
+    this.handlers.get(event).add(callback);
+    return this;
+  }
+
+  dispatch(event, data) {
+    for (const callback of this.handlers.get(event) || []) {
+      try { callback(data); } catch (error) { console.error(error); }
+    }
+  }
+
+  emit(event, data = {}) {
+    const packet = JSON.stringify({ event, data });
+    if (this.ws.readyState === WebSocket.OPEN) {
+      this.ws.send(packet);
+    } else if (this.ws.readyState === WebSocket.CONNECTING && this.pending.length < 30) {
+      this.pending.push(packet);
+    }
+  }
+}
+
 function t(key) {
   const base=TEXT[settings.language]||TEXT.en;
   return base[key]||TEXT.en[key]||key;
@@ -599,9 +653,10 @@ function finishMatch(won,reason) {
   if(won)playSound("reward");
 }
 function connectSocket() {
-  if(!window.io){$("online-status").textContent=t("not_connected");return null;}
-  if(!state.socket){
-    state.socket=window.io({reconnection:true,timeout:8000});
+  if(!state.socket) {
+    state.socket = window.io
+      ? window.io({reconnection:true,timeout:8000})
+      : new BrowserRoomSocket();
     state.socket.on("connect",()=>{$("online-status").textContent=t("connected");});
     state.socket.on("connect_error",()=>{$("online-status").textContent=t("not_connected");});
     state.socket.on("room:created",({code})=>{
@@ -641,7 +696,7 @@ function joinRoom() {
 }
 function sendOnlineInput(now) {
   if(!state.socket?.connected||state.onlineRoom?.status!=="playing")return;
-  if(now-state.lastNetworkSend<32)return;
+  if(now-state.lastNetworkSend<66)return;
   state.lastNetworkSend=now;
   const move=movementInput();
   state.socket.emit("game:input",{
