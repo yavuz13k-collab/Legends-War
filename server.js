@@ -294,7 +294,7 @@ setInterval(() => {
 
 const port = Number(process.env.PORT) || 3000;
 httpServer.listen(port, "0.0.0.0", () => {
-  console.log(\`Legend Wars server listening on port \${port}\`);
+  console.log("Legend Wars server listening on port " + port);
 });
 
 export { app, rooms, tickRoom, publicRoom, applyDamage };
