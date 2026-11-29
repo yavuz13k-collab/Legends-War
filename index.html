@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101329">
+  <meta name="description" content="Legend Wars - yaratıkların arenada karşılaştığı 2.5D savaş oyunu.">
+  <title>Legend Wars</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Legend Wars ana menü">
+        <span class="brand-mark">✦</span><span>LEGEND <b>WARS</b></span>
+      </a>
+      <div class="profile-chip">
+        <span class="profile-level" id="level-badge">Lv. 1</span>
+        <div class="xp-wrap"><div class="xp-track"><div id="xp-fill"></div></div><small id="xp-label">0 / 90 XP</small></div>
+        <span class="coin-count">◆ <b id="coin-count">0</b></span>
+      </div>
+    </header>
+
+    <main>
+      <section class="screen active" id="menu-screen">
+        <div class="hero">
+          <div class="hero-copy">
+            <p class="eyebrow">YARATIKLAR ARENASINA HOŞ GELDİN</p>
+            <h1>LEGEND<br><span>WARS</span></h1>
+            <p class="hero-desc">Kendi yaratığını seç. Gücünü keşfet. Arenanın efsanesi ol.</p>
+            <div class="menu-buttons">
+              <button class="primary-btn" id="solo-btn">Tek Oyunculu <span>▶</span></button>
+              <button class="secondary-btn" id="online-btn">Çevrimiçi <span>⌁</span></button>
+            </div>
+          </div>
+          <div class="hero-stage" aria-label="Fantastik yaratık arenası">
+            <div class="stage-glow"></div>
+            <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+            <div class="hero-creature creature-mizu"><i></i><b></b></div>
+            <div class="hero-creature creature-pyro"><i></i><b></b></div>
+            <div class="stage-caption"><span>SEZON 01</span><b>İLK KARŞILAŞMA</b></div>
+          </div>
+        </div>
+        <div class="menu-footer">
+          <button class="tile-btn" data-screen="characters-screen"><span>◈</span><b>Karakterler</b><small>Yaratık koleksiyonun</small></button>
+          <button class="tile-btn" data-screen="crates-screen"><span>▣</span><b>Kasalar</b><small>Ödüllerini aç</small></button>
+          <button class="tile-btn" data-screen="how-screen"><span>⌨</span><b>Kontroller</b><small>Nasıl oynanır?</small></button>
+        </div>
+      </section>
+
+      <section class="screen panel-screen" id="online-screen">
+        <button class="back-btn" data-screen="menu-screen">← Ana Menü</button>
+        <div class="panel-card online-card">
+          <p class="eyebrow">ARKADAŞINLA KARŞILAŞ</p><h2>ÇEVRİMİÇİ OYNA</h2>
+          <p class="muted">Bir oda oluştur ve 6 haneli kodu arkadaşınla paylaş.</p>
+          <label class="field-label" for="player-name">Oyuncu adı</label>
+          <input id="player-name" maxlength="16" value="Oyuncu" autocomplete="nickname">
+          <label class="field-label" for="room-code">Oda kodu</label>
+          <input id="room-code" inputmode="numeric" maxlength="6" placeholder="6 haneli kod">
+          <div class="stack-buttons">
+            <button class="primary-btn" id="create-room-btn">Oda Oluştur</button>
+            <button class="secondary-btn" id="join-room-btn">Koda Katıl</button>
+          </div>
+          <p class="status-message" id="online-status" role="status">Çevrimiçi oynamak için sunucuya bağlı olmalısın.</p>
+          <div class="room-code-box hidden" id="room-code-box"><small>ARKADAŞINLA PAYLAŞ</small><strong id="created-code">------</strong><button class="copy-btn" id="copy-code-btn">Kodu Kopyala</button></div>
+        </div>
+      </section>
+
+      <section class="screen panel-screen" id="characters-screen">
+        <button class="back-btn" data-screen="menu-screen">← Ana Menü</button>
+        <div class="section-heading"><div><p class="eyebrow">KOLEKSİYON</p><h2>KARAKTERLER</h2></div><span id="character-total" class="count-pill">1 / 6 AÇIK</span></div>
+        <div class="character-grid" id="character-grid"></div>
+      </section>
+
+      <section class="screen panel-screen" id="crates-screen">
+        <button class="back-btn" data-screen="menu-screen">← Ana Menü</button>
+        <div class="panel-card crate-card">
+          <p class="eyebrow">SÜRPRİZ ÖDÜLLER</p><h2>YARATIK KASASI</h2>
+          <div class="crate-art"><div class="crate-box"><span>✦</span></div><div class="crate-spark spark-a">✧</div><div class="crate-spark spark-b">✦</div></div>
+          <p class="muted">Kasadan yeni yaratık veya oyun içi ödül kazanabilirsin. Kasalar yalnızca oyun içi ilerlemeyle açılır.</p>
+          <p class="crate-amount">Kasaların: <b id="crate-count">1</b></p>
+          <button class="primary-btn" id="open-crate-btn">Kasayı Aç</button>
+          <p class="status-message" id="crate-result" role="status">İlk kasan seni bekliyor!</p>
+        </div>
+      </section>
+
+      <section class="screen panel-screen" id="how-screen">
+        <button class="back-btn" data-screen="menu-screen">← Ana Menü</button>
+        <div class="panel-card how-card"><p class="eyebrow">OYUNA HAZIR OL</p><h2>KONTROLLER</h2>
+          <div class="control-row"><kbd>W A S D</kbd><span>Hareket et</span></div>
+          <div class="control-row"><kbd>F</kbd><span>Normal saldırı</span></div>
+          <div class="control-row"><kbd>E</kbd><span>Özel güç</span></div>
+          <div class="control-row"><kbd>ESC</kbd><span>Ana menüye dön</span></div>
+          <p class="muted">Rakibine yaklaş, saldırı zamanlamanı ayarla ve özel gücünü doğru anda kullan.</p>
+        </div>
+      </section>
+
+      <section class="screen arena-screen" id="arena-screen">
+        <div class="arena-topline">
+          <button class="back-btn" id="leave-arena-btn">← Menü</button>
+          <div class="arena-title"><span>LEGEND WARS</span><small id="arena-mode">TEK OYUNCULU</small></div>
+          <div class="arena-room" id="arena-room"></div>
+        </div>
+        <div class="arena-hud">
+          <div class="fighter-hud"><b id="player-label">OYUNCU</b><div class="health-track"><div id="player-health"></div></div><small id="player-hp-label"></small></div>
+          <div class="versus">VS</div>
+          <div class="fighter-hud enemy-hud"><b id="enemy-label">RAKİP</b><div class="health-track"><div id="enemy-health"></div></div><small id="enemy-hp-label"></small></div>
+        </div>
+        <div class="canvas-wrap"><canvas id="game-canvas" width="960" height="540" aria-label="Legend Wars oyun arenası"></canvas>
+          <div class="arena-hint" id="arena-hint">WASD: Hareket · F: Saldırı · E: Özel güç</div>
+          <div class="match-overlay hidden" id="match-overlay"><div><p class="eyebrow">KARŞILAŞMA BİTTİ</p><h2 id="match-result">KAZANDIN!</h2><p id="match-detail">Ödüllerin hazır.</p><button class="primary-btn" id="result-menu-btn">Menüye Dön</button></div></div>
+        </div>
+        <div class="mobile-controls"><button id="mobile-attack">SALDIRI</button><button id="mobile-power">ÖZEL GÜÇ</button></div>
+        <p class="arena-footnote" id="power-label">Özel güç: Bubble Wave</p>
+      </section>
+    </main>
+    <footer class="site-footer"><span>LEGEND WARS</span><span>Birbirinden farklı yaratıklar, tek arena.</span><span>ÖN SÜRÜM 0.1</span></footer>
+  </div>
+  <script src="/socket.io/socket.io.js"></script>
+  <script type="module" src="/game.js"></script>
+</body>
+</html>
