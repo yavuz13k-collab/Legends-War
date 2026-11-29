@@ -3,7 +3,7 @@ import { createServer } from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { Server } from "socket.io";
-import { MATCH_SECONDS, clamp, createRoomCode, getCharacter, sanitizeName } from "./shared.js";
+import { MATCH_SECONDS, HEAL_CHARGES, clamp, createRoomCode, getCharacter, sanitizeName } from "./shared.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -15,12 +15,17 @@ const io = new Server(httpServer, {
   pingTimeout: 20000
 });
 
-// Only publish the game shell and the three browser assets. Do not expose
-// server source, package files, tests, or deployment configuration to visitors.
+// Publish the game shell and explicitly approved browser modules only.
+ // Never expose server source, package files, tests or deployment configuration.
 app.get("/", (_req, res) => res.sendFile(path.join(__dirname, "index.html")));
 for (const asset of ["style.css", "game.js", "shared.js", "icon.svg"]) {
   app.get("/" + asset, (_req, res) => res.sendFile(path.join(__dirname, asset)));
 }
+const browserModules = new Set(["game.js","config.js","player.js","enemy.js","ui.js"]);
+app.get("/src/:asset",(req,res)=>{
+  if(!browserModules.has(req.params.asset)) return res.status(404).send("Not found");
+  res.type("text/javascript").sendFile(path.join(__dirname,"src",req.params.asset));
+});
 app.get("/health", (_req, res) => res.json({ ok: true, game: "Legend Wars", version: "0.2.0" }));
 app.use((_req, res) => res.status(404).send("Not found"));
 
@@ -45,7 +50,7 @@ function makePlayer(socket, data = {}, index = 0) {
     cooldowns: [0, 0, 0, 0],
     nextAttackAt: 0,
     nextHealAt: 0,
-    healCharges: 3,
+    healCharges: HEAL_CHARGES,
     shieldUntil: 0,
     slowUntil: 0,
     facing: index === 0 ? 1 : -1,

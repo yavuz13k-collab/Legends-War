@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="tr">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -247,7 +247,10 @@
         <div class="canvas-wrap">
           <canvas id="game-canvas" width="960" height="540" aria-label="Legend Wars side-view 2.5D arena"></canvas>
           <div id="arena-hint" class="arena-hint">A / D move · W / S depth · SPACE jump · J attack</div>
-          <div class="match-overlay hidden" id="match-overlay"><div class="result-seal">✦</div><p class="eyebrow" id="result-kicker">MATCH COMPLETE</p><h2 id="match-result">VICTORY</h2><p id="match-detail">Rewards added to your profile.</p><button class="primary-btn" id="result-menu-btn" data-i18n="return_menu">RETURN TO MENU</button></div>
+          <div class="match-overlay hidden" id="match-overlay"><div class="result-seal">✦</div><p class="eyebrow" id="result-kicker">MATCH COMPLETE</p><h2 id="match-result">VICTORY</h2><p id="match-detail">Rewards added to your profile.</p><div class="result-actions">
+            <button class="secondary-btn result-restart-btn hidden" id="result-restart-btn" type="button">TEKRAR OYNA ↻</button>
+            <button class="primary-btn" id="result-menu-btn" data-i18n="return_menu">RETURN TO MENU</button>
+          </div></div>
         </div>
         <div class="combat-controls">
           <div class="movement-controls">
@@ -273,6 +276,6 @@
   </div>
 
   <script src="/socket.io/socket.io.js"></script>
-  <script type="module" src="/game.js"></script>
+  <script type="module" src="/src/game.js"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CHARACTERS, MAPS, SKINS, MATCH_SECONDS, clamp, createRoomCode, getCharacter, sanitizeName, xpForLevel } from "../shared.js";
+import { CHARACTERS, MAPS, SKINS, MATCH_SECONDS, HEAL_CHARGES, clamp, createRoomCode, getCharacter, sanitizeName, xpForLevel } from "../shared.js";
 
 test("the roster contains six distinct original machine-beasts", () => {
   assert.equal(CHARACTERS.length, 6);
@@ -31,8 +31,9 @@ test("every fighter has five distinct spoken battle lines and flight is reserved
   assert.deepEqual(CHARACTERS.filter(fighter => fighter.flight).map(fighter => fighter.id).sort(), ["wisp","zeph"]);
 });
 
-test("the online match duration is three minutes", () => {
-  assert.equal(MATCH_SECONDS, 180);
+test("the online match duration is three minutes and heal charges are shared", () => {
+  assert.equal(MATCH_SECONDS,180);
+  assert.equal(HEAL_CHARGES,3);
 });
 
 test("the legendary Wisp is not on the trophy road", () => {

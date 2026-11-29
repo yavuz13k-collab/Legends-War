@@ -9,6 +9,12 @@ await mkdir(publicDirectory, { recursive: true });
 for (const file of ["style.css", "game.js", "shared.js", "icon.svg"]) {
   await copyFile(path.join(root, file), path.join(publicDirectory, file));
 }
+const browserModules = ["game.js","config.js","player.js","enemy.js","ui.js"];
+const publicSourceDirectory = path.join(publicDirectory,"src");
+await mkdir(publicSourceDirectory,{recursive:true});
+for(const file of browserModules){
+  await copyFile(path.join(root,"src",file),path.join(publicSourceDirectory,file));
+}
 
 let html = await readFile(path.join(root, "index.html"), "utf8");
 html = html.replace(/\s*<script src="\/socket\.io\/socket\.io\.js"><\/script>\r?\n/, "\n");

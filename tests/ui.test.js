@@ -7,7 +7,7 @@ const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 test("the opening intro element exists and is animated", async () => {
   const html = await read("../index.html");
   const css = await read("../style.css");
-  const game = await read("../game.js");
+  const game = await read("../src/game.js");
   assert.match(html, /id="splash-intro"[^>]*><span class="intro-word intro-word-main">EĞLENCESİNE<\/span><span class="intro-word intro-word-smile">:D<\/span><\/div>/);
   assert.match(css, /\.splash-intro\.is-visible/);
   assert.match(css, /@keyframes intro-word-left/);
@@ -20,7 +20,7 @@ test("the opening intro element exists and is animated", async () => {
 
 test("all direct game DOM lookups point to real HTML IDs", async () => {
   const html = await read("../index.html");
-  const game = await read("../game.js");
+  const game = await read("../src/game.js");
   const ids = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]));
   const references = new Set([...game.matchAll(/\$\("([^"]+)"\)/g)].map((match) => match[1]));
   const missing = [...references].filter((id) => !ids.has(id));
@@ -30,7 +30,7 @@ test("all direct game DOM lookups point to real HTML IDs", async () => {
 });
 
 test("the menu and arena both use faceless stickman artwork", async () => {
-  const game = await read("../game.js");
+  const game = await read("../src/game.js");
   assert.match(game, /function fighterSvg\([\s\S]*?faceless stick fighter with hybrid armor/);
   assert.match(game, /function drawHybridDetails\(/);
   assert.match(game, /function drawOpenPalm\(/);
@@ -39,14 +39,37 @@ test("the menu and arena both use faceless stickman artwork", async () => {
   assert.doesNotMatch(game, /function drawBeast\(/);
 });
 
+test("gameplay code is split into focused ES modules and avoids innerHTML",async()=>{
+  const html=await read("../index.html");
+  const game=await read("../src/game.js");
+  const config=await read("../src/config.js");
+  const player=await read("../src/player.js");
+  const enemy=await read("../src/enemy.js");
+  const ui=await read("../src/ui.js");
+  assert.match(html,/<script type="module" src="\/src\/game\.js"><\/script>/);
+  assert.match(game,/from "\.\/config\.js"/);
+  assert.match(game,/from "\.\/player\.js"/);
+  assert.match(game,/from "\.\/enemy\.js"/);
+  assert.match(game,/from "\.\/ui\.js"/);
+  assert.match(config,/export function normalizeSettings/);
+  assert.match(player,/export function moveFighter/);
+  assert.match(enemy,/export function updateEnemyAI/);
+  assert.match(ui,/export function bindTouchControls/);
+  assert.doesNotMatch(game,/\.innerHTML\s*=/);
+  assert.match(game,/setSafeSvg\(/);
+});
+
 test("Cloudflare static assets stay synchronized with the main game", async () => {
   const html = await read("../index.html");
   const css = await read("../style.css");
-  const game = await read("../game.js");
+  const game = await read("../src/game.js");
   const publicHtml = await read("../public/index.html");
   const publicCss = await read("../public/style.css");
-  const publicGame = await read("../public/game.js");
+  const publicGame = await read("../public/src/game.js");
   assert.equal(publicCss, css);
   assert.equal(publicGame, game);
+  for (const moduleName of ["config.js","player.js","enemy.js","ui.js"]) {
+    assert.equal(await read("../public/src/"+moduleName),await read("../src/"+moduleName));
+  }
   assert.equal(publicHtml, html.replace(/\s*<script src="\/socket\.io\/socket\.io\.js"><\/script>\r?\n/, "\n"));
 });

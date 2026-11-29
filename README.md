@@ -13,7 +13,17 @@ npm test
 npm start
 ```
 
-Open http://localhost:3000.
+Open http://localhost:3000. The browser loads the game as ES modules from `src/`.
+
+## Source layout
+
+- `src/game.js`: browser entry point, match lifecycle, canvas rendering and networking
+- `src/player.js`: fighter creation, movement input and physics
+- `src/enemy.js`: bot selection, spacing, guarding, healing and attack decisions
+- `src/ui.js`: touch controls, key-binding UI and safe SVG DOM rendering
+- `src/config.js`: language strings, storage keys, defaults and validated settings
+
+The HTML remains in `index.html` and loads one module entry point. The Node server and Cloudflare asset-sync script expose only approved browser modules. Saved profile/settings are validated before use, and fighter SVGs are rebuilt through an element/attribute allowlist rather than assigned to `innerHTML`.
 
 ## Play with friends from your own PC (temporary public link)
 
@@ -41,7 +51,7 @@ Quick Tunnels are intended for temporary previews, do not provide an uptime guar
 - J: repeatable basic attack
 - Q / E / R / F: four character-specific abilities
 - C: guard
-- V: heal (two charges per match)
+- V: heal (three charges per match)
 - On touch devices: left joystick plus the on-screen action buttons
 
 Matches last 180 seconds. When time expires, the fighter with more remaining health wins. The server checks movement, damage, skill cooldowns, guard and healing in online rooms.

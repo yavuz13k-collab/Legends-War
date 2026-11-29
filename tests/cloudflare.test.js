@@ -27,11 +27,11 @@ test("Cloudflare Worker supports hibernatable multiplayer WebSockets", async () 
 });
 
 test("Cloudflare client fallback uses same-origin secure WebSockets", async () => {
-  const game = await read("../game.js");
+  const game = await read("../src/game.js");
   assert.match(game, /class BrowserRoomSocket/);
   assert.match(game, /endpoint\.protocol === "https:" \? "wss:" : "ws:"/);
   assert.match(game, /: new BrowserRoomSocket\(\)/);
-  assert.match(game, /lastNetworkSend<66/);
+  assert.match(game,/lastNetworkSend<GAME_CONFIG\.onlineInputIntervalMs/);
 });
 
 test("published Cloudflare assets match root sources and omit Socket.IO script", async () => {
@@ -39,8 +39,11 @@ test("published Cloudflare assets match root sources and omit Socket.IO script",
     assert.equal(await read("../public/" + file), await read("../" + file));
   }
   const rootHtml = await read("../index.html");
-  const expectedHtml = rootHtml.replace(/^\s*<script src="\/socket\.io\/socket\.io\.js"><\/script>\r?\n/m, "");
+  const expectedHtml = rootHtml.replace(/\s*<script src="\/socket\.io\/socket\.io\.js"><\/script>\r?\n/, "\n");
   const publicHtml = await read("../public/index.html");
   assert.equal(publicHtml, expectedHtml);
   assert.doesNotMatch(publicHtml, /socket\.io\/socket\.io\.js/);
+  for (const moduleName of ["game.js","config.js","player.js","enemy.js","ui.js"]) {
+    assert.equal(await read("../public/src/"+moduleName),await read("../src/"+moduleName));
+  }
 });
