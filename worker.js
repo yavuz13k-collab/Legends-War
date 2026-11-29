@@ -237,12 +237,16 @@ export class GameRooms extends DurableObject {
 
     if (packet.event === "room:join") {
       const code = String(data.code ?? "").replace(/\D/g, "").slice(0, 6);
-      const room = this.rooms.get(code);
-      if (!/^\d{6}$/.test(code) || !room) {
+      if (!/^\d{6}$/.test(code)) {
         this.send(ws, "room:error", { message: "Room code not found." });
         return;
       }
       if (session.roomCode) this.leaveRoom(ws);
+      const room = this.rooms.get(code);
+      if (!room) {
+        this.send(ws, "room:error", { message: "Room code not found." });
+        return;
+      }
       if (room.status !== "waiting" || room.players.size >= 2) {
         this.send(ws, "room:error", { message: "This room is full or the match has started." });
         return;
