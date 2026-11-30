@@ -45,6 +45,7 @@ jobs:
       - name: Verify game source
         run: |
           npm run check
+          npm run sync:cloudflare
           npm test
 
       - name: Prepare bundled game
