@@ -179,12 +179,13 @@ function applyLanguage() {
 function configureCanvasQuality() {
   const touch=window.matchMedia?.("(pointer: coarse)").matches||navigator.maxTouchPoints>0;
   const cores=navigator.hardwareConcurrency||4;
+  const lowPower=cores<=4||(Number(navigator.deviceMemory)>0&&Number(navigator.deviceMemory)<=4);
   const compact=touch&&(cores<=6||Math.min(innerWidth,innerHeight)<430);
-  const quality=settings.graphics==="low"?.76:settings.graphics==="medium"?.94:1.12;
+  const quality=settings.graphics==="low"?.68:settings.graphics==="medium"?(lowPower?.84:.94):(lowPower?.92:1.12);
   const resolutionScale={"960x540":1,"1280x720":1280/960,"1366x768":1366/960};
-  const requested=settings.renderResolution==="auto"?(compact?.92:touch?1:Math.min(1.2,Math.max(1,window.devicePixelRatio||1))):(resolutionScale[settings.renderResolution]||1);
+  const requested=settings.renderResolution==="auto"?(compact?.86:touch?1:lowPower?.86:Math.min(1.2,Math.max(1,window.devicePixelRatio||1))):(resolutionScale[settings.renderResolution]||1);
   const smoothFactor=settings.performanceMode?.9:1;
-  const scale=Math.max(.55,Math.min(1.42,quality*requested*smoothFactor));
+  const scale=Math.max(.55,Math.min(1.25,quality*requested*smoothFactor));
   const width=Math.round(GAME_CONFIG.canvasWidth*scale),height=Math.round(GAME_CONFIG.canvasHeight*scale);
   if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
   ctx.setTransform(scale,0,0,scale,0,0);
@@ -2013,7 +2014,8 @@ function frame(timestamp) {
     const touch=window.matchMedia?.("(pointer: coarse)").matches||navigator.maxTouchPoints>0;
     const cores=navigator.hardwareConcurrency||4;
     const compact=touch&&(cores<=4||Math.min(innerWidth,innerHeight)<430);
-    const targetFps=settings.performanceMode?(touch?40:50):settings.graphics==="low"?(touch?30:45):compact?36:touch?45:60;
+    const lowPower=cores<=4||(Number(navigator.deviceMemory)>0&&Number(navigator.deviceMemory)<=4);
+    const targetFps=lowPower?30:settings.performanceMode?(touch?40:50):settings.graphics==="low"?(touch?30:45):compact?36:touch?45:60;
     const interval=1000/targetFps;
     if(!state.lastRender||timestamp-state.lastRender>=interval){
       const renderDt=state.lastRender?Math.min(.06,(timestamp-state.lastRender)/1000):dt;
