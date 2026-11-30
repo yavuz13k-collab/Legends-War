@@ -485,3 +485,75 @@ body:has(#arena-screen.active){overflow:hidden;overscroll-behavior:none}
 @media(prefers-reduced-motion:reduce){
   .splash-intro.is-visible .intro-word-main i,.match-intro.is-visible,.match-intro:before,.match-intro:after,.match-intro-art,.match-intro-center>strong{animation:none!important;opacity:1;transform:none}
 }
+
+
+/* LEGEND WARS — premium home screen refresh */
+#menu-screen.active{animation:home-screen-in .42s cubic-bezier(.2,.8,.2,1) both}
+@keyframes home-screen-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.home-dashboard{gap:19px;grid-template-columns:minmax(0,1.72fr) minmax(270px,.78fr)}
+.home-main-stage,.home-side-panel{border-color:#42647b;background:linear-gradient(150deg,#13263a 0%,#101827 56%,#17182a 100%);box-shadow:0 22px 65px #0008,inset 0 1px #d4f4ff12}
+.home-main-stage{padding:clamp(17px,2.4vw,29px);border-radius:20px}
+.home-main-stage:after{content:"";position:absolute;pointer-events:none;inset:auto -12% -42% 24%;height:65%;border-radius:50%;background:radial-gradient(ellipse,#49c7e51b,transparent 68%);filter:blur(9px)}
+.home-stage-heading{align-items:flex-start}
+.home-stage-heading .eyebrow{color:#9ce4ed;letter-spacing:3px}
+.home-stage-heading h2{font-size:clamp(30px,4.3vw,51px);letter-spacing:.015em}
+.home-stage-heading h2 span{color:#f1c68d;text-shadow:0 0 22px #e7aa7040}
+.home-subtitle{font-size:12px;color:#b8c9d9}
+.hero-change-btn{padding:11px 14px;border-color:#5c8ca3;background:linear-gradient(145deg,#1e4054,#15273b);color:#c8f5ff;box-shadow:0 7px 18px #0004}
+.home-hero-display{height:clamp(270px,29vw,340px);margin:17px 0;border-color:#527f91;border-radius:16px;background:radial-gradient(ellipse at 35% 45%,#397b8b 0%,#1a4058 29%,#15243b 65%,#0b1423 100%);box-shadow:inset 0 0 70px #030b18aa,0 13px 35px #0005}
+.home-hero-display:before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 18%,#d9faff0a 46%,transparent 70%),repeating-linear-gradient(0deg,transparent 0 34px,#d8f6ff08 35px 36px)}
+.hero-halo{width:260px;height:260px;background:radial-gradient(circle,#a8f4ff55 0%,#65d8ee19 48%,transparent 72%);box-shadow:0 0 70px #64d8ef22}
+.home-hero-visual{filter:drop-shadow(0 0 28px #a3f2ff88) drop-shadow(0 15px 12px #0009)}
+.home-hero-info{padding-right:clamp(10px,2vw,25px)}
+.hero-label{color:#a6e9ef}
+.home-hero-info h3{font-size:clamp(33px,4.5vw,52px);letter-spacing:.035em}
+.home-hero-info>p{color:#d0dce8;letter-spacing:2px}
+.home-hero-stats span{min-width:65px;border-color:#74a6b777;background:#0b1b2bbd;color:#bcd7e4}
+.home-hero-stats b{color:#ffe0ac;font-size:13px}
+.home-play-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 145px;gap:10px}
+.home-play-btn,.home-online-btn,.map-open-btn{min-height:64px;border-radius:12px;transition:transform .18s,filter .18s,box-shadow .18s}
+.home-play-btn{background:linear-gradient(115deg,#a7f1ec,#5fb6d6 75%,#458ab8);border-color:#c5fff5;color:#071a27;box-shadow:0 9px 27px #49c4db44,inset 0 1px #fff9}
+.home-online-btn{background:linear-gradient(135deg,#385c85,#1b3152);border-color:#80b9d5;color:#e9faff;box-shadow:0 9px 25px #0005,inset 0 1px #ffffff20}
+.map-open-btn{border-color:#647d9e;background:linear-gradient(145deg,#263956,#17253a);box-shadow:0 9px 25px #0005}
+.home-play-btn:hover,.home-online-btn:hover,.map-open-btn:hover{transform:translateY(-3px);filter:brightness(1.12);box-shadow:0 14px 30px #0007}
+.home-side-panel{padding:16px;border-radius:20px;gap:13px}
+.home-trophy-card{border-color:#9a8053;background:linear-gradient(110deg,#4b3a2b,#253047 88%);box-shadow:inset 0 1px #fff2,0 8px 22px #0004}
+.home-trophy-icon{filter:drop-shadow(0 0 10px #ffd98b88)}
+.home-resource-card{border-color:#49627c;background:linear-gradient(145deg,#182b42,#111b2c)}
+.home-shortcut{border-color:#405c79;background:linear-gradient(145deg,#20344c,#141f31);min-height:82px}
+.home-shortcut>span{color:#b9edf0;text-shadow:0 0 12px #7ce4f277}
+.home-shortcut b{color:#e8f6ff;letter-spacing:.7px}
+.home-shortcut small{color:#a9bbce}
+.home-shortcut:hover{border-color:#8bcddd;box-shadow:0 12px 26px #0007,0 0 0 1px #8bdcf222}
+.home-bottom-links{border-top:1px solid #52708a55;padding-top:8px}
+.home-bottom-links button{color:#b6c9d9}
+.home-bottom-links button:hover{color:#e8fbff;background:#75d9ed18}
+.daily-gift-card{border-color:#d8b47b;background:linear-gradient(110deg,#6b4d2d,#3c3340);color:#ffebc6;box-shadow:0 7px 20px #0004,inset 0 1px #fff3}
+.daily-gift-status{color:#b9c3cf}
+@media(max-width:900px){
+ .home-dashboard{grid-template-columns:minmax(0,1fr) minmax(245px,.72fr);gap:12px}
+ .home-main-stage{padding:17px}
+ .home-play-row{grid-template-columns:1fr 1fr}
+ .map-open-btn{grid-column:1/-1;min-height:46px;flex-direction:row;align-items:center;justify-content:center}
+}
+@media(max-width:680px){
+ .home-dashboard{grid-template-columns:1fr;gap:12px}
+ .home-main-stage{padding:15px;border-radius:16px}
+ .home-stage-heading h2{font-size:clamp(28px,8vw,39px)}
+ .home-stage-heading{align-items:center}
+ .hero-change-btn{font-size:7px;padding:9px}
+ .home-hero-display{height:255px;grid-template-columns:1fr .9fr;margin:13px 0}
+ .home-hero-visual{height:225px;width:95%}
+ .home-hero-info{padding:10px 9px 10px 0}
+ .home-hero-info h3{font-size:30px}
+ .home-hero-stats{gap:4px;margin-top:13px}
+ .home-hero-stats span{padding:6px 7px;min-width:0;font-size:6px}
+ .home-hero-stats b{font-size:10px}
+ .home-play-row{grid-template-columns:1fr 1fr;gap:7px}
+ .home-play-btn,.home-online-btn{min-height:55px;padding:0 10px;gap:7px;font-size:9px}
+ .home-play-btn .menu-button-icon,.home-online-btn .menu-button-icon{width:25px;height:25px;font-size:15px}
+ .map-open-btn{grid-column:1/-1;min-height:44px}
+ .home-side-panel{padding:12px;border-radius:16px}
+ .home-shortcut{min-height:72px}
+}
+@media(prefers-reduced-motion:reduce){#menu-screen.active{animation:none}}
