@@ -46,6 +46,31 @@ test("fighters use a side-profile 2.5D stance with a four-move basic combo", asy
   assert.doesNotMatch(game, /function drawBeast\(/);
 });
 
+test("download landing page includes the game preview and both platform download routes",async()=>{
+  const html=await read("../download.html");
+  const svg=await read("../promo-preview.svg");
+  const js=await read("../download.js");
+  assert.match(html,/id="indir"/);
+  assert.match(html,/android-apk\.yml/);
+  assert.match(html,/windows-exe\.yml/);
+  assert.match(html,/promo-preview\.svg/);
+  assert.match(svg,/<svg/);
+  assert.match(js,/trailer-play/);
+  assert.match(js,/pauseAnimations/);
+});
+
+test("smooth mode and render resolution are exposed in settings",async()=>{
+  const html=await read("../index.html");
+  const config=await read("../src/config.js");
+  const game=await read("../src/game.js");
+  assert.match(html,/id="render-resolution-select"/);
+  assert.match(html,/id="performance-toggle"/);
+  assert.match(config,/renderResolution:/);
+  assert.match(config,/performanceMode:/);
+  assert.match(game,/body\.classList\.toggle\("smooth-mode"/);
+  assert.match(game,/new SpeechSynthesisUtterance/);
+});
+
 test("gameplay code is split into focused ES modules and avoids innerHTML",async()=>{
   const html=await read("../index.html");
   const game=await read("../src/game.js");
@@ -81,4 +106,7 @@ test("Cloudflare static assets stay synchronized with the main game", async () =
     assert.equal(await read("../public/src/"+moduleName),await read("../src/"+moduleName));
   }
   assert.equal(publicHtml, html.replace(/\s*<script src="\/socket\.io\/socket\.io\.js"><\/script>\r?\n/, "\n"));
+  assert.equal(await read("../public/download.html"),await read("../download.html"));
+  assert.equal(await read("../public/download.js"),await read("../download.js"));
+  assert.equal(await read("../public/promo-preview.svg"),await read("../promo-preview.svg"));
 });
