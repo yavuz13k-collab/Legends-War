@@ -6,7 +6,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const publicDirectory = path.join(root, "public");
 await mkdir(publicDirectory, { recursive: true });
 
-for (const file of ["style.css", "game.js", "shared.js", "icon.svg", "runtime-config.js", "manifest.webmanifest", "service-worker.js", "pwa-register.js"]) {
+for (const file of ["style.css", "game.js", "shared.js", "icon.svg", "runtime-config.js", "manifest.webmanifest", "service-worker.js", "pwa-register.js", "download.html", "download.js", "promo-preview.svg"]) {
   await copyFile(path.join(root, file), path.join(publicDirectory, file));
 }
 const browserModules = ["game.js","config.js","player.js","enemy.js","ui.js"];
