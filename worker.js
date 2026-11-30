@@ -66,7 +66,13 @@ export class GameRooms extends DurableObject {
         created_at INTEGER NOT NULL,
         PRIMARY KEY(blocker_id,blocked_id)
       );
-    `);
+`);
+
+    const playerColumns = this.ctx.storage.sql.exec("PRAGMA table_info(players)").toArray();
+    if (!playerColumns.some(column => column.name === "auth_token_hash")) {
+      this.ctx.storage.sql.exec("ALTER TABLE players ADD COLUMN auth_token_hash TEXT");
+    }
+    this.ctx.storage.sql.exec("CREATE UNIQUE INDEX IF NOT EXISTS players_auth_token_hash ON players(auth_token_hash)");
 
     // Rebuild the in-memory room index after a hibernated object wakes up.
     for (const ws of this.ctx.getWebSockets()) {
