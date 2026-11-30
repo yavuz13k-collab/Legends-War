@@ -13,12 +13,12 @@ export default {
     const url = new URL(request.url);
 
     if (url.pathname === "/health") {
-      return Response.json({
+      return secureResponse(Response.json({
         ok: true,
         game: "Legend Wars",
         runtime: "Cloudflare Workers + Durable Objects",
         websocket: "/ws"
-      });
+      }));
     }
 
     if (url.pathname === "/ws") {
@@ -29,9 +29,21 @@ export default {
       return env.GAME_ROOMS.get(id).fetch(request);
     }
 
-    return env.ASSETS.fetch(request);
+    const assetResponse = await env.ASSETS.fetch(request);
+    return secureResponse(assetResponse);
   }
 };
+
+function secureResponse(response) {
+  const headers = new Headers(response.headers);
+  headers.set("X-Content-Type-Options", "nosniff");
+  headers.set("X-Frame-Options", "DENY");
+  headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+  headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=()");
+  headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+  headers.set("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https: wss:; font-src 'self' data:; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests");
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
 
 export class GameRooms extends DurableObject {
   constructor(ctx, env) {
@@ -238,6 +250,11 @@ export class GameRooms extends DurableObject {
       const raw = typeof message === "string"
         ? message
         : new TextDecoder().decode(message);
+      if (raw.length > 12000) {
+        this.send(ws, "room:error", { message: "Mesaj boyutu sınırı aşıldı." });
+        ws.close(1009, "Message too large");
+        return;
+      }
       packet = JSON.parse(raw);
     } catch {
       this.send(ws, "room:error", { message: "Invalid message." });
@@ -245,6 +262,17 @@ export class GameRooms extends DurableObject {
     }
 
     const session = this.findSession(ws);
+    const now = Date.now();
+    session.messageWindow = session.messageWindow && now - session.messageWindow.startedAt < 1000
+      ? session.messageWindow
+      : { startedAt: now, count: 0 };
+    session.messageWindow.count += 1;
+    if (session.messageWindow.count > 35) {
+      this.send(ws, "room:error", { message: "Çok hızlı işlem yapıyorsun. Biraz bekle." });
+      ws.close(1008, "Rate limit");
+      return;
+    }
+    ws.serializeAttachment(session);
     const data = packet?.data && typeof packet.data === "object" ? packet.data : {};
 
     const socialEvents = new Set(["profile:register","profile:heartbeat","friends:list","friends:search","friends:request","friends:respond","friends:remove","friends:block","leaderboard:get"]);
