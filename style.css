@@ -657,3 +657,40 @@ body:has(#arena-screen.active){position:fixed;inset:0;overflow:hidden!important}
 .map-crystal .map-preview:before{background:linear-gradient(180deg,#80c8dc,#253e66);clip-path:polygon(0 100%,10% 50%,23% 67%,34% 10%,47% 68%,60% 0,73% 67%,88% 23%,100% 100%)}
 .map-card-icon{position:absolute;right:16px;top:16px;font-size:17px;text-shadow:0 0 12px var(--map-accent)}
 @media(max-width:650px){.map-card{min-height:190px}.map-preview{height:70px;flex-basis:70px}}
+
+
+/* Main menu visual refresh: storm-lit arena instead of the old flat dark backdrop. */
+#menu-screen{position:relative;isolation:isolate;overflow:hidden;background:
+ radial-gradient(ellipse at 50% 12%,#25627a44 0%,transparent 36%),
+ radial-gradient(ellipse at 85% 72%,#6c3e9440 0%,transparent 34%),
+ linear-gradient(145deg,#080f1c 0%,#10182a 45%,#090d19 100%)}
+#menu-screen:before{content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;opacity:.34;
+ background:
+  linear-gradient(112deg,transparent 0 18%,#66d9f51b 18.2% 18.5%,transparent 18.7% 100%),
+  linear-gradient(68deg,transparent 0 74%,#b08cff1c 74.2% 74.5%,transparent 74.7% 100%),
+  repeating-linear-gradient(0deg,transparent 0 49px,#8edcf40b 50px,#8edcf40b 51px,transparent 52px)}
+#menu-screen:after{content:"";position:absolute;z-index:-1;left:-15%;right:-15%;bottom:-190px;height:370px;pointer-events:none;
+ background:radial-gradient(ellipse at center,#2c8ba633 0%,#142b4b22 35%,transparent 70%);filter:blur(15px)}
+#menu-screen .home-main-stage{border:1px solid #5e9cb54a;background:linear-gradient(145deg,#13243ad9,#10192bdc 52%,#211b38dc);box-shadow:0 24px 75px #0008,inset 0 1px #c5f4ff14;backdrop-filter:blur(8px)}
+#menu-screen .home-stage-heading h2{text-shadow:0 4px 25px #58c9ed55}
+#menu-screen .home-hero-display{border:1px solid #75d7ee55;background:linear-gradient(125deg,#0b2034,#162c4b 45%,#281b42);box-shadow:inset 0 0 60px #5cdcf022,0 15px 35px #0007}
+#menu-screen .hero-backdrop{background:
+ radial-gradient(ellipse at 50% 65%,#5ee9ff38 0%,transparent 34%),
+ radial-gradient(ellipse at 50% 85%,#a77dff28 0%,transparent 44%),
+ linear-gradient(155deg,#132b49,#10172d 58%,#1b1631)}
+#menu-screen .hero-halo{border-color:#8beaff88;box-shadow:0 0 35px #43d5ff66,inset 0 0 28px #43d5ff22}
+#menu-screen .hero-floor{background:linear-gradient(90deg,transparent,#64d8f244,#b58aff33,transparent);filter:blur(3px)}
+#menu-screen .home-shortcut{border-color:#557b9a;background:linear-gradient(145deg,#1a3049,#111d31);box-shadow:0 8px 22px #0005,inset 0 1px #d7f5ff18}
+#menu-screen .home-shortcut>span{display:grid;place-items:center;width:38px;height:38px;border:1px solid #76cde65c;border-radius:11px;background:linear-gradient(145deg,#214b69,#1b2341);box-shadow:0 0 17px #50c9e633;font-size:21px}
+#menu-screen .home-shortcut b{color:#effaff;letter-spacing:.6px}
+#menu-screen .home-shortcut small{color:#9bb7ce}
+#menu-screen .home-bottom-links button{border:1px solid #52758b88;border-radius:10px;background:#14263bcc;box-shadow:inset 0 1px #d7f5ff12}
+#menu-screen .home-play-btn{box-shadow:0 0 28px #4ecafc55,0 10px 25px #0006}
+#menu-screen .home-map-card{border-color:#6ba9c477;background:linear-gradient(120deg,#132b42,#1d2140)}
+#menu-screen .home-resource-card{border-color:#42627c;background:#101e31cc}
+@media(max-width:680px){
+ #menu-screen .home-main-stage{border-radius:14px}
+ #menu-screen .home-hero-display{min-height:260px}
+ #menu-screen .home-shortcut-grid{gap:8px}
+ #menu-screen .home-shortcut{padding:10px}
+}
