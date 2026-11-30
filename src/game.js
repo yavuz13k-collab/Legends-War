@@ -271,6 +271,62 @@ function addProgress(xp,coins=0,gems=0) {
   renderCharacters();
   if(levelled) playSound("level");
 }
+function ensureSocialIdentity(){
+  if(!/^[a-f0-9-]{36}$/i.test(String(profile.socialId||""))){
+    const bytes=new Uint8Array(16);crypto.getRandomValues(bytes);
+    bytes[6]=(bytes[6]&15)|64;bytes[8]=(bytes[8]&63)|128;
+    const hex=[...bytes].map(v=>v.toString(16).padStart(2,"0")).join("");
+    profile.socialId=hex.slice(0,8)+"-"+hex.slice(8,12)+"-"+hex.slice(12,16)+"-"+hex.slice(16,20)+"-"+hex.slice(20);
+    saveProfile();
+  }
+  return profile.socialId;
+}
+function registerSocialProfile(){
+  const socket=connectSocket();if(!socket)return;
+  if(!socket.connected){socket.once?.("connect",registerSocialProfile);return;}
+  socket.emit("profile:register",{userId:ensureSocialIdentity(),name:profile.name,avatar:profile.avatar});
+}
+function renderSocialRows(hostId,items,type){
+  const host=$(hostId);if(!host)return;host.replaceChildren();
+  if(!items?.length){const empty=document.createElement("p");empty.className="social-empty";empty.textContent="Henüz oyuncu yok.";host.append(empty);return;}
+  for(const player of items){
+    const row=document.createElement("div");row.className="social-row";
+    const avatar=document.createElement("span");avatar.className="social-avatar";avatar.textContent=player.avatar||"⚔";
+    const copy=document.createElement("span");copy.className="social-copy";
+    const name=document.createElement("b");name.textContent=player.name;
+    const status=document.createElement("small");status.textContent=type==="friend"?(player.online?"● Çevrimiçi":"○ Çevrimdışı"):type==="outgoing"?"İstek gönderildi":"Arkadaşlık isteği";
+    copy.append(name,status);row.append(avatar,copy);
+    const actions=document.createElement("span");actions.className="social-actions";
+    const add=(label,action,extra={})=>{const button=document.createElement("button");button.type="button";button.className="secondary-btn";button.textContent=label;button.dataset.socialAction=action;button.dataset.userId=player.id;Object.entries(extra).forEach(([key,value])=>button.dataset[key]=String(value));actions.append(button);};
+    if(type==="incoming"){add("KABUL","respond",{accept:"true"});add("REDDET","respond",{accept:"false"});}
+    if(type==="search")add("EKLE","+");
+    if(type==="friend"){add("KALDIR","remove");add("ENGELLE","block");}
+    if(type==="outgoing")add("İPTAL","remove");
+    row.append(actions);host.append(row);
+  }
+}
+function renderFriends(data){
+  const friends=data?.friends||[],incoming=data?.incoming||[],outgoing=data?.outgoing||[];
+  renderSocialRows("friends-list",friends,"friend");
+  renderSocialRows("friends-incoming",incoming,"incoming");
+  renderSocialRows("friends-outgoing",outgoing,"outgoing");
+  $("friends-count").textContent=String(friends.length);
+  $("friends-incoming-count").textContent=String(incoming.length);
+}
+function requestFriendsList(){if(state.socket?.connected)state.socket.emit("friends:list",{});}
+function searchFriends(){
+  const query=sanitizeName($("friend-name").value).slice(0,16);
+  if(query.length<3){$("friends-status").textContent="En az 3 harf yaz.";return;}
+  if(!state.socket?.connected){$("friends-status").textContent="Sunucuya bağlanılıyor…";connectSocket();return;}
+  state.socket.emit("friends:search",{query});$("friends-status").textContent="Oyuncular aranıyor…";
+}
+function handleSocialAction(event){
+  const button=event.target.closest("[data-social-action]");if(!button)return;
+  const action=button.dataset.socialAction,userId=button.dataset.userId;
+  if(action==="+")state.socket?.emit("friends:request",{userId});
+  else if(action==="respond")state.socket?.emit("friends:respond",{userId,accept:button.dataset.accept==="true"});
+  else state.socket?.emit(action==="block"?"friends:block":"friends:remove",{userId});
+}
 function showScreen(id) {
   state.screen=id;
   document.querySelectorAll(".screen").forEach((screen)=>screen.classList.toggle("active",screen.id===id));
@@ -281,6 +337,7 @@ function showScreen(id) {
   if(id==="maps-screen") renderMaps();
   if(id==="shop-screen") renderShop();
   if(id==="profile-screen") $("account-name").value=profile.name;
+  if(id==="friends-screen"){connectSocket();registerSocialProfile();requestFriendsList();}
 }
 function initSplash() {
   const intro=$("splash-intro");
@@ -1086,7 +1143,12 @@ function connectSocket() {
     state.socket = window.io
       ? window.io({reconnection:true,timeout:8000})
       : new BrowserRoomSocket();
-    state.socket.on("connect",()=>{$("online-status").textContent=t("connected");});
+    state.socket.on("connect",()=>{$("online-status").textContent=t("connected");registerSocialProfile();});
+    state.socket.on("profile:ready",()=>{$("friends-status").textContent="Oyuncu profili sunucuya bağlandı.";requestFriendsList();});
+    state.socket.on("friends:list:result",renderFriends);
+    state.socket.on("friends:search:results",({players})=>{renderSocialRows("friends-search-results",players,"search");$("friends-status").textContent=(players?.length||0)+" oyuncu bulundu.";});
+    state.socket.on("friends:updated",({message})=>{$("friends-status").textContent=message||"Arkadaş listen güncellendi.";requestFriendsList();});
+    state.socket.on("social:error",({message})=>{$("friends-status").textContent=message||"Sosyal özellik hatası.";});
     state.socket.on("connect_error",()=>{$("online-status").textContent=t("not_connected");});
     state.socket.on("room:created",({code})=>{
       state.roomCode=code;$("created-code").textContent=code;$("room-code-box").classList.remove("hidden");$("online-status").textContent=t("room_created");
@@ -1828,6 +1890,9 @@ function bindInterface() {
   $("solo-btn").addEventListener("click",()=>{startArena("solo");playSound("select");});
   $("online-btn").addEventListener("click",()=>{connectSocket();showScreen("online-screen");playSound("select");});
   $("create-room-btn").addEventListener("click",createRoom);
+  $("friend-search-btn")?.addEventListener("click",searchFriends);
+  $("friend-name")?.addEventListener("keydown",event=>{if(event.key==="Enter")searchFriends();});
+  ["friends-list","friends-incoming","friends-outgoing","friends-search-results"].forEach(id=>$(id)?.addEventListener("click",handleSocialAction));
   $("join-room-btn").addEventListener("click",joinRoom);
   $("leave-arena-btn").addEventListener("click",leaveArena);
   $("result-menu-btn").addEventListener("click",leaveArena);
