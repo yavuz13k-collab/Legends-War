@@ -10,13 +10,19 @@
     "check": "node --check server.js && node --check game.js && node --check src/game.js && node --check src/config.js && node --check src/player.js && node --check src/enemy.js && node --check src/ui.js && node --check shared.js && node --check worker.js && node --check scripts/sync-cloudflare-assets.js",
     "sync:cloudflare": "node scripts/sync-cloudflare-assets.js",
     "dev:cloudflare": "npm run sync:cloudflare && npx --yes wrangler@latest dev",
-    "deploy:cloudflare": "npm run sync:cloudflare && npx --yes wrangler@latest deploy"
+    "deploy:cloudflare": "npm run sync:cloudflare && npx --yes wrangler@latest deploy",
+    "build:android:web": "node scripts/build-android.mjs"
   },
   "engines": {
     "node": ">=20"
   },
   "dependencies": {
     "express": "^4.21.2",
-    "socket.io": "^4.8.1"
+    "socket.io": "^4.8.1",
+    "@capacitor/core": "^8.0.0",
+    "@capacitor/android": "^8.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.0.0"
   }
 }
