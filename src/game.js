@@ -1174,6 +1174,14 @@ function connectSocket() {
   }
   return state.socket;
 }
+function quickMatch(){
+  const socket=connectSocket();if(!socket)return;
+  $("online-status").textContent="Rakip aranıyor…";
+  $("room-code-box").classList.add("hidden");
+  const send=()=>socket.emit("match:quick",{name:profile.name,characterId:profile.selected});
+  if(socket.connected)send();
+  else socket.on("connect",send);
+}
 function createRoom() {
   const socket=connectSocket();if(!socket)return;
   $("room-code-box").classList.add("hidden");
@@ -1895,6 +1903,7 @@ function bindInterface() {
   }));
   $("solo-btn").addEventListener("click",()=>{startArena("solo");playSound("select");});
   $("online-btn").addEventListener("click",()=>{connectSocket();showScreen("online-screen");playSound("select");});
+  $("quick-match-btn")?.addEventListener("click",quickMatch);
   $("create-room-btn").addEventListener("click",createRoom);
   $("friend-search-btn")?.addEventListener("click",searchFriends);
   $("friend-name")?.addEventListener("keydown",event=>{if(event.key==="Enter")searchFriends();});
