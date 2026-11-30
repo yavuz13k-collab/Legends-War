@@ -817,7 +817,8 @@ function playSound(kind,character=selectedCharacter()) {
   const pitch=Math.max(.78,Math.min(1.3,(character?.voicePitch||110)/110));
   const presets={
     hit:{start:260,end:118,duration:.16,volume:.15,wave:"triangle"},
-    swing:{start:520,end:210,duration:.12,volume:.085,wave:"sawtooth"},\n    kick:{start:310,end:95,duration:.2,volume:.13,wave:"triangle"},
+    swing:{start:520,end:210,duration:.12,volume:.085,wave:"sawtooth"},
+    kick:{start:310,end:95,duration:.2,volume:.13,wave:"triangle"},
     skill:{start:520,end:980,duration:.28,volume:.12,wave:"sawtooth"},
     super:{start:760,end:1420,duration:.72,volume:.19,wave:"sawtooth"},
     hazard:{start:145,end:55,duration:.28,volume:.12,wave:"square"},
