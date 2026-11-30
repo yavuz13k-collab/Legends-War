@@ -742,7 +742,7 @@ function playBattleLine(character,playerId="you",force=false) {
 }
 function setAmbient(enabled) {
   if(!enabled){
-    if(state.ambient){try{state.ambient.gain.gain.setTargetAtTime(.0001,state.audio.currentTime,.15);state.ambient.osc.stop(state.audio.currentTime+.5);}catch{}state.ambient=null;}
+    if(state.ambient){try{window.clearInterval(state.ambient.timer);state.ambient.gain.gain.setTargetAtTime(.0001,state.audio.currentTime,.15);for(const osc of state.ambient.oscs||[state.ambient.osc])osc.stop(state.audio.currentTime+.5);}catch{}state.ambient=null;}
     return;
   }
   const audio=ensureAudio();if(!audio||state.ambient)return;
@@ -761,8 +761,8 @@ function applySettingsFromUI() {
 }
 function addVfx(x,y,color,type,damage=0) {
   const touch=window.matchMedia?.("(pointer: coarse)").matches||navigator.maxTouchPoints>0;
-  const count=settings.effects==="low"?0:settings.effects==="high"?(touch?18:32):(touch?10:18);
-  const limit=settings.graphics==="low"?70:settings.graphics==="medium"?145:220;
+  const count=settings.effects==="low"?0:settings.effects==="high"?(touch?22:36):(touch?14:22);
+  const limit=settings.graphics==="low"?95:settings.graphics==="medium"?165:240;
   state.vfx.push({x,y,color,type,life:0,maxLife:type==="skill4"?1.05:type.startsWith("skill")?.82:type==="heavy"?.8:.58,damage});
   if(settings.effects!=="low"){
     for(let i=0;i<count;i++){
@@ -924,7 +924,7 @@ function soloSkill(attacker,target,slot,charged=false) {
       state.superOwnerId=attacker.id;
       attacker.superCharge={slot,elapsed:0,duration:2};
       state.animations[attacker.id]={kind:"charge",until:performance.now()+2100};
-      playVoice("super",character);playAnimeShout(character,attacker.id);playSound("super",character);
+      playAnimeShout(character,attacker.id);playSound("super",character);
     }
     return;
   }
@@ -1111,7 +1111,7 @@ function sendOnlineInput(now) {
   const move=readMovementInput(state);
   if(state.pendingSkill===3&&!state.onlineSuperCharge){
     state.onlineSuperCharge={started:now,elapsed:0};
-    playVoice("super",selectedCharacter());playAnimeShout(selectedCharacter(),state.socket?.id||"you");playSound("super",selectedCharacter());
+    playAnimeShout(selectedCharacter(),state.socket?.id||"you");playSound("super",selectedCharacter());
   }
   let skillToSend=state.pendingSkill;
   if(state.onlineSuperCharge){
@@ -1376,6 +1376,66 @@ function drawFunHazards() {
     ctx.restore();
   });
 }
+function drawSpeciesArmor(character,color,accent,now,breath=0) {
+  ctx.save();
+  ctx.shadowColor=accent;ctx.shadowBlur=settings.graphics==="low"?0:7;
+  if(character.shape==="abyss"){
+    polygon([[-12,-91],[-27,-81],[-19,-67],[-5,-73]],"#16465a",accent,2);
+    polygon([[12,-91],[27,-81],[19,-67],[5,-73]],"#16465a",accent,2);
+    polygon([[-4,-70],[-16,-48],[0,-54],[16,-48],[4,-70]],"#17627a",accent,2);
+    for(let i=0;i<3;i++){ctx.strokeStyle=accent;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-9-i*2,-95+i*7);ctx.lineTo(-20-i*3,-92+i*8);ctx.stroke();}
+  }else if(character.shape==="bastion"){
+    polygon([[-18,-103],[-35,-110],[-43,-96],[-31,-78],[-13,-84]],"#606b82",accent,2.5);
+    polygon([[18,-103],[35,-110],[43,-96],[31,-78],[13,-84]],"#606b82",accent,2.5);
+    polygon([[-15,-92],[0,-101],[15,-92],[13,-67],[0,-61],[-13,-67]],"#343e57","#e5e5ff",2);
+    ctx.fillStyle=accent;ctx.fillRect(-3,-88,6,18);
+  }else if(character.shape==="cinder"){
+    polygon([[-12,-110],[-30,-139],[-25,-105],[-12,-96]],"#7e302b",accent,2);
+    polygon([[10,-109],[31,-133],[25,-99],[12,-94]],"#7e302b",accent,2);
+    polygon([[-15,-93],[-2,-103],[17,-91],[11,-65],[-10,-67]],"#632c32",accent,2);
+    ctx.strokeStyle="#ffb05f";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-13,-78);ctx.lineTo(-2,-87);ctx.lineTo(7,-76);ctx.lineTo(15,-86);ctx.stroke();
+  }else if(character.shape==="thorn"){
+    polygon([[-13,-99],[-33,-116],[-31,-89],[-18,-76],[0,-81]],"#315d3e",accent,2);
+    polygon([[13,-99],[33,-116],[31,-89],[18,-76],[0,-81]],"#315d3e",accent,2);
+    for(let i=0;i<5;i++){const x=-18+i*9;polygon([[x,-94],[x-5,-110-(i%2)*8],[x+4,-99]],"#79a94f",accent,1);}
+    ctx.strokeStyle="#9de18a";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-13,-65);ctx.quadraticCurveTo(0,-80,13,-65);ctx.stroke();
+  }else if(character.shape==="mantis"){
+    polygon([[-8,-96],[-40,-123],[-32,-88],[-10,-74]],"#a08a3d",accent,2);
+    polygon([[8,-96],[40,-123],[32,-88],[10,-74]],"#a08a3d",accent,2);
+    polygon([[-12,-83],[0,-96],[12,-83],[6,-61],[-6,-61]],"#76652f",accent,2);
+    line([[-10,-98],[-30,-117],[-44,-121]],accent,3,6);
+    line([[10,-98],[30,-117],[44,-121]],accent,3,6);
+  }else{
+    ctx.globalAlpha=.82;
+    polygon([[-14,-99],[-34,-113],[-30,-78],[-13,-62],[0,-74]],"#443a73",accent,2);
+    polygon([[14,-99],[34,-113],[30,-78],[13,-62],[0,-74]],"#443a73",accent,2);
+    for(let i=0;i<3;i++){const a=now*.001+i*Math.PI*2/3;ctx.fillStyle=accent;ctx.beginPath();ctx.arc(Math.cos(a)*34,-91+Math.sin(a)*20,3,0,Math.PI*2);ctx.fill();}
+  }
+  ctx.restore();
+}
+function drawSpeciesHead(character,color,accent,now) {
+  ctx.save();ctx.translate(0,-132);ctx.shadowColor=accent;ctx.shadowBlur=settings.graphics==="low"?0:8;
+  if(character.shape==="abyss"){
+    polygon([[-13,-8],[-17,-25],[-5,-17],[0,-28],[7,-17],[17,-24],[13,-5],[8,9],[-8,9]],"#12506a",accent,2);
+    polygon([[-7,5],[0,13],[7,5]],"#0b273a",accent,1);
+  }else if(character.shape==="bastion"){
+    polygon([[-15,-12],[-18,-19],[18,-19],[15,11],[0,17],[-15,11]],"#68748a",accent,3);
+    polygon([[-8,-3],[0,-8],[8,-3],[6,7],[-6,7]],"#242d43","#e8e7ff",1.5);
+  }else if(character.shape==="cinder"){
+    polygon([[-13,-8],[-22,-30],[-6,-20],[0,-34],[7,-19],[22,-29],[13,-5],[7,10],[-7,10]],"#9c3e32",accent,2);
+    ctx.strokeStyle="#ffb45e";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-9,9);ctx.lineTo(0,13);ctx.lineTo(9,9);ctx.stroke();
+  }else if(character.shape==="thorn"){
+    polygon([[-14,-8],[-23,-22],[-9,-17],[0,-29],[9,-17],[23,-22],[14,-5],[9,12],[-9,12]],"#3c7049",accent,2);
+    for(let i=-1;i<=1;i++){ctx.beginPath();ctx.moveTo(i*9,-14);ctx.lineTo(i*11,-26);ctx.lineTo(i*5,-19);ctx.fillStyle=accent;ctx.fill();}
+  }else if(character.shape==="mantis"){
+    polygon([[-11,-8],[-28,-21],[-8,-18],[0,-32],[8,-18],[28,-21],[11,-8],[7,12],[-7,12]],"#76632f",accent,2);
+    line([[-5,-15],[-13,-32],[-22,-39]],accent,2,5);line([[5,-15],[13,-32],[22,-39]],accent,2,5);
+  }else{
+    polygon([[-14,-10],[-23,-22],[-7,-19],[0,-31],[7,-19],[23,-22],[14,-10],[8,13],[-8,13]],"#51427d",accent,2);
+    ctx.globalAlpha=.75;ctx.strokeStyle=accent;ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,19,0,Math.PI*2);ctx.stroke();
+  }
+  ctx.restore();
+}
 function drawCharacterFace(character,color,accent,now) {
   ctx.save();ctx.translate(0,-132);ctx.lineCap="round";ctx.lineJoin="round";
   const eye=(x,y,angle=0,width=5)=>{
@@ -1465,13 +1525,13 @@ function drawStickman(player,now) {
   // A thin stick-fighter frame with asymmetrical machine plating and beast traits.
   limb([[0,-111+breath*.6],[0,-57]],7.5);
   limb([[-8,-104],[8,-104]],4.5);
-  drawHybridDetails(character,color,accent);
+  drawHybridDetails(character,color,accent);\n  drawSpeciesArmor(character,color,accent,now,breath);
 
   let leadElbowX=34,leadElbowY=-112,leadHandX=46,leadHandY=-105;
   let rearElbowX=-34,rearElbowY=-112,rearHandX=-46,rearHandY=-105;
   if(kind==="basic"){
     leadElbowX=24+15*punch;leadElbowY=-95;
-    leadHandX=34+48*punch;leadHandY=-91-3*punch;
+    leadHandX=34+68*punch;leadHandY=-91-3*punch;
   }else if(kind==="skill1"){
     leadElbowX=28;leadElbowY=-112-9*punch;
     leadHandX=19+15*punch;leadHandY=-142-8*punch;
@@ -1491,6 +1551,10 @@ function drawStickman(player,now) {
     rearElbowX=-34;rearElbowY=-76;rearHandX=-54;rearHandY=-56;
   }
 
+  if(kind==="basic"&&progress>.08&&settings.effects!=="low"){
+    ctx.save();ctx.globalAlpha=.25+.45*Math.sin(progress*Math.PI);ctx.strokeStyle=accent;ctx.shadowColor=accent;ctx.shadowBlur=settings.graphics==="low"?0:14;ctx.lineWidth=3;
+    ctx.beginPath();ctx.ellipse(leadHandX+9,leadHandY,10+progress*8,7+progress*3,0,0,Math.PI*2);ctx.stroke();ctx.restore();
+  }
   limb([[8,-103],[leadElbowX,leadElbowY],[leadHandX,leadHandY]],6.5);
   limb([[-8,-103],[rearElbowX,rearElbowY],[rearHandX,rearHandY]],6.5);
   joint(leadElbowX,leadElbowY);joint(rearElbowX,rearElbowY);
@@ -1512,7 +1576,7 @@ function drawStickman(player,now) {
   ctx.beginPath();ctx.arc(0,-132,14.5,0,Math.PI*2);ctx.stroke();
   ctx.strokeStyle="#ffffff55";ctx.lineWidth=1.5;
   ctx.beginPath();ctx.arc(-3,-136,7,-2.5,-1.2);ctx.stroke();
-  drawCharacterFace(character,color,accent,now);
+  drawSpeciesHead(character,color,accent,now);\n  drawCharacterFace(character,color,accent,now);
 
   if(player.guard||player.shieldUntil>performance.now()){
     ctx.strokeStyle="#b9f7ff";ctx.lineWidth=3;
