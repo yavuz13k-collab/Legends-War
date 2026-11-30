@@ -906,3 +906,49 @@ body.smooth-mode .canvas-wrap{box-shadow:none}
 body.smooth-mode .match-overlay{backdrop-filter:none}
 body.smooth-mode .home-hero-visual{filter:none;animation-duration:5s}
 body.smooth-mode .arena-hud .health-track div{transition:none}
+
+/* Landscape combat layout: arena on the left, touch controls on the right. */
+@media (orientation:landscape) and (max-height:560px) and (max-width:900px){
+  #app-root .arena-screen{
+    display:grid;
+    grid-template-columns:minmax(0,1.55fr) minmax(205px,.72fr);
+    grid-template-rows:27px 43px minmax(0,1fr) 12px;
+    column-gap:7px;row-gap:4px;
+    height:calc(100dvh - 57px);max-width:none;overflow:hidden;
+  }
+  #app-root .arena-topline{grid-column:1/-1;grid-row:1;min-width:0}
+  #app-root .arena-hud{grid-column:1/-1;grid-row:2;min-width:0}
+  #app-root .canvas-wrap{grid-column:1;grid-row:3;min-width:0;min-height:0;height:100%;display:grid;place-items:center}
+  #app-root .canvas-wrap canvas{width:100%;height:100%;max-width:100%;max-height:100%;aspect-ratio:16/9;object-fit:contain}
+  #app-root .combat-controls{
+    grid-column:2;grid-row:3;
+    display:grid;grid-template-rows:auto minmax(0,1fr);
+    align-content:center;align-items:center;gap:6px;
+    min-width:0;min-height:0;margin:0;padding:6px;
+  }
+  #app-root .movement-controls{width:100%;justify-content:space-between;gap:6px}
+  #app-root .joystick{width:58px;height:58px;flex:0 0 58px}
+  #app-root .joystick-knob{left:18px;top:18px;width:22px;height:22px}
+  #app-root .jump-btn{min-width:54px;min-height:48px}
+  #app-root .action-pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:4px;min-height:0}
+  #app-root .action-btn{min-width:0;min-height:40px;padding:3px 1px;gap:1px}
+  #app-root .action-btn>span{font-size:17px}
+  #app-root .action-btn small{font-size:6px;letter-spacing:0}
+  #app-root .action-btn kbd{font-size:5px}
+  #app-root .arena-footnote,#app-root .arena-map-label{display:none}
+}
+@media (orientation:landscape) and (max-height:430px) and (max-width:900px){
+  #app-root .arena-screen{height:calc(100dvh - 49px);grid-template-rows:23px 35px minmax(0,1fr) 8px}
+  #app-root .arena-topline{height:23px}
+  #app-root .arena-title{font-size:13px}
+  #app-root .arena-hud{margin:0}
+  #app-root .fighter-hud{padding:3px 6px}
+  #app-root .fighter-info b{font-size:6px}
+  #app-root .fighter-info small{font-size:6px}
+  #app-root .health-track{height:4px;margin-top:2px}
+  #app-root .combat-controls{padding:4px;gap:4px}
+  #app-root .joystick{width:48px;height:48px;flex-basis:48px}
+  #app-root .joystick-knob{left:15px;top:15px;width:18px;height:18px}
+  #app-root .action-btn{min-height:34px}
+  #app-root .action-btn>span{font-size:15px}
+}
