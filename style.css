@@ -557,3 +557,20 @@ body:has(#arena-screen.active){overflow:hidden;overscroll-behavior:none}
  .home-shortcut{min-height:72px}
 }
 @media(prefers-reduced-motion:reduce){#menu-screen.active{animation:none}}
+
+/* Scroll-free app shell and redesigned season pass */
+html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none}
+.app-root{width:100%;height:100vh;height:100dvh;min-height:0;overflow:hidden}
+.main-content{min-height:0;overflow:hidden}
+.screen.active{max-height:100%;overscroll-behavior:none}
+.pass-banner{position:relative;isolation:isolate;overflow:hidden;border-color:#a77c4e;background:radial-gradient(ellipse at 78% 45%,#f1bb7144,transparent 35%),linear-gradient(115deg,#38271f 0%,#192c42 48%,#172035 100%);box-shadow:inset 0 1px #fff2,0 16px 38px #0006}
+.pass-banner:before{content:"";position:absolute;z-index:-1;inset:-35%;background:repeating-conic-gradient(from 10deg at 78% 50%,transparent 0deg 11deg,#ffd99b0b 11.5deg 12deg,transparent 12.5deg 23deg);animation:pass-forge-turn 48s linear infinite}
+.pass-banner:after{content:"";position:absolute;z-index:-1;right:10%;bottom:-70px;width:180px;height:180px;border:1px solid #e7bb7755;transform:rotate(45deg);box-shadow:0 0 0 12px #e7bb7709,0 0 0 24px #e7bb7706}
+.pass-banner h2{color:#ffe0ad;text-shadow:0 4px 24px #e89b4a66}
+.pass-mark{color:#ffe0a5;text-shadow:0 0 25px #ffc36b,0 0 60px #d77c3b;font-size:92px}
+.pass-progress{border-color:#725b49;background:linear-gradient(100deg,#28202a,#142338)}
+.pass-reward{border-color:#6a574b;background:linear-gradient(150deg,#2a2630,#172236)}
+.pass-reward .reward-icon{color:#ffdb9b;text-shadow:0 0 18px #e5a85b88}
+@keyframes pass-forge-turn{to{transform:rotate(360deg)}}
+@media(max-height:700px){.topbar{height:54px}.main-content{padding-top:8px;padding-bottom:8px}.home-hero-display{height:210px}.home-main-stage{padding:12px}.home-side-panel{gap:7px;padding:10px}.home-shortcut{min-height:58px}.pass-banner{min-height:125px;padding:16px}.pass-rewards{gap:7px}}
+@media(max-width:680px){.main-content{padding-top:7px;padding-bottom:7px}.panel-screen{max-height:100%;overflow:hidden}.pass-rewards{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.pass-reward{padding:8px 5px;min-width:0}.pass-reward h3{font-size:10px}}
