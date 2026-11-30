@@ -574,3 +574,29 @@ html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none}
 @keyframes pass-forge-turn{to{transform:rotate(360deg)}}
 @media(max-height:700px){.topbar{height:54px}.main-content{padding-top:8px;padding-bottom:8px}.home-hero-display{height:210px}.home-main-stage{padding:12px}.home-side-panel{gap:7px;padding:10px}.home-shortcut{min-height:58px}.pass-banner{min-height:125px;padding:16px}.pass-rewards{gap:7px}}
 @media(max-width:680px){.main-content{padding-top:7px;padding-bottom:7px}.panel-screen{max-height:100%;overflow:hidden}.pass-rewards{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.pass-reward{padding:8px 5px;min-width:0}.pass-reward h3{font-size:10px}}
+
+
+/* Android landscape arena: keep the entire match inside the visible viewport. */
+html,body{position:fixed;inset:0;width:100%;height:100%;height:100dvh;margin:0;overflow:hidden!important;overscroll-behavior:none;touch-action:pan-x pan-y}
+body.capacitor-native{padding:0!important}
+body:has(#arena-screen.active){position:fixed;inset:0;overflow:hidden!important}
+#arena-screen.arena-screen.active{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;min-height:0!important;max-height:none!important;padding:0!important;margin:0!important;overflow:hidden!important;overscroll-behavior:none!important}
+#arena-screen .canvas-wrap{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-height:0!important;overflow:hidden!important}
+#arena-screen .canvas-wrap canvas{display:block;width:100%!important;height:100%!important;max-width:none;max-height:none;aspect-ratio:auto!important;object-fit:fill;touch-action:none}
+#arena-screen .arena-map-label{display:none!important}
+#arena-screen .arena-emote-panel{top:max(6px,env(safe-area-inset-top));right:max(6px,env(safe-area-inset-right))}
+#arena-screen .movement-controls{bottom:max(12px,env(safe-area-inset-bottom));left:max(12px,env(safe-area-inset-left))}
+#arena-screen .action-pad{bottom:max(12px,env(safe-area-inset-bottom));right:max(12px,env(safe-area-inset-right))}
+@media(max-height:430px){
+ #arena-screen .arena-topline{top:3px;height:32px}
+ #arena-screen .arena-topline .back-btn{min-height:27px}
+ #arena-screen .arena-hud{top:39px}
+ #arena-screen .fighter-hud{padding:3px 6px}
+ #arena-screen .fighter-portrait{width:23px;height:23px}
+ #arena-screen .health-track{height:6px;margin-top:2px}
+ #arena-screen .movement-controls,#arena-screen .action-pad{bottom:5px}
+ #arena-screen .joystick{width:64px;height:64px}
+ #arena-screen .joystick-knob{width:30px;height:30px;left:calc(50% - 15px);top:calc(50% - 15px)}
+ #arena-screen .action-pad{grid-template-columns:repeat(3,48px);gap:3px}
+ #arena-screen .action-btn{width:48px;height:48px}
+}
