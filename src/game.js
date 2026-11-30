@@ -332,7 +332,12 @@ function initSplash() {
 async function enterGame() {
   $("splash-screen").classList.add("hidden");
   $("app-root").classList.remove("hidden");
-  try { if(document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen(); } catch {}
+  const nativeApp=!!(window.Capacitor?.isNativePlatform?.()||window.Capacitor?.getPlatform?.()==="android");
+  document.body.classList.toggle("capacitor-native",nativeApp);
+  try {
+    if(screen.orientation?.lock) await screen.orientation.lock("landscape");
+  } catch(error) { console.info("Landscape lock is controlled by the device.",error); }
+  try { if(!nativeApp&&document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen(); } catch {}
   applyLanguage();
   saveSettings();
   setAmbient(settings.music);
@@ -1820,8 +1825,15 @@ function bindInterface() {
   ["language-select","graphics-select","effects-select","sound-toggle","music-toggle","shake-toggle"].forEach(id=>$(id).addEventListener("change",applySettingsFromUI));
   $("fun-mode-toggle").addEventListener("change",()=>{profile.funMode=$("fun-mode-toggle").checked;saveProfile();$("fun-mode-status").textContent=profile.funMode?"AÇIK":"KAPALI";playSound("select");});
   $("fullscreen-btn").addEventListener("click",async()=>{
-    try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen();}
-    catch{$("settings-status").textContent="Fullscreen is not available in this browser.";}
+    try{
+      if(screen.orientation?.lock)await screen.orientation.lock("landscape");
+      if(!window.Capacitor?.isNativePlatform?.()){
+        if(!document.fullscreenElement&&document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();
+        else if(document.fullscreenElement)await document.exitFullscreen();
+      }
+      $("settings-status").textContent="Tam ekran ve yatay görünüm etkin.";
+    }catch{$("settings-status").textContent="Cihaz tam ekran/yatay kilide izin vermiyor; otomatik döndürmeyi aç.";
+    }
   });
   bindActions();
   window.addEventListener("keydown",handleKeyDown);
