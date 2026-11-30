@@ -30,16 +30,19 @@ test("all direct game DOM lookups point to real HTML IDs", async () => {
   assert.equal(allIds.length, new Set(allIds).size, "HTML IDs must be unique");
 });
 
-test("every fighter has a distinct face and the arena has a match reveal and emote picker", async () => {
+test("fighters use a side-profile 2.5D stance with a four-move basic combo", async () => {
   const game = await read("../src/game.js");
   const html = await read("../index.html");
-  assert.match(game, /function fighterSvg\([\s\S]*?unique face and hybrid armor/);
-  assert.match(game, /function drawCharacterFace\(/);
-  assert.match(game, /drawCharacterFace\(character,color,accent,now\)/);
+  assert.match(game, /fighter-svg-side/);
+  assert.match(game, /strict side profile/);
+  assert.match(game, /function drawStickman\(/);
+  assert.match(game, /kind==="frontKick"/);
+  assert.match(game, /kind==="spinKick"/);
+  assert.match(game, /kind==="runPunch"/);
+  assert.match(game, /function soloBasic\(/);
   assert.match(html, /id="match-intro"/);
   assert.match(html, /id="emote-toggle-btn"/);
   assert.match(game, /function showMatchIntro\(/);
-  assert.match(game, /playAnimeShout\(/);
   assert.doesNotMatch(game, /function drawBeast\(/);
 });
 
