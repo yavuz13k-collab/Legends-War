@@ -974,3 +974,106 @@ body.smooth-mode .arena-hud .health-track div{transition:none}
 #app-root .action-btn,#app-root .joystick{touch-action:none;-webkit-tap-highlight-color:transparent}
 .intro-word-main{display:inline-block;white-space:nowrap;max-width:100%;font-family:Arial,system-ui,sans-serif;font-weight:1000;letter-spacing:clamp(0px,.6vw,4px);font-size:clamp(34px,8vw,72px);line-height:1.15;overflow:visible}
 .intro-word-smile{display:block;margin-top:8px;font-size:clamp(22px,4vw,34px)}
+
+
+/* ===== 2026-12 viewport lock + compact fit pass ===== */
+html,body{width:100%;height:100%;min-height:0;overflow:hidden;overscroll-behavior:none}
+body{position:fixed;inset:0}
+#app-root{width:100%;height:100vh;height:100dvh;min-height:0;overflow:hidden}
+#app-root>.topbar{flex:0 0 78px;min-height:0}
+#app-root>.main-content{flex:1 1 auto;min-height:0;height:0;padding:12px 0 10px;overflow:hidden;display:flex;flex-direction:column}
+#app-root>.site-footer{flex:0 0 28px;min-height:28px;overflow:hidden}
+#app-root .screen{display:none;min-height:0}
+#app-root .screen.active{display:block;height:100%;min-height:0;overflow:hidden}
+#app-root #pass-screen.active,#app-root #trophies-screen.active{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#app-root #menu-screen.active{display:block}
+#menu-screen .home-dashboard{height:100%;min-height:0;max-height:100%;align-items:stretch}
+#menu-screen .home-main-stage,#menu-screen .home-side-panel{min-height:0;min-width:0}
+#menu-screen .home-main-stage{display:flex;flex-direction:column}
+#menu-screen .home-hero-display{flex:1 1 auto;min-height:0}
+#menu-screen .home-play-row{flex:0 0 auto}
+#app-root .panel-screen{max-width:100%;height:100%;margin:0 auto;display:none;flex-direction:column;min-height:0}
+#app-root .panel-screen.active{display:flex}
+#app-root .panel-screen>.back-btn{flex:0 0 26px;margin:0 0 5px}
+#app-root .panel-screen>.panel-card{flex:1 1 auto;min-height:0;max-height:calc(100% - 31px);overflow:hidden;margin:0 auto;padding:clamp(12px,2vh,22px);width:min(680px,100%)}
+#profile-screen .panel-card{display:flex;flex-direction:column;justify-content:center;gap:4px;width:min(540px,100%)}
+#profile-screen .panel-card .field-label{margin:8px 0 5px}
+#profile-screen .panel-card .muted{margin:4px 0}
+#profile-screen .avatar-picker{display:flex;flex-wrap:wrap;gap:8px}
+#settings-screen .settings-card{width:min(920px,100%);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:min-content;align-content:center;column-gap:18px;row-gap:0}
+#settings-screen .settings-card>.eyebrow,#settings-screen .settings-card>h2,#settings-screen .control-binding-panel,#settings-screen #fullscreen-btn,#settings-screen #settings-status{grid-column:1/-1}
+#settings-screen .settings-card>.eyebrow{margin-bottom:5px}
+#settings-screen .settings-card>h2{margin-bottom:7px}
+#settings-screen .setting-row{min-width:0;padding:7px 0;gap:8px}
+#settings-screen .setting-row>span{min-width:0}
+#settings-screen .setting-row small{font-size:8px;line-height:1.25}
+#settings-screen .setting-row select{min-width:104px;max-width:46%;height:30px}
+#settings-screen .control-binding-panel{margin-top:6px;padding:7px 9px}
+#settings-screen .control-binding-panel>small{display:block}
+#settings-screen .control-bindings{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+#settings-screen .binding-row{min-width:0;padding:4px 5px;gap:4px}
+#settings-screen .binding-row>span{font-size:8px;min-width:0}
+#settings-screen .binding-btn{min-width:30px;min-height:27px;padding:3px 5px}
+#settings-screen #fullscreen-btn{min-height:34px;margin-top:7px}
+#settings-screen #settings-status{min-height:14px;margin:4px 0 0;font-size:9px}
+#app-root .character-select-layout{height:calc(100% - 36px);min-height:0}
+#app-root #characters-screen .character-grid{min-height:0;overflow:hidden}
+#app-root #characters-screen .character-detail{min-height:0;overflow:hidden}
+#app-root #online-screen .panel-card,#app-root #leaderboard-screen .panel-card{max-width:760px}
+#app-root .panel-screen>.section-heading{flex:0 0 auto;margin-bottom:7px}
+#profile-setup{overflow:hidden;padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+#profile-setup .setup-card{max-height:calc(100dvh - 16px);overflow:hidden;padding:clamp(10px,2vh,18px);width:min(650px,100%)}
+#profile-setup .setup-emblem{width:42px;height:42px;margin-bottom:7px;font-size:22px}
+#profile-setup .setup-card h2{font-size:clamp(20px,3vh,28px)}
+#profile-setup .setup-card>.muted{margin-bottom:8px}
+#profile-setup .setup-card .field-label{margin:7px 0 4px}
+#profile-setup .setup-avatars{gap:5px}
+#profile-setup .setup-avatars button{width:34px;height:34px}
+#profile-setup .setup-google{margin:8px 0}
+#profile-setup .setup-note,#profile-setup .setup-privacy{font-size:8px;line-height:1.25;margin:5px 0}
+#profile-setup .setup-finish{min-height:38px}
+.splash-intro{left:50%;right:auto;bottom:14%;top:auto;width:max-content;max-width:90vw;white-space:normal;overflow-wrap:anywhere;padding:0 8px;transform:translate(-50%,120px) scale(.8);font-family:Arial,system-ui,sans-serif;font-size:clamp(22px,6vw,54px);line-height:1.12;letter-spacing:clamp(0px,.35vw,2px);text-align:center}
+.splash-intro.is-visible{animation:intro-rise-centered .65s cubic-bezier(.18,.85,.24,1) forwards}
+@keyframes intro-rise-centered{0%{opacity:0;transform:translate(-50%,120px) scale(.8);filter:blur(6px)}70%{opacity:1;transform:translate(-50%,-7px) scale(1.03);filter:blur(0)}100%{opacity:1;transform:translate(-50%,0) scale(1)}}
+@media(max-height:560px){
+ #app-root>.topbar{flex-basis:46px;height:46px}
+ #app-root>.main-content{padding:3px 0 3px}
+ #app-root>.site-footer{flex-basis:20px;min-height:20px}
+ #menu-screen .home-dashboard{grid-template-columns:minmax(0,1.6fr) minmax(190px,.8fr);gap:6px}
+ #menu-screen .home-main-stage{padding:7px}
+ #menu-screen .home-side-panel{padding:6px;gap:4px}
+ #menu-screen .home-hero-display{height:clamp(100px,33vh,185px);margin:3px 0 5px}
+ #menu-screen .home-play-row{gap:4px;grid-template-columns:1fr 1fr 92px}
+ #menu-screen .home-play-row>button{min-height:34px;padding:3px 5px;font-size:7px}
+ #menu-screen .home-shortcut{min-height:39px;padding:4px}
+ #menu-screen .home-shortcut>span{font-size:13px}
+ #menu-screen .home-shortcut small{display:none}
+ #app-root .panel-screen>.back-btn{flex-basis:20px;margin-bottom:2px}
+ #app-root .panel-screen>.panel-card{max-height:calc(100% - 22px);padding:8px 12px}
+ #settings-screen .setting-row{padding:4px 0}
+ #settings-screen .setting-row small{display:none}
+ #settings-screen .control-binding-panel{padding:4px 6px;margin-top:3px}
+ #settings-screen .binding-row{padding:2px 4px}
+ #settings-screen .binding-btn{min-height:22px}
+ #settings-screen #fullscreen-btn{min-height:29px;margin-top:4px}
+ #profile-screen .panel-card h2,#settings-screen .panel-card h2{font-size:clamp(22px,5vh,30px)}
+ #profile-setup .setup-card{padding:8px 14px}
+ #profile-setup .setup-google,#profile-setup .setup-note{display:none}
+}
+@media(max-width:680px) and (orientation:portrait){
+ #app-root>.topbar{flex-basis:58px;height:58px}
+ #app-root>.main-content{width:calc(100% - 14px);padding:5px 0}
+ #menu-screen .home-dashboard{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1.2fr) minmax(0,.8fr);gap:6px}
+ #menu-screen .home-main-stage{padding:10px}
+ #menu-screen .home-hero-display{height:auto;margin:5px 0;min-height:0}
+ #menu-screen .home-side-panel{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:6px}
+ #menu-screen .home-bottom-links{grid-column:1/-1}
+ #menu-screen .home-shortcut-grid{gap:4px}
+ #menu-screen .home-shortcut{min-height:38px;padding:4px}
+ #settings-screen .settings-card{grid-template-columns:1fr}
+ #settings-screen .control-bindings{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(prefers-reduced-motion:reduce){
+ .splash-runes,.emblem-core{animation:none!important}
+ .splash-intro.is-visible{animation:none;opacity:1;transform:translate(-50%,0)}
+}
