@@ -2,69 +2,69 @@ export const MATCH_SECONDS = 180;
 export const HEAL_CHARGES = 3;
 export const CHARACTERS = [
   {
-    id:"mizu",name:"MIZU",rarity:"Ender",unlockTrophies:0,hp:1420,damage:10,speed:3.7,color:"#4bcce8",accent:"#b7f7ff",shape:"abyss",voicePitch:118,flight:false,
-    voiceLines:["The tide answers me!","Too slow, surface-walker!","Feel the deep pressure!","You picked the wrong wave!","Back to the reef with you!"],
+    id:"mizu",name:"MIZU",rarity:"Ender",unlockTrophies:0,hp:1420,damage:11,speed:3.7,color:"#4bcce8",accent:"#b7f7ff",shape:"abyss",voicePitch:118,flight:false,
+    voiceLines:["Dalgalar benimle!","Çok yavaşsın!","Derinliğin gücünü hisset!","Bu akıntıdan kaçamazsın!","Şimdi dibe bat!"],superShout:"YAAAAH!",
     role:"Dalgıç",description:"Zırhlı çene, uzun kuyruk ve basınç çekirdeği.",
     skills:[
-      {name:"Basınç Isırığı",icon:"◈",damage:42,cooldown:7,range:2.2,effect:"bite"},
-      {name:"Gelgit Atılımı",icon:"➤",damage:58,cooldown:12,range:3.0,effect:"dash"},
-      {name:"Derinlik Dalgası",icon:"◉",damage:72,cooldown:18,range:3.8,effect:"wave"},
-      {name:"Leviathan Işını",icon:"✦",damage:96,cooldown:27,range:6.2,effect:"beam"}
+      {name:"Basınç Isırığı",icon:"◈",damage:46,cooldown:7,range:2.2,effect:"bite"},
+      {name:"Gelgit Atılımı",icon:"➤",damage:64,cooldown:12,range:3.0,effect:"dash"},
+      {name:"Derinlik Dalgası",icon:"◉",damage:79,cooldown:18,range:3.8,effect:"wave"},
+      {name:"Leviathan Işını",icon:"✦",damage:106,cooldown:27,range:6.2,effect:"beam"}
     ]
   },
   {
-    id:"brik",name:"BRIK",rarity:"Süper Ender",unlockTrophies:250,hp:1680,damage:8,speed:2.65,color:"#9a83ed",accent:"#ded5ff",shape:"bastion",voicePitch:82,flight:false,
-    voiceLines:["I do not move!","Try breaking this wall!","Heavy steps, heavier hits!","Your turn is over!","Stand firm against me!"],
+    id:"brik",name:"BRIK",rarity:"Süper Ender",unlockTrophies:250,hp:1680,damage:9,speed:2.65,color:"#9a83ed",accent:"#ded5ff",shape:"bastion",voicePitch:82,flight:false,
+    voiceLines:["Beni yerimden oynatamazsın!","Bu duvarı aşamazsın!","Şimdi gücümü hissedeceksin!","Sarsılmaya hazır ol!","Yıkılmaz iradem var!"],superShout:"HUUUAAA!",
     role:"Ağır Tank",description:"Taş kabuk, dev çekiç kolu ve kristal zırh.",
     skills:[
-      {name:"Sismik Yumruk",icon:"✊",damage:48,cooldown:8,range:2.3,effect:"slam"},
-      {name:"Duvar Koşusu",icon:"⬟",damage:62,cooldown:13,range:2.8,effect:"dash"},
+      {name:"Sismik Yumruk",icon:"✊",damage:53,cooldown:8,range:2.3,effect:"slam"},
+      {name:"Duvar Koşusu",icon:"⬟",damage:68,cooldown:13,range:2.8,effect:"dash"},
       {name:"Kristal Kubbe",icon:"⬡",damage:0,cooldown:19,range:0,effect:"shield"},
-      {name:"Yer Kıran",icon:"✹",damage:108,cooldown:29,range:3.6,effect:"quake"}
+      {name:"Yer Kıran",icon:"✹",damage:119,cooldown:29,range:3.6,effect:"quake"}
     ]
   },
   {
-    id:"pyro",name:"PYRO",rarity:"Ender",unlockTrophies:600,hp:1290,damage:13,speed:3.55,color:"#ff754e",accent:"#ffd28b",shape:"cinder",voicePitch:145,flight:false,
-    voiceLines:["Let the sparks fly!","That barely warmed me up!","I bring the heat!","Run before the embers rise!","Burn bright, fall fast!"],
+    id:"pyro",name:"PYRO",rarity:"Ender",unlockTrophies:600,hp:1290,damage:14,speed:3.55,color:"#ff754e",accent:"#ffd28b",shape:"cinder",voicePitch:145,flight:false,
+    voiceLines:["Alevler yükseliyor!","Daha yeni ısınıyorum!","Ateşin gücünü gör!","Kıvılcımlardan kaçamazsın!","Her şeyi küle çevireceğim!"],superShout:"YAAAAAA!",
     role:"Alev Avcısı",description:"Tek devasa metal kol, lav plakaları ve kor boynuzları.",
     skills:[
-      {name:"Köz Pençesi",icon:"✧",damage:44,cooldown:7,range:2.25,effect:"claw"},
-      {name:"Alev Sıçrayışı",icon:"♨",damage:65,cooldown:12,range:3.5,effect:"dash"},
-      {name:"Kor Halkası",icon:"◎",damage:78,cooldown:18,range:3.4,effect:"burst"},
-      {name:"Magma Topu",icon:"●",damage:112,cooldown:28,range:6.5,effect:"projectile"}
+      {name:"Köz Pençesi",icon:"✧",damage:48,cooldown:7,range:2.25,effect:"claw"},
+      {name:"Alev Sıçrayışı",icon:"♨",damage:72,cooldown:12,range:3.5,effect:"dash"},
+      {name:"Kor Halkası",icon:"◎",damage:86,cooldown:18,range:3.4,effect:"burst"},
+      {name:"Magma Topu",icon:"●",damage:123,cooldown:28,range:6.5,effect:"projectile"}
     ]
   },
   {
-    id:"moss",name:"MOSSBACK",rarity:"Süper Ender",unlockTrophies:1000,hp:1580,damage:9,speed:2.95,color:"#79c879",accent:"#d1f3a1",shape:"thorn",voicePitch:96,flight:false,
-    voiceLines:["The wilds fight back!","You stepped into my roots!","Nature keeps its own score!","A thorn for every mistake!","The grove remembers!"],
+    id:"moss",name:"MOSSBACK",rarity:"Süper Ender",unlockTrophies:1000,hp:1580,damage:10,speed:2.95,color:"#79c879",accent:"#d1f3a1",shape:"thorn",voicePitch:96,flight:false,
+    voiceLines:["Doğa benimle savaşıyor!","Köklerimden kaçamazsın!","Orman seni unutmayacak!","Her hatanın bedeli var!","Dikenlerim seni durduracak!"],superShout:"GRAAAAA!",
     role:"Kök Muhafızı",description:"Kabuklu böcek gövdesi, sarmaşık zırh ve kemiksi kollar.",
     skills:[
-      {name:"Kök Tokadı",icon:"♣",damage:40,cooldown:7,range:2.4,effect:"claw"},
-      {name:"Sarmaşık Kapanı",icon:"⌘",damage:55,cooldown:12,range:4.2,effect:"snare"},
+      {name:"Kök Tokadı",icon:"♣",damage:44,cooldown:7,range:2.4,effect:"claw"},
+      {name:"Sarmaşık Kapanı",icon:"⌘",damage:61,cooldown:12,range:4.2,effect:"snare"},
       {name:"Diken Zırhı",icon:"✣",damage:0,cooldown:18,range:0,effect:"shield"},
-      {name:"Orman Çöküşü",icon:"❖",damage:102,cooldown:27,range:3.7,effect:"quake"}
+      {name:"Orman Çöküşü",icon:"❖",damage:112,cooldown:27,range:3.7,effect:"quake"}
     ]
   },
   {
-    id:"zeph",name:"ZEPH",rarity:"Ender",unlockTrophies:1600,hp:1180,damage:11,speed:4.25,color:"#e8c65c",accent:"#fff0ad",shape:"mantis",voicePitch:172,flight:true,
-    voiceLines:["Above you, beyond you!","You cannot catch the wind!","Sky belongs to me!","Look up before you fall!","One swift strike!"],
+    id:"zeph",name:"ZEPH",rarity:"Ender",unlockTrophies:1600,hp:1180,damage:12,speed:4.25,color:"#e8c65c",accent:"#fff0ad",shape:"mantis",voicePitch:172,flight:true,
+    voiceLines:["Rüzgârı yakalayamazsın!","Gökyüzü benim alanım!","Hızımı görebiliyor musun!","Bir hamle yeter!","Şimdi göğe yüksel!"],superShout:"SHAAAAA!",
     role:"Hava Avcısı",description:"Yüzen metal manta, tırpan uzuvlar ve itici motorlar.",
     skills:[
-      {name:"Hava Tırpanı",icon:"⌁",damage:43,cooldown:7,range:2.7,effect:"claw"},
-      {name:"Jet Atılımı",icon:"➶",damage:62,cooldown:11,range:3.8,effect:"dash"},
-      {name:"Fırtına Halkası",icon:"⟲",damage:76,cooldown:17,range:4.2,effect:"wave"},
-      {name:"Gök Gürültüsü",icon:"ϟ",damage:104,cooldown:26,range:5.8,effect:"beam",flight:true}
+      {name:"Hava Tırpanı",icon:"⌁",damage:47,cooldown:7,range:2.7,effect:"claw"},
+      {name:"Jet Atılımı",icon:"➶",damage:68,cooldown:11,range:3.8,effect:"dash"},
+      {name:"Fırtına Halkası",icon:"⟲",damage:84,cooldown:17,range:4.2,effect:"wave"},
+      {name:"Gök Gürültüsü",icon:"ϟ",damage:114,cooldown:26,range:5.8,effect:"beam",flight:true}
     ]
   },
   {
-    id:"wisp",name:"WISP",rarity:"Efsanevi",unlockTrophies:null,hp:1260,damage:12,speed:3.8,color:"#a98cff",accent:"#e4d9ff",shape:"specter",voicePitch:132,flight:true,
-    voiceLines:["I was never where you looked!","The void has noticed you!","Chase a shadow!","Your aim fades into mist!","Vanishing is an art!"],
+    id:"wisp",name:"WISP",rarity:"Efsanevi",unlockTrophies:null,hp:1260,damage:13,speed:3.8,color:"#a98cff",accent:"#e4d9ff",shape:"specter",voicePitch:132,flight:true,
+    voiceLines:["Beni asla göremezsin!","Boşluk seni fark etti!","Bir gölgeyi yakalayamazsın!","Sislerin içinde kaybol!","Yok oluş benim sanatım!"],superShout:"VAAAAAA!",
     role:"Ruh Makinesi",description:"Yüzen hayalet çekirdek, akrep kuyruğu ve kayıp zırh parçaları.",
     skills:[
-      {name:"Faz Pençesi",icon:"◇",damage:48,cooldown:7,range:2.5,effect:"claw"},
-      {name:"Hayalet Sıçrayış",icon:"⋈",damage:64,cooldown:12,range:3.5,effect:"dash",flight:true},
-      {name:"Ruh Yankısı",icon:"◉",damage:82,cooldown:18,range:4.0,effect:"wave"},
-      {name:"Boşluk Yarığı",icon:"✧",damage:120,cooldown:29,range:6.8,effect:"beam"}
+      {name:"Faz Pençesi",icon:"◇",damage:53,cooldown:7,range:2.5,effect:"claw"},
+      {name:"Hayalet Sıçrayış",icon:"⋈",damage:70,cooldown:12,range:3.5,effect:"dash",flight:true},
+      {name:"Ruh Yankısı",icon:"◉",damage:90,cooldown:18,range:4.0,effect:"wave"},
+      {name:"Boşluk Yarığı",icon:"✧",damage:132,cooldown:29,range:6.8,effect:"beam"}
     ]
   }
 ];

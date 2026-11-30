@@ -282,7 +282,7 @@ io.on("connection", (socket) => {
     const code=socket.data.roomCode;
     const room=rooms.get(code);
     const player=room?.players.get(socket.id);
-    const allowed=["😎","😂","👏","⚡"];
+    const allowed=["😎","😂","👏","⚡","🔥","😈","💪"];
     const emoji=String(data.emoji||"");
     const now=Date.now();
     if(!room||room.status!=="playing"||!player||!allowed.includes(emoji))return;

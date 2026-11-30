@@ -267,6 +267,20 @@ export class GameRooms extends DurableObject {
       return;
     }
 
+    if (packet.event === "game:emote") {
+      const room = this.rooms.get(session.roomCode);
+      const emoji = String(data.emoji || "");
+      const allowed = ["😎","😂","👏","⚡","🔥","😈","💪"];
+      const now = Date.now();
+      if (!room || room.status !== "playing" || !allowed.includes(emoji) || now - (session.lastEmoteAt || 0) < 850) return;
+      session.lastEmoteAt = now;
+      ws.serializeAttachment(session);
+      for (const [playerId, socket] of room.sockets) {
+        if (playerId !== session.id) this.send(socket, "game:emote", { playerId: session.id, emoji });
+      }
+      return;
+    }
+
     if (packet.event === "room:leave") {
       this.leaveRoom(ws);
       return;
