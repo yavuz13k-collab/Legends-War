@@ -2005,6 +2005,12 @@ function bindInterface() {
     $("emote-picker")?.classList.add("hidden");$("emote-toggle-btn")?.setAttribute("aria-expanded","false");
   }));
   $("hamburger-btn")?.addEventListener("click",()=>$("quick-menu").classList.toggle("hidden"));
+  $("install-app-btn")?.addEventListener("click",async()=>{
+    if(window.__legendWarsInstallPrompt){window.__legendWarsInstallPrompt.prompt();await window.__legendWarsInstallPrompt.userChoice;window.__legendWarsInstallPrompt=null;return;}
+    const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
+    if(isIOS)window.alert("iPhone'a eklemek için: Safari'de Paylaş → Ana Ekrana Ekle → Ekle.");
+    else window.alert("Tarayıcı menüsünü açıp 'Uygulamayı yükle' veya 'Ana ekrana ekle' seçeneğine dokun.");
+  });
   document.querySelectorAll("[data-board]").forEach(button=>button.addEventListener("click",()=>{
     document.querySelectorAll("[data-board]").forEach(item=>item.classList.toggle("active",item===button));
     loadLeaderboard(button.dataset.board);
