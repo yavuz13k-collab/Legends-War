@@ -356,7 +356,12 @@ export class GameRooms extends DurableObject {
     }
     session.lastSocialActionAt=now;
     const sql=this.ctx.storage.sql;
-    if(event==="profile:heartbeat") {\n      const heartbeatId=this.socialUserId(session.userId);\n      if(heartbeatId)sql.exec("UPDATE players SET last_seen=? WHERE user_id=?",now,heartbeatId);\n      return;\n    }\n    if(event==="profile:register") {
+    if(event==="profile:heartbeat") {
+      const heartbeatId=this.socialUserId(session.userId);
+      if(heartbeatId)sql.exec("UPDATE players SET last_seen=? WHERE user_id=?",now,heartbeatId);
+      return;
+    }
+    if(event==="profile:register") {
       const userId=this.socialUserId(data.userId);
       const username=sanitizeName(data.name).slice(0,16);
       const avatar=["⚔","🔥","❄","👑","☄","🐉","◈","✦","⬟","♜"].includes(data.avatar)?data.avatar:"⚔";
