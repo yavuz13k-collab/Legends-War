@@ -96,10 +96,10 @@
             <button class="home-trophy-card" data-screen="trophies-screen">
               <span class="home-trophy-icon">🏆</span><span class="home-trophy-copy"><small>KUPA YOLU</small><b><span id="home-trophy-count">0</span> KUPA</b><i class="home-trophy-track"><i id="home-trophy-progress"></i></i><em id="home-trophy-next">İlk ödüle doğru</em></span><i id="home-trophy-alert" class="reward-alert hidden">!</i><strong>›</strong>
             </button>
-            <button class="daily-gift-card" id="daily-gift-button">GÜNLÜK HEDİYEYİ AL</button><p id="daily-gift-status" class="daily-gift-status">Her gün farklı bir oyun içi hediye.</p><div class="home-resource-card"><div><small>TOPLAM İLERLEME</small><b id="home-level">SEVİYE 1</b></div><div class="home-xp-track"><i id="home-xp-progress"></i></div><p><span id="home-xp-label">0 / 100 XP</span><span id="home-match-count">0 MAÇ</span></p></div>
+            <div class="home-resource-card"><div><small>TOPLAM İLERLEME</small><b id="home-level">SEVİYE 1</b></div><div class="home-xp-track"><i id="home-xp-progress"></i></div><p><span id="home-xp-label">0 / 100 XP</span><span id="home-match-count">0 MAÇ</span></p></div>
             <div class="home-shortcut-grid">
               <button class="home-shortcut" data-screen="characters-screen"><span>⚔</span><b>SAVAŞÇILAR</b><small>Karakter seç</small></button>
-              <button class="home-shortcut" data-screen="shop-screen"><span>✨</span><b>KOSTÜM DÜKKÂNI</b><small>Görünüşleri aç</small></button>
+              <button class="home-shortcut" data-screen="shop-screen"><span>✨</span><b>DÜKKÂN</b><small>Kostüm ve ödüller</small></button>
               <button class="home-shortcut" data-screen="crates-screen"><span>🎁</span><b>KASALAR</b><small>Ödüllerini aç</small><i id="crate-shortcut-alert" class="reward-alert hidden">!</i></button>
               <button class="home-shortcut" data-screen="pass-screen"><span>⭐</span><b>XP ÖDÜLLERİ</b><small>İlerlemeni gör</small><i id="pass-shortcut-alert" class="reward-alert hidden">!</i></button>
             </div>
@@ -182,8 +182,8 @@
 
       <section class="screen panel-screen" id="shop-screen">
         <button class="back-btn" data-screen="menu-screen">← GERİ</button>
-        <div class="section-heading"><div><p class="eyebrow">GÖRÜNÜŞ ATÖLYESİ</p><h2>KOSTÜM DÜKKÂNI</h2></div><span class="count-pill">SADECE OYUN İÇİ ÖDÜL</span></div>
-        <p class="muted">Altın ve maçlardan kazandığın elmaslarla savaşçının görünüşünü değiştir. Gerçek para veya ödeme yok.</p>
+        <div class="section-heading"><div><p class="eyebrow">SAVAŞÇI PAZARI</p><h2>DÜKKÂN</h2></div><span class="count-pill">SADECE OYUN İÇİ ÖDÜL</span></div>
+        <p class="muted">Kostümlerini, özel görünümleri ve günlük ödüllerini burada bul. Alışveriş yalnızca oyun içi parayla yapılır.</p>
         <div class="shop-daily-gift"><span>🎁</span><div><b>GÜNLÜK HEDİYE</b><small>Her gün ücretsiz altın ve ödül kazan.</small></div><button id="shop-daily-gift-button" class="secondary-btn" type="button">HEDİYEYİ AL</button></div>
         <div id="shop-grid" class="shop-grid"></div>
         <div id="skin-equip-panel" class="skin-equip-panel hidden"><b id="skin-equip-title">Bu kostümü hangi savaşçıya giydirmek istiyorsun?</b><select id="skin-equip-character"></select><div><button id="confirm-skin-equip" class="primary-btn">BU SAVAŞÇIYA GİYDİR</button><button id="cancel-skin-equip" class="secondary-btn">VAZGEÇ</button></div></div>
