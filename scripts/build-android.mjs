@@ -6,7 +6,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const webDir = path.join(root, "www");
 await mkdir(webDir, { recursive: true });
 
-for (const file of ["index.html", "style.css", "shared.js", "icon.svg", "manifest.webmanifest", "service-worker.js", "pwa-register.js"]) {
+for (const file of ["index.html", "style.css", "shared.js", "icon.svg", "manifest.webmanifest", "service-worker.js", "pwa-register.js", "download.html", "download.js", "promo-preview.svg"]) {
   await cp(path.join(root, file), path.join(webDir, file));
 }
 await cp(path.join(root, "src"), path.join(webDir, "src"), { recursive: true });
