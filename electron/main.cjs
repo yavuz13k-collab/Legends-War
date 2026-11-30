@@ -34,7 +34,7 @@ async function startLocalServer() {
       const url = new URL(request.url || "/", "http://127.0.0.1");
       let pathname = decodeURIComponent(url.pathname);
       if (pathname === "/") pathname = "/index.html";
-      const target = path.resolve(root, pathname.replace(/^\\/+/, ""));
+      const target = path.resolve(root, pathname.replace(/^\/+/, ""));
       const relative = path.relative(root, target);
       if (relative.startsWith("..") || path.isAbsolute(relative)) {
         response.writeHead(403, { "Content-Type": "text/plain; charset=utf-8" });
