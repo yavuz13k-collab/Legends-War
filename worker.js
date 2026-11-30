@@ -221,7 +221,7 @@ export class GameRooms extends DurableObject {
     return session;
   }
 
-  webSocketMessage(ws, message) {
+  async webSocketMessage(ws, message) {
     let packet;
     try {
       const raw = typeof message === "string"
@@ -238,7 +238,7 @@ export class GameRooms extends DurableObject {
 
     const socialEvents = new Set(["profile:register","profile:heartbeat","friends:list","friends:search","friends:request","friends:respond","friends:remove","friends:block"]);
     if (socialEvents.has(packet.event)) {
-      this.handleSocialEvent(ws, session, packet.event, data);
+      await this.handleSocialEvent(ws, session, packet.event, data);
       return;
     }
 
@@ -349,7 +349,7 @@ export class GameRooms extends DurableObject {
 
   socialReply(ws,event,data={}) { this.send(ws,event,data); }
 
-  handleSocialEvent(ws,session,event,data) {
+  async handleSocialEvent(ws,session,event,data) {
     const now=Date.now();
     if(now-(session.lastSocialActionAt||0)<250 && event!=="friends:list") {
       this.socialReply(ws,"social:error",{message:"Biraz bekleyip tekrar dene."});return;
@@ -362,14 +362,20 @@ export class GameRooms extends DurableObject {
       return;
     }
     if(event==="profile:register") {
-      const userId=this.socialUserId(data.userId);
+      const token=String(data.token||"").toLowerCase();
       const username=sanitizeName(data.name).slice(0,16);
       const avatar=["⚔","🔥","❄","👑","☄","🐉","◈","✦","⬟","♜"].includes(data.avatar)?data.avatar:"⚔";
-      if(!userId||username.length<3){this.socialReply(ws,"social:error",{message:"Oyuncu kimliği veya adı geçersiz."});return;}
+      if(!/^[a-f0-9]{64}$/.test(token)||username.length<3){this.socialReply(ws,"social:error",{message:"Oyuncu profili geçersiz."});return;}
       try{
-        const existing=sql.exec("SELECT user_id FROM players WHERE user_id = ?",userId).toArray()[0];
-        if(existing)sql.exec("UPDATE players SET username=?,avatar=?,last_seen=? WHERE user_id=?",username,avatar,now,userId);
-        else sql.exec("INSERT INTO players(user_id,username,avatar,created_at,last_seen) VALUES(?,?,?,?,?)",userId,username,avatar,now,now);
+        const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token));
+        const tokenHash=[...new Uint8Array(digest)].map(value=>value.toString(16).padStart(2,"0")).join("");
+        let existing=sql.exec("SELECT user_id FROM players WHERE auth_token_hash=?",tokenHash).toArray()[0];
+        let userId=existing?.user_id;
+        if(userId)sql.exec("UPDATE players SET username=?,avatar=?,last_seen=? WHERE user_id=?",username,avatar,now,userId);
+        else{
+          userId=crypto.randomUUID();
+          sql.exec("INSERT INTO players(user_id,auth_token_hash,username,avatar,created_at,last_seen) VALUES(?,?,?,?,?,?)",userId,tokenHash,username,avatar,now,now);
+        }
         session.userId=userId;ws.serializeAttachment(session);
         this.socialReply(ws,"profile:ready",{userId,username,avatar});
         this.sendFriendList(ws,userId);
