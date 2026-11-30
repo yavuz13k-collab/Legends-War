@@ -178,8 +178,13 @@ function applyLanguage() {
 }
 function configureCanvasQuality() {
   const touch=window.matchMedia?.("(pointer: coarse)").matches||navigator.maxTouchPoints>0;
-  const compact=touch&&((navigator.hardwareConcurrency||4)<=4||Math.min(innerWidth,innerHeight)<430);
-  const scale=settings.graphics==="low"?.68:compact?.76:settings.graphics==="medium"?.9:1;
+  const cores=navigator.hardwareConcurrency||4;
+  const compact=touch&&(cores<=6||Math.min(innerWidth,innerHeight)<430);
+  const quality=settings.graphics==="low"?.76:settings.graphics==="medium"?.94:1.12;
+  const resolutionScale={"960x540":1,"1280x720":1280/960,"1366x768":1366/960};
+  const requested=settings.renderResolution==="auto"?(compact?.92:touch?1:Math.min(1.2,Math.max(1,window.devicePixelRatio||1))):(resolutionScale[settings.renderResolution]||1);
+  const smoothFactor=settings.performanceMode?.9:1;
+  const scale=Math.max(.55,Math.min(1.42,quality*requested*smoothFactor));
   const width=Math.round(GAME_CONFIG.canvasWidth*scale),height=Math.round(GAME_CONFIG.canvasHeight*scale);
   if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
   ctx.setTransform(scale,0,0,scale,0,0);
@@ -191,6 +196,7 @@ function saveSettings() {
   document.body.classList.toggle("quality-high",settings.graphics==="high");
   document.body.classList.toggle("effects-low",settings.effects==="low");
   document.body.classList.toggle("effects-high",settings.effects==="high");
+  document.body.classList.toggle("smooth-mode",settings.performanceMode);
   applyLanguage();
 }
 function saveProfile() {
@@ -331,7 +337,7 @@ function ensureSocialIdentity(){
 function registerSocialProfile(){
   const socket=connectSocket();if(!socket)return;
   if(!socket.connected)return;
-  socket.emit("profile:register",{token:ensureSocialIdentity(),name:profile.name,avatar:profile.avatar,countryCode:profile.countryCode||"TR",trophies:profile.trophies});
+  socket.emit("profile:register",{token:ensureSocialIdentity(),name:profile.name,avatar:profile.avatar});
 }
 function renderSocialRows(hostId,items,type){
   const host=$(hostId);if(!host)return;host.replaceChildren();
@@ -860,9 +866,26 @@ function playSound(kind,character=selectedCharacter()) {
   }
 }
 function playVoice(kind,character) { playSound(kind==="super"?"super":"skill",character); }
-function playAnimeShout() { /* Shouts intentionally replaced by designed combat SFX. */ }
-function playHurtVoice() { /* Character voice synthesis disabled; hit SFX are used instead. */ }
-function playBattleLine() { /* No speech synthesis: combat audio comes from action-specific sound effects. */ }
+function speakCombatLine(character,playerId,kind="battle") {
+  if(!settings.sound||!("speechSynthesis" in window)||typeof SpeechSynthesisUtterance==="undefined")return;
+  const now=performance.now(),key=String(playerId||character?.id||"fighter");
+  if(now-(state.voiceLineTimes[key]||0)<2300||window.speechSynthesis.speaking)return;
+  state.voiceLineTimes[key]=now;
+  const choices=Array.isArray(character?.voiceLines)?character.voiceLines:[];
+  const phrase=kind==="super"?(character?.superShout||"YAAH!"):kind==="hurt"?"Ah!":(choices[Math.floor(Math.random()*choices.length)]||"Haydi!");
+  const utterance=new SpeechSynthesisUtterance(phrase);
+  utterance.lang="tr-TR";
+  const voices=window.speechSynthesis.getVoices?.()||[];
+  const turkish=voices.find(voice=>/^tr/i.test(voice.lang));
+  if(turkish)utterance.voice=turkish;
+  utterance.pitch=Math.max(.65,Math.min(1.65,(character?.voicePitch||110)/110));
+  utterance.rate=kind==="super"?1.22:1.13;
+  utterance.volume=.58;
+  try{window.speechSynthesis.speak(utterance);}catch{}
+}
+function playAnimeShout(character,playerId) { speakCombatLine(character,playerId,"super"); }
+function playHurtVoice(player) { speakCombatLine(getCharacter(player.characterId),player.id,"hurt"); }
+function playBattleLine(character,playerId) { speakCombatLine(character,playerId,"battle"); }
 function setAmbient(enabled) {
   if(!enabled){
     if(state.ambient){try{window.clearInterval(state.ambient.timer);state.ambient.gain.gain.setTargetAtTime(.0001,state.audio.currentTime,.15);for(const osc of state.ambient.oscs||[state.ambient.osc])osc.stop(state.audio.currentTime+.5);}catch{}state.ambient=null;}
@@ -891,6 +914,8 @@ function setAmbient(enabled) {
 function applySettingsFromUI() {
   settings.language=normalizeSettings({...settings,language:$("language-select").value}).language;
   settings.graphics=$("graphics-select").value;
+  settings.renderResolution=$("render-resolution-select").value;
+  settings.performanceMode=$("performance-toggle").checked;
   settings.effects=$("effects-select").value;
   settings.sound=$("sound-toggle").checked;
   settings.music=$("music-toggle").checked;
@@ -900,12 +925,12 @@ function applySettingsFromUI() {
 }
 function addVfx(x,y,color,type,damage=0) {
   const touch=window.matchMedia?.("(pointer: coarse)").matches||navigator.maxTouchPoints>0;
-  const count=settings.effects==="low"?5:settings.effects==="high"?(touch?42:64):(touch?25:38);
-  const limit=settings.graphics==="low"?130:settings.graphics==="medium"?230:340;
+  const count=settings.performanceMode?(touch?3:6):settings.effects==="low"?5:settings.effects==="high"?(touch?32:48):(touch?18:28);
+  const limit=settings.performanceMode?82:settings.graphics==="low"?130:settings.graphics==="medium"?230:340;
   const ultimate=type==="skill4";
   state.vfx.push({x,y,color,type,life:0,maxLife:ultimate?1.42:type.startsWith("skill")?1.02:type==="heavy"?.9:.68,damage});
-  if(settings.effects!=="low"){
-    for(let i=0;i<count*(ultimate?2:1);i++){
+  if(settings.effects!=="low"||settings.performanceMode){
+    for(let i=0;i<count*(ultimate&&!settings.performanceMode?2:1);i++){
       const angle=Math.random()*Math.PI*2;
       const speed=(ultimate?125:85)+Math.random()*(ultimate?310:225);
       state.vfx.push({particle:true,x,y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,life:0,maxLife:.34+Math.random()*.52,color,size:(ultimate?3:2)+Math.random()*(ultimate?5:4)});
@@ -982,7 +1007,9 @@ function startArena(mode) {
   updateSkillButtons();showScreen("arena-screen");
   if(mode==="solo"){
     const botCharacter=selectBotCharacter(CHARACTERS,profile.selected,profile.trophies,profile.level);
-    const bot=createFighter("bot",botCharacter,2.7,0.1,"ARENA RAKİBİ");
+    const botNames=["Gece Avcısı","Kızıl Pençe","Demir Hayalet","Fırtına Lordu","Kül Savaşçısı","Kristal Muhafız","Gölge Ninja","Alev Kapanı","Son Muhafız","Mor Kasırga","Çelik Diş","Buz Yırtıcı"];
+    const botName=botNames[Math.floor(Math.random()*botNames.length)];
+    const bot=createFighter("bot",botCharacter,2.7,0.1,botName);
     const trophyFactor=Math.min(1,profile.trophies/2600);
     bot.powerScale=.78+trophyFactor*.28+Math.min(.1,profile.level*.004);
     bot.aiRank=Math.min(1,.25+trophyFactor*.65+profile.level*.006);
@@ -1655,11 +1682,11 @@ function drawStickman(player,now) {
   ctx.save();
   ctx.translate(point.x,point.y+bob);
   ctx.scale(scale*facing,scale);
-  ctx.rotate(lean);
+  ctx.rotate(lean+(kind==="spinKick"?Math.sin(progress*Math.PI)*.42:0));
   const stroke=(points,width,fill=color)=>{
     line(points,"#071019",width+7,0);
-    line(points,fill,width,settings.graphics==="low"?0:3);
-    line(points.map(([x,y])=>[x-1.2,y-1.2]),accent,Math.max(1.3,width*.16),settings.graphics==="low"?0:4);
+    line(points,fill,width,settings.performanceMode||settings.graphics==="low"?0:3);
+    line(points.map(([x,y])=>[x-1.2,y-1.2]),accent,Math.max(1.3,width*.16),settings.performanceMode||settings.graphics==="low"?0:4);
   };
   const fist=(x,y,r=9)=>{
     ctx.save();
@@ -1735,22 +1762,25 @@ function drawStickman(player,now) {
     ctx.save();ctx.globalAlpha=.76;plate([[-16,-109],[-40,-128],[-29,-96],[-12,-90]],"#352e55");ctx.restore();
     ctx.strokeStyle=accent;ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-5,-57);ctx.quadraticCurveTo(-37,-35,-28,-6);ctx.stroke();
   }
-  // Head is deliberately shown in strict side profile: one eye, forward brow and mask.
-  ctx.fillStyle="#101923";ctx.strokeStyle=accent;ctx.lineWidth=3;ctx.shadowColor=accent;ctx.shadowBlur=settings.graphics==="low"?0:7;
-  ctx.beginPath();ctx.moveTo(-6,-139);ctx.quadraticCurveTo(2,-155,20,-151);ctx.lineTo(34,-142);ctx.lineTo(44,-132);ctx.lineTo(34,-124);ctx.lineTo(28,-111);ctx.lineTo(6,-113);ctx.lineTo(-7,-124);ctx.closePath();ctx.fill();ctx.stroke();ctx.shadowBlur=0;
-  // Profile nose guard and single visible eye; the face never turns toward the camera.
-  plate([[22,-145],[39,-140],[48,-132],[36,-128],[25,-133]],"#263c4a");
-  ctx.fillStyle="#050a10";ctx.beginPath();ctx.ellipse(25,-140,7,3,0,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle=accent;ctx.shadowColor=accent;ctx.shadowBlur=settings.graphics==="low"?0:10;
-  ctx.beginPath();ctx.ellipse(28,-140,4,1.8,0,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+  // Larger, clearly separated side-profile helmet, jaw and single glowing eye.
+  ctx.fillStyle="#0b121b";ctx.strokeStyle=accent;ctx.lineWidth=4;ctx.shadowColor=accent;ctx.shadowBlur=settings.performanceMode||settings.graphics==="low"?0:8;
+  ctx.beginPath();ctx.moveTo(-10,-145);ctx.quadraticCurveTo(-5,-170,22,-171);ctx.quadraticCurveTo(45,-164,48,-145);ctx.lineTo(44,-132);ctx.lineTo(31,-120);ctx.lineTo(8,-120);ctx.lineTo(-8,-132);ctx.closePath();ctx.fill();ctx.stroke();ctx.shadowBlur=0;
+  plate([[-6,-145],[-2,-164],[19,-174],[40,-161],[47,-145],[25,-151],[11,-146]],"#263746");
+  // Forward brow, nose guard and a visible jaw line make the facing direction readable.
+  plate([[20,-150],[41,-146],[53,-137],[42,-132],[24,-137]],"#314b59");
+  ctx.strokeStyle=accent;ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(18,-124);ctx.lineTo(36,-126);ctx.lineTo(43,-134);ctx.stroke();
+  ctx.fillStyle="#050a10";ctx.beginPath();ctx.ellipse(30,-151,8,4,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=accent;ctx.shadowColor=accent;ctx.shadowBlur=settings.performanceMode||settings.graphics==="low"?0:9;
+  ctx.beginPath();ctx.ellipse(32,-151,5,2.2,0,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+  ctx.strokeStyle="#9ab0bb";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-5,-137);ctx.lineTo(-15,-128);ctx.lineTo(-6,-119);ctx.stroke();
   if(character.shape==="cinder"){plate([[-5,-139],[-18,-161],[-3,-153],[8,-166],[12,-146]],accent);}
   else if(character.shape==="mantis"){stroke([[2,-147],[-13,-164],[-22,-166]],4,accent);stroke([[9,-148],[-2,-166],[8,-177]],3,color);}
   else if(character.shape==="thorn"){plate([[-8,-138],[-24,-155],[-13,-151],[-4,-160],[4,-143]],color);}
   else if(character.shape==="specter"){ctx.globalAlpha=.6;ctx.strokeStyle=accent;ctx.lineWidth=2;ctx.beginPath();ctx.arc(13,-135,24,-2.5,1.7);ctx.stroke();ctx.globalAlpha=1;}
   // Combat guard stays active even at idle: two clenched fists near chin and throat.
-  let leadElbow=[25,-117],leadHand=[17,-137],rearElbow=[-28,-114],rearHand=[-8,-135];
+  let leadElbow=[27,-112],leadHand=[29,-126],rearElbow=[-29,-109],rearHand=[-12,-134];
   if(kind==="jab"||kind==="basic"||kind==="skill1"){
-    leadElbow=[35+17*pulse,-117-7*pulse];leadHand=[23+74*pulse,-135-4*pulse];
+    leadElbow=[38+17*pulse,-113-7*pulse];leadHand=[35+74*pulse,-131-4*pulse];
   }else if(kind==="runPunch"){
     leadElbow=[34+18*pulse,-105];leadHand=[31+82*pulse,-127-8*pulse];
   }else if(kind==="spinKick"){
@@ -1946,7 +1976,7 @@ function frame(timestamp) {
     const touch=window.matchMedia?.("(pointer: coarse)").matches||navigator.maxTouchPoints>0;
     const cores=navigator.hardwareConcurrency||4;
     const compact=touch&&(cores<=4||Math.min(innerWidth,innerHeight)<430);
-    const targetFps=settings.graphics==="low"?(touch?30:45):compact?36:touch?45:60;
+    const targetFps=settings.performanceMode?(touch?40:50):settings.graphics==="low"?(touch?30:45):compact?36:touch?45:60;
     const interval=1000/targetFps;
     if(!state.lastRender||timestamp-state.lastRender>=interval){
       const renderDt=state.lastRender?Math.min(.06,(timestamp-state.lastRender)/1000):dt;
