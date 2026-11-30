@@ -1856,7 +1856,10 @@ function frame(timestamp) {
     state.onlineAttackCd=Math.max(0,state.onlineAttackCd-dt);
     updateSkillHud();
     const touch=window.matchMedia?.("(pointer: coarse)").matches||navigator.maxTouchPoints>0;
-    const interval=settings.graphics==="low"||touch&&((navigator.hardwareConcurrency||4)<=4)?1000/GAME_CONFIG.touchFrameRate:settings.graphics==="medium"&&touch?1000/GAME_CONFIG.mediumTouchFrameRate:1000/GAME_CONFIG.desktopFrameRate;
+    const cores=navigator.hardwareConcurrency||4;
+    const compact=touch&&(cores<=4||Math.min(innerWidth,innerHeight)<430);
+    const targetFps=settings.graphics==="low"?(touch?30:45):compact?36:touch?45:60;
+    const interval=1000/targetFps;
     if(!state.lastRender||timestamp-state.lastRender>=interval){
       const renderDt=state.lastRender?Math.min(.06,(timestamp-state.lastRender)/1000):dt;
       renderGame(renderDt);state.lastRender=timestamp;
