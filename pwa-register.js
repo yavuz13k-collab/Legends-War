@@ -1,0 +1,4 @@
+window.addEventListener("beforeinstallprompt", event => { event.preventDefault(); window.__legendWarsInstallPrompt = event; });
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("/service-worker.js").catch(() => {}));
+}
