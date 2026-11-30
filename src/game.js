@@ -54,7 +54,7 @@ const settings=normalizeSettings(loadJson(SETTINGS_KEY,{}));
 
 const state={
   profile,settings,screen:"menu-screen",keys:new Set(),held:new Set(),stick:{x:0,z:0},pendingSkill:-1,pendingHeal:false,pendingJump:false,
-  socket:null,roomCode:"",onlineRoom:null,mode:"solo",localGame:null,resultShown:false,lastFrame:performance.now(),socialHeartbeat:null,
+  socket:null,roomCode:"",onlineRoom:null,mode:"solo",localGame:null,resultShown:false,lastFrame:performance.now(),socialHeartbeat:null,profileReady:false,
   cameraShake:0,hitStopUntil:0,vfx:[],floatingTexts:[],animations:Object.create(null),comboIndex:Object.create(null),audio:null,ambient:null,lastNetworkSend:0,matchIntroUntil:0,
   joystickPointer:null,buttonPointers:new Map(),renderPositions:Object.create(null),currentMap:MAPS[0],lastRender:0,onlineAttackCd:0,onlineSuperCharge:null,voiceCooldowns:Object.create(null),voiceLineTimes:Object.create(null),superOwnerId:null,pendingSkinId:null,rebindAction:null,emoteBubbles:[]
 };
@@ -1248,8 +1248,8 @@ function connectSocket() {
     state.socket = window.io
       ? window.io({reconnection:true,timeout:8000})
       : new BrowserRoomSocket();
-    state.socket.on("connect",()=>{$("online-status").textContent=t("connected");registerSocialProfile();if(state.socialHeartbeat)clearInterval(state.socialHeartbeat);state.socialHeartbeat=setInterval(()=>{if(state.socket?.connected)state.socket.emit("profile:heartbeat",{});},30000);});
-    state.socket.on("profile:ready",({userId})=>{if(userId){profile.socialId=userId;saveProfile();}$("friends-status").textContent="Oyuncu profili sunucuya bağlandı.";requestFriendsList();});
+    state.socket.on("connect",()=>{state.profileReady=false;$("online-status").textContent=t("connected");registerSocialProfile();if(state.socialHeartbeat)clearInterval(state.socialHeartbeat);state.socialHeartbeat=setInterval(()=>{if(state.socket?.connected)state.socket.emit("profile:heartbeat",{});},30000);});
+    state.socket.on("profile:ready",({userId})=>{state.profileReady=!!userId;if(userId){profile.socialId=userId;saveProfile();}$("friends-status").textContent="Oyuncu profili sunucuya bağlandı.";requestFriendsList();});
     state.socket.on("friends:list:result",renderFriends);
     state.socket.on("leaderboard:result",(result)=>{const {scope,players,disclaimer}=result;const host=$("leaderboard-list");if(!host)return;host.replaceChildren();if(!players?.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="Henüz sıralamada oyuncu yok. İlk oyuncu sen ol!";host.append(empty);}else players.forEach((player,index)=>{const row=document.createElement("div");row.className="leaderboard-row";const rank=document.createElement("b");rank.textContent="#"+(index+1);const avatar=document.createElement("span");avatar.textContent=player.avatar||"⚔";const name=document.createElement("strong");name.textContent=player.name;const score=document.createElement("b");score.textContent=Number(player.trophies||0).toLocaleString("tr-TR")+" 🏆";row.append(rank,avatar,name,score);host.append(row);});$("leaderboard-message").textContent=(scope==="world"?"Dünya sıralaması":"Türkiye sıralaması")+" · "+(players?.length||0)+" oyuncu · Günde 3 kez yenilenir"+(result.updatedAt?" · Son güncelleme: "+new Date(result.updatedAt).toLocaleString("tr-TR"):"")+(result.refreshAt?" · Sonraki: "+new Date(result.refreshAt).toLocaleString("tr-TR"):"")+". "+disclaimer;});
     state.socket.on("friends:search:results",({players})=>{renderSocialRows("friends-search-results",players,"search");$("friends-status").textContent=(players?.length||0)+" oyuncu bulundu.";});
@@ -1278,30 +1278,45 @@ function connectSocket() {
       const won=data.winnerId===null?null:data.winnerId===state.socket.id;
       finishMatch(won,data.reason||"knockout");
     });
-    state.socket.on("disconnect",()=>{$("online-status").textContent="Connection lost. Reconnecting…";});
+    state.socket.on("disconnect",()=>{state.profileReady=false;$("online-status").textContent="Connection lost. Reconnecting…";});
   }
   return state.socket;
 }
+function afterProfileReady(socket,callback) {
+  const run=()=>{
+    if(state.profileReady){callback();return;}
+    socket.once("profile:ready",()=>{if(state.profileReady)callback();});
+  };
+  if(socket.connected)run();
+  else socket.once("connect",run);
+}
 function quickMatch(){
   const socket=connectSocket();if(!socket)return;
-  $("online-status").textContent="Rakip aranıyor…";
+  $("online-status").textContent="Oyuncu profili hazırlanıyor…";
   $("room-code-box").classList.add("hidden");
-  const send=()=>socket.emit("match:quick",{name:profile.name,characterId:profile.selected});
-  if(socket.connected)send();
-  else socket.once("connect",send);
+  afterProfileReady(socket,()=>{
+    $("online-status").textContent="Rakip aranıyor…";
+    socket.emit("match:quick",{name:profile.name,characterId:profile.selected});
+  });
 }
 function createRoom() {
   const socket=connectSocket();if(!socket)return;
   $("room-code-box").classList.add("hidden");
-  $("online-status").textContent="Creating room…";
-  socket.emit("room:create",{name:profile.name,characterId:profile.selected});
+  $("online-status").textContent="Oyuncu profili hazırlanıyor…";
+  afterProfileReady(socket,()=>{
+    $("online-status").textContent="Oda oluşturuluyor…";
+    socket.emit("room:create",{name:profile.name,characterId:profile.selected});
+  });
 }
 function joinRoom() {
   const socket=connectSocket();if(!socket)return;
   const code=$("room-code").value.replace(/\D/g,"");
   if(!/^\d{6}$/.test(code)){$("online-status").textContent=t("invalid_code");return;}
-  $("online-status").textContent="Joining room…";
-  socket.emit("room:join",{code,name:profile.name,characterId:profile.selected});
+  $("online-status").textContent="Oyuncu profili hazırlanıyor…";
+  afterProfileReady(socket,()=>{
+    $("online-status").textContent="Odaya katılınıyor…";
+    socket.emit("room:join",{code,name:profile.name,characterId:profile.selected});
+  });
 }
 function sendOnlineInput(now) {
   if(!state.socket?.connected||state.onlineRoom?.status!=="playing")return;
