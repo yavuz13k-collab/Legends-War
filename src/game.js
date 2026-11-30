@@ -53,7 +53,7 @@ const settings=normalizeSettings(loadJson(SETTINGS_KEY,{}));
 
 const state={
   profile,settings,screen:"menu-screen",keys:new Set(),held:new Set(),stick:{x:0,z:0},pendingSkill:-1,pendingHeal:false,pendingJump:false,
-  socket:null,roomCode:"",onlineRoom:null,mode:"solo",localGame:null,resultShown:false,lastFrame:performance.now(),
+  socket:null,roomCode:"",onlineRoom:null,mode:"solo",localGame:null,resultShown:false,lastFrame:performance.now(),socialHeartbeat:null,
   cameraShake:0,hitStopUntil:0,vfx:[],floatingTexts:[],animations:Object.create(null),audio:null,ambient:null,lastNetworkSend:0,matchIntroUntil:0,
   joystickPointer:null,buttonPointers:new Map(),renderPositions:Object.create(null),currentMap:MAPS[0],lastRender:0,onlineAttackCd:0,onlineSuperCharge:null,voiceCooldowns:Object.create(null),voiceLineTimes:Object.create(null),superOwnerId:null,pendingSkinId:null,rebindAction:null,emoteBubbles:[]
 };
@@ -1143,7 +1143,7 @@ function connectSocket() {
     state.socket = window.io
       ? window.io({reconnection:true,timeout:8000})
       : new BrowserRoomSocket();
-    state.socket.on("connect",()=>{$("online-status").textContent=t("connected");registerSocialProfile();});
+    state.socket.on("connect",()=>{$("online-status").textContent=t("connected");registerSocialProfile();if(state.socialHeartbeat)clearInterval(state.socialHeartbeat);state.socialHeartbeat=setInterval(()=>{if(state.socket?.connected)state.socket.emit("profile:heartbeat",{});},30000);});
     state.socket.on("profile:ready",()=>{$("friends-status").textContent="Oyuncu profili sunucuya bağlandı.";requestFriendsList();});
     state.socket.on("friends:list:result",renderFriends);
     state.socket.on("friends:search:results",({players})=>{renderSocialRows("friends-search-results",players,"search");$("friends-status").textContent=(players?.length||0)+" oyuncu bulundu.";});
