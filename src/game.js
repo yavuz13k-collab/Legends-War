@@ -55,7 +55,7 @@ const settings=normalizeSettings(loadJson(SETTINGS_KEY,{}));
 const state={
   profile,settings,screen:"menu-screen",keys:new Set(),held:new Set(),stick:{x:0,z:0},pendingSkill:-1,pendingHeal:false,pendingJump:false,
   socket:null,roomCode:"",onlineRoom:null,mode:"solo",localGame:null,resultShown:false,lastFrame:performance.now(),socialHeartbeat:null,
-  cameraShake:0,hitStopUntil:0,vfx:[],floatingTexts:[],animations:Object.create(null),audio:null,ambient:null,lastNetworkSend:0,matchIntroUntil:0,
+  cameraShake:0,hitStopUntil:0,vfx:[],floatingTexts:[],animations:Object.create(null),comboIndex:Object.create(null),audio:null,ambient:null,lastNetworkSend:0,matchIntroUntil:0,
   joystickPointer:null,buttonPointers:new Map(),renderPositions:Object.create(null),currentMap:MAPS[0],lastRender:0,onlineAttackCd:0,onlineSuperCharge:null,voiceCooldowns:Object.create(null),voiceLineTimes:Object.create(null),superOwnerId:null,pendingSkinId:null,rebindAction:null,emoteBubbles:[]
 };
 
@@ -245,37 +245,43 @@ function paletteFor(character,skinId=characterSkin(character.id)) {
   return {color:skin.color||character.color,accent:skin.accent||character.accent};
 }
 function fighterSvg(character,skinId=characterSkin(character.id)) {
-  const palette=paletteFor(character,skinId);
-  const color=palette.color,accent=palette.accent;
-  const detail={
-    abyss:'<path d="M111 77 L138 58 L132 91 L153 105 L126 111 Z" fill="'+accent+'" opacity=".9"/><path d="M57 84 L38 67 L43 100 L24 119 L59 112 Z" fill="'+color+'" stroke="'+accent+'" stroke-width="3"/><path d="M96 132 Q134 145 144 178 L126 194 Q117 159 88 150" fill="none" stroke="'+accent+'" stroke-width="7" stroke-linecap="round"/>',
-    bastion:'<path d="M107 72 L143 65 L154 95 L130 116 L101 101 Z" fill="'+color+'" stroke="'+accent+'" stroke-width="4"/><path d="M54 74 L35 49 L25 87 L46 104 Z" fill="#283044" stroke="'+accent+'" stroke-width="3"/><path d="M119 111 L151 119 L144 145 L114 139 Z" fill="#7f8ba0" stroke="'+accent+'" stroke-width="3"/>',
-    cinder:'<path d="M62 65 L40 24 L69 45 L80 17 L91 62 Z" fill="'+accent+'" stroke="'+color+'" stroke-width="3"/><path d="M112 80 L147 70 L153 104 L123 119 L103 102 Z" fill="#3d2830" stroke="'+accent+'" stroke-width="4"/><path d="M95 147 Q137 171 124 202" fill="none" stroke="'+accent+'" stroke-width="8" stroke-linecap="round"/>',
-    thorn:'<path d="M63 73 L43 42 L48 84 L23 97 L56 108 Z" fill="'+color+'" stroke="'+accent+'" stroke-width="3"/><path d="M111 78 L139 58 L134 96 L154 111 L124 113 Z" fill="#344738" stroke="'+accent+'" stroke-width="3"/><path d="M97 143 Q139 149 152 183" fill="none" stroke="'+accent+'" stroke-width="6" stroke-linecap="round"/><path d="M130 176 L150 164 L145 192 Z" fill="'+color+'" stroke="'+accent+'" stroke-width="2"/>',
-    mantis:'<path d="M57 79 L22 35 L32 88 L9 117 L53 105 Z" fill="'+color+'" stroke="'+accent+'" stroke-width="3"/><path d="M117 78 L151 38 L138 94 L169 112 L125 111 Z" fill="'+accent+'" stroke="'+color+'" stroke-width="3"/><path d="M104 127 L151 108 L137 151 L116 146 Z" fill="#4b4a59" stroke="'+accent+'" stroke-width="3"/>',
-    specter:'<path d="M60 75 L27 47 L36 92 L12 113 L55 105 Z" fill="#252538" stroke="'+accent+'" stroke-width="3"/><path d="M118 80 L153 56 L145 103 L172 119 L129 111 Z" fill="'+color+'" stroke="'+accent+'" stroke-width="3"/><path d="M94 146 Q146 153 153 202" fill="none" stroke="'+accent+'" stroke-width="8" stroke-linecap="round"/><circle cx="153" cy="203" r="9" fill="'+color+'" stroke="'+accent+'" stroke-width="3"/>'
-  }[character.shape]||"";
-  const face={
-    abyss:'<path d="M75 39 L86 42 L78 46 Z M94 42 L105 39 L102 46 Z" fill="'+accent+'" stroke="#06111a" stroke-width="1.5"/><path d="M79 51 L84 54 L88 51 L92 54 L98 50" fill="none" stroke="'+accent+'" stroke-width="2.2" stroke-linecap="round"/><path d="M72 44 L68 47 M108 44 L112 47" stroke="'+color+'" stroke-width="2"/>',
-    bastion:'<path d="M74 38 L106 38 L102 46 L78 46 Z" fill="#070a13" stroke="'+accent+'" stroke-width="1.8"/><path d="M78 42 L85 42 M95 42 L102 42" stroke="'+accent+'" stroke-width="2.5"/><path d="M82 52 L98 52 M85 55 L95 55" stroke="#d7ddeb" stroke-width="1.8" stroke-linecap="round"/>',
-    cinder:'<path d="M75 39 L86 42 L79 46 Z M94 42 L105 39 L101 46 Z" fill="'+accent+'"/><path d="M77 50 L82 54 L86 50 L90 55 L94 50 L99 53 L103 49" fill="none" stroke="'+accent+'" stroke-width="2.5" stroke-linejoin="miter"/><path d="M72 36 L76 30 L80 37 M100 37 L105 29 L108 38" fill="none" stroke="'+color+'" stroke-width="2"/>',
-    thorn:'<path d="M75 40 L86 43 L78 47 Z M94 43 L105 40 L102 47 Z" fill="'+accent+'"/><path d="M78 51 L83 54 L87 51 L91 54 L96 51 L101 53" fill="none" stroke="'+accent+'" stroke-width="2.2"/><path d="M70 46 L75 44 M105 44 L110 46 M87 32 L90 27 L93 32" fill="none" stroke="'+color+'" stroke-width="2.2"/>',
-    mantis:'<path d="M75 40 L85 42 L78 45 Z M95 42 L105 40 L102 45 Z" fill="'+accent+'"/><circle cx="90" cy="35" r="2.8" fill="'+accent+'"/><path d="M80 51 L90 55 L100 51" fill="none" stroke="'+accent+'" stroke-width="2.2"/><path d="M72 34 L78 29 L82 35 M98 35 L102 29 L108 34" fill="none" stroke="'+color+'" stroke-width="2"/>',
-    specter:'<path d="M77 36 Q83 33 86 39 L84 49 Q79 47 77 36 M94 39 Q98 33 103 36 L103 47 Q98 49 96 45 Z" fill="'+accent+'"/><path d="M84 53 Q90 48 96 53 Q90 59 84 53" fill="none" stroke="'+accent+'" stroke-width="2.4"/><path d="M90 32 L90 27" stroke="'+color+'" stroke-width="2.4"/>'
-  }[character.shape]||'<path d="M78 41 L86 44 M94 44 L102 41" stroke="'+accent+'" stroke-width="3"/>';
-  return '<svg class="fighter-svg" viewBox="0 0 180 230" role="img" aria-label="'+character.name+' creature fighter with a unique face and hybrid armor">'+
-    '<ellipse cx="90" cy="211" rx="37" ry="7" fill="#000" opacity=".38"/>'+
-    '<circle cx="90" cy="116" r="68" fill="'+color+'" opacity=".08"/>'+detail+
-    '<g fill="none" stroke="#0b1220" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"><path d="M90 64 L90 130 M83 76 L60 103 L43 132 M97 76 L120 103 L138 131 M86 128 L72 164 L58 204 M94 128 L108 164 L124 204"/></g>'+
-    '<g fill="none" stroke="'+color+'" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"><path d="M90 64 L90 130 M83 76 L60 103 L43 132 M97 76 L120 103 L138 131 M86 128 L72 164 L58 204 M94 128 L108 164 L124 204"/></g>'+
-    '<path d="M104 75 L128 72 L139 91 L121 105 L101 98 Z" fill="#111b2a" stroke="'+accent+'" stroke-width="3"/><circle cx="124" cy="87" r="4" fill="'+accent+'"/>'+
-    '<path d="M83 78 L97 78" stroke="'+accent+'" stroke-width="4" stroke-linecap="round"/>'+
-    '<circle cx="60" cy="103" r="4" fill="'+accent+'"/><circle cx="120" cy="103" r="4" fill="'+accent+'"/>'+
-    '<circle cx="72" cy="164" r="4" fill="'+accent+'"/><circle cx="108" cy="164" r="4" fill="'+accent+'"/>'+
-    '<path d="M48 204 L64 204 M116 204 L132 204" fill="none" stroke="'+accent+'" stroke-width="6" stroke-linecap="round"/>'+
-    '<circle cx="90" cy="42" r="17" fill="#101722" stroke="'+accent+'" stroke-width="4"/>'+
-    '<path d="M79 31 Q90 25 101 31" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="2" stroke-linecap="round"/>'+face+
-    '</svg>';
+  const {color,accent}=paletteFor(character,skinId);
+  const profiles={
+    abyss:'<path d="M88 96 L64 75 L80 111 L62 124 L100 119 Z" fill="'+color+'" stroke="'+accent+'" stroke-width="3"/><path d="M109 111 Q82 150 61 188" fill="none" stroke="'+accent+'" stroke-width="8" stroke-linecap="round"/><path d="M61 188 L48 174 L68 180 Z" fill="'+accent+'"/>',
+    bastion:'<path d="M92 96 L63 88 L58 120 L91 130 Z" fill="#526177" stroke="'+accent+'" stroke-width="4"/><path d="M112 111 L143 99 L155 126 L127 143 Z" fill="'+color+'" stroke="'+accent+'" stroke-width="4"/>',
+    cinder:'<path d="M111 50 L96 14 L121 37 L132 5 L143 41 L164 22 L151 58 Z" fill="'+accent+'" stroke="'+color+'" stroke-width="3"/><path d="M107 114 L74 94 L83 135 L111 141 Z" fill="#55292a" stroke="'+accent+'" stroke-width="3"/>',
+    thorn:'<path d="M105 108 L78 76 L83 116 L58 132 L103 132 Z" fill="'+color+'" stroke="'+accent+'" stroke-width="3"/><path d="M115 108 L145 82 L140 126 L165 138 L123 139 Z" fill="#284d37" stroke="'+accent+'" stroke-width="3"/><path d="M85 154 Q60 183 49 205" fill="none" stroke="'+accent+'" stroke-width="5"/>',
+    mantis:'<path d="M105 105 L70 58 L87 112 L58 138 L106 132 Z" fill="'+color+'" stroke="'+accent+'" stroke-width="3"/><path d="M123 106 L155 57 L145 119 L179 139 L130 137 Z" fill="'+accent+'" stroke="'+color+'" stroke-width="3"/>',
+    specter:'<path d="M106 100 Q69 71 59 91 Q83 115 58 145 L108 137 Z" fill="#26243a" stroke="'+accent+'" stroke-width="3"/><path d="M123 110 Q154 91 172 108 Q153 134 183 154 L130 143 Z" fill="'+color+'" stroke="'+accent+'" stroke-width="3"/><path d="M108 156 Q75 184 89 214" fill="none" stroke="'+accent+'" stroke-width="7"/>'
+  };
+  const crest=profiles[character.shape]||"";
+  return '<svg class="fighter-svg fighter-svg-side" viewBox="0 0 220 250" role="img" aria-label="'+character.name+' yan profilden zırhlı savaşçı">'+
+    '<defs><linearGradient id="armor-'+character.id+'" x1="0" y1="0" x2="1" y2="1"><stop stop-color="'+accent+'"/><stop offset=".42" stop-color="'+color+'"/><stop offset="1" stop-color="#101722"/></linearGradient></defs>'+
+    '<ellipse cx="112" cy="235" rx="58" ry="10" fill="#000" opacity=".48"/>'+
+    '<path d="M101 161 L83 192 L63 220 L78 229 L100 211 L121 184" fill="none" stroke="#111923" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>'+
+    '<path d="M117 161 L132 191 L158 207 L176 209 L182 195 L157 185 L145 156" fill="none" stroke="#111923" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/>'+
+    '<path d="M101 161 L83 192 L63 220 L78 229 L100 211 L121 184" fill="none" stroke="url(#armor-'+character.id+')" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>'+
+    '<path d="M117 161 L132 191 L158 207 L176 209" fill="none" stroke="url(#armor-'+character.id+')" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>'+
+    '<path d="M96 93 L125 91 L146 119 L136 174 L105 182 L82 153 L82 119 Z" fill="#111923" stroke="'+accent+'" stroke-width="4"/>'+
+    '<path d="M101 101 L128 101 L138 124 L128 156 L101 163 L90 139 Z" fill="url(#armor-'+character.id+')" stroke="'+accent+'" stroke-width="2.5"/>'+
+    '<path d="M107 113 L132 119 L125 143 L103 139 Z" fill="#0c1720" stroke="'+accent+'" stroke-width="2"/>'+
+    '<path d="M95 98 L76 91 L65 111 L89 128 Z" fill="'+color+'" stroke="'+accent+'" stroke-width="3"/>'+
+    '<path d="M126 100 L150 86 L164 105 L143 125 Z" fill="'+color+'" stroke="'+accent+'" stroke-width="3"/>'+
+    '<path d="M126 103 L149 82 L160 67" fill="none" stroke="#111923" stroke-width="12" stroke-linecap="round"/>'+
+    '<path d="M126 103 L149 82 L160 67" fill="none" stroke="url(#armor-'+character.id+')" stroke-width="7" stroke-linecap="round"/>'+
+    '<path d="M154 67 L166 58 L179 65 L177 78 L164 83 L153 77 Z" fill="#172330" stroke="'+accent+'" stroke-width="3"/>'+
+    '<path d="M166 64 L175 65" stroke="'+accent+'" stroke-width="3" stroke-linecap="round"/>'+
+    '<path d="M89 101 L68 81 L51 87 L60 105 L83 119" fill="none" stroke="#111923" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>'+
+    '<path d="M89 101 L68 81 L51 87 L60 105 L83 119" fill="none" stroke="'+color+'" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>'+
+    '<path d="M48 79 L37 72 L25 80 L29 93 L43 98 L54 90 Z" fill="#172330" stroke="'+accent+'" stroke-width="3"/>'+
+    '<path d="M32 79 L42 78 M31 86 L43 85 M35 92 L45 91" stroke="'+accent+'" stroke-width="2" stroke-linecap="round"/>'+
+    '<path d="M123 59 Q139 42 160 51 L176 65 L171 86 L151 98 L129 88 L120 72 Z" fill="#111923" stroke="'+accent+'" stroke-width="4"/>'+
+    '<path d="M143 54 Q164 47 178 66 L191 72 L176 81 L154 76 Z" fill="url(#armor-'+character.id+')" stroke="'+accent+'" stroke-width="2.5"/>'+
+    '<path d="M166 66 L177 65" stroke="'+accent+'" stroke-width="4" stroke-linecap="round"/><path d="M160 74 L171 74" stroke="#05090e" stroke-width="4" stroke-linecap="round"/>'+
+    '<path d="M124 58 L109 40 L129 47 L140 24 L147 51" fill="'+color+'" stroke="'+accent+'" stroke-width="3"/>'+crest+
+    '<path d="M102 127 L89 143 L97 154 L110 143 M134 128 L147 144 L140 156 L128 145" fill="none" stroke="'+accent+'" stroke-width="3"/>'+
+    '<path d="M67 221 L54 228 L77 234 L88 225 M168 207 L183 204 L193 214 L177 218" fill="#101a24" stroke="'+accent+'" stroke-width="3"/>'+
+  '</svg>';
 }
 function renderHomeHero() {
   const character=selectedCharacter();
@@ -811,7 +817,7 @@ function playSound(kind,character=selectedCharacter()) {
   const pitch=Math.max(.78,Math.min(1.3,(character?.voicePitch||110)/110));
   const presets={
     hit:{start:260,end:118,duration:.16,volume:.15,wave:"triangle"},
-    swing:{start:520,end:210,duration:.12,volume:.085,wave:"sawtooth"},
+    swing:{start:520,end:210,duration:.12,volume:.085,wave:"sawtooth"},\n    kick:{start:310,end:95,duration:.2,volume:.13,wave:"triangle"},
     skill:{start:520,end:980,duration:.28,volume:.12,wave:"sawtooth"},
     super:{start:760,end:1420,duration:.72,volume:.19,wave:"sawtooth"},
     hazard:{start:145,end:55,duration:.28,volume:.12,wave:"square"},
@@ -934,11 +940,16 @@ function onCombatFx(event) {
   addVfx(point.x,point.y-52,color,event.action,event.damage>0?event.damage:0);
   if(event.damage>0){playSound("hit",getCharacter(target.characterId));playHurtVoice(target);}
   else if(event.action==="heal")playSound("heal");
-  if(attacker)state.animations[attacker.id]={kind:event.action,until:performance.now()+(event.action==="skill4"?900:420)};
+  if(attacker){
+    if(event.action==="basic"){
+      const sequence=["jab","frontKick","spinKick","runPunch"];
+      const index=state.comboIndex[attacker.id]||0;
+      state.animations[attacker.id]={kind:sequence[index%sequence.length],until:performance.now()+([360,590,720,500][index%sequence.length])};
+      state.comboIndex[attacker.id]=(index+1)%sequence.length;
+    }else state.animations[attacker.id]={kind:event.action,until:performance.now()+(event.action==="skill4"?900:420)};
+  }
   if(event.damage>0)state.animations[target.id]={kind:"hit",until:performance.now()+(event.damage>=95?650:280)};
-  if(event.damage>0&&settings.shake)state.cameraShake=Math.max(state.cameraShake,Math.min(18,4+event.damage*.12));
 }
-
 function showMatchIntro() {
   const players=getRenderedPlayers();
   if(players.length<2)return false;
@@ -1102,11 +1113,15 @@ function advanceSuperCharge(player,target,dt) {
 }
 function soloBasic(attacker,target) {
   if(attacker.attackCd>0||performance.now()<(attacker.stunnedUntil||0))return;
-  attacker.attackCd=.48;
-  attacker.attackAnim=.28;
-  state.animations[attacker.id]={kind:"basic",until:performance.now()+300};
-  playSound("swing",getCharacter(attacker.characterId));
-  playBattleLine(getCharacter(attacker.characterId),attacker.id);
+  attacker.attackCd=.56;
+  attacker.attackAnim=.42;
+  const sequence=["jab","frontKick","spinKick","runPunch"];
+  const combo=(attacker.attackComboIndex||0)%sequence.length;
+  const kind=sequence[combo];
+  attacker.attackComboIndex=(combo+1)%sequence.length;
+  state.animations[attacker.id]={kind,until:performance.now()+({jab:360,frontKick:590,spinKick:720,runPunch:500}[kind])};
+  playSound(kind==="jab"?"swing":"kick",getCharacter(attacker.characterId));
+  if(kind==="runPunch"&&!attacker.moving)attacker.x=Math.max(-4.4,Math.min(4.4,attacker.x+(attacker.facing||1)*.16));
   const range=getCharacter(attacker.characterId).basicRange||1.6;
   const close=Math.abs(attacker.x-target.x)<range&&Math.abs(attacker.z-target.z)<1.05&&Math.abs(attacker.y-target.y)<1.4;
   if(close){
@@ -1612,8 +1627,7 @@ function drawCharacterFace(character,color,accent,now) {
 function drawStickman(player,now) {
   const character=getCharacter(player.characterId);
   const isLocal=player.id==="you"||player.id===state.socket?.id;
-  const palette=paletteFor(character,isLocal?characterSkin(character.id):"classic");
-  const color=palette.color,accent=palette.accent;
+  const {color,accent}=paletteFor(character,isLocal?characterSkin(character.id):"classic");
   const point=screenPoint(player,state.cameraX||0),scale=point.scale;
   const previous=state.renderPositions[player.id];
   const dx=previous?player.x-previous.x:0,dz=previous?player.z-previous.z:0;
@@ -1621,145 +1635,153 @@ function drawStickman(player,now) {
   state.renderPositions[player.id]={x:player.x,z:player.z};
   const anim=state.animations[player.id];
   const kind=anim&&anim.until>now?anim.kind:"idle";
-  const duration=kind==="skill4"?1:kind==="basic"?.3:.48;
+  const durations={jab:.34,frontKick:.58,spinKick:.72,runPunch:.48,skill1:.48,skill2:.55,skill3:.55,skill4:1,charge:2,hit:.4};
+  const duration=durations[kind]||.5;
   const progress=anim&&anim.until>now?Math.max(0,Math.min(1,1-(anim.until-now)/(duration*1000))):0;
-  const punch=Math.sin(progress*Math.PI);
-  const step=Math.sin(now*.014+player.x*2)*motion;
+  const pulse=Math.sin(progress*Math.PI);
   const breath=Math.sin(now*.003+(character.voicePitch||100)*.04);
-  const charging=!!player.superCharge||(isLocal&&!!state.onlineSuperCharge);
-  const charge=player.superCharge?Math.min(1,player.superCharge.elapsed/2):isLocal&&state.onlineSuperCharge?Math.min(1,state.onlineSuperCharge.elapsed/2):0;
+  const charging=!!player.superCharge||(player.id==="you"||player.id===state.socket?.id)&&!!state.onlineSuperCharge;
+  const charge=player.superCharge?Math.min(1,player.superCharge.elapsed/2):player.id===state.socket?.id&&state.onlineSuperCharge?Math.min(1,state.onlineSuperCharge.elapsed/2):0;
   const facing=player.facing||1;
   const hit=kind==="hit"||(player.hitFlash||0)>0;
   const stunned=performance.now()<(player.stunnedUntil||0);
-  const lean=stunned?.62:kind==="basic"?-.12*punch:kind==="skill2"?-.18*punch:hit?.22:(character.flight?player.flightTilt||0:0);
-  const bob=(player.y||0)*-74+breath*1.4+Math.abs(step)*1.2+(character.flight?Math.sin(now*.004+(player.flightPhase||0))*5:0);
-
+  const running=motion>.12||kind==="runPunch";
+  const run=Math.sin(now*.018+player.x*2)*Math.max(.22,motion);
+  const bob=(player.y||0)*-74+Math.sin(now*.004+(character.voicePitch||90)*.02)*1.1+Math.abs(run)*1.5+(character.flight?Math.sin(now*.004+(player.flightPhase||0))*4:0);
+  const kick=kind==="frontKick"||kind==="spinKick";
+  const spin=kind==="spinKick"?pulse:0;
+  const lean=stunned?.5:kind==="runPunch"?-.22*pulse:kind==="frontKick"?-.08*pulse:kind==="spinKick"?-.18*pulse:kind==="jab"?-.1*pulse:hit?.18:(character.flight?player.flightTilt||0:0);
   ctx.save();
   ctx.translate(point.x,point.y+bob);
   ctx.scale(scale*facing,scale);
   ctx.rotate(lean);
-
-  // Ground shadow and a compact charge aura leave the thin silhouette readable.
-  ctx.fillStyle="#00000088";
-  ctx.beginPath();ctx.ellipse(0,4,22+motion*6,6,0,0,Math.PI*2);ctx.fill();
-  if(motion>.16&&settings.effects!=="low"){
-    ctx.save();ctx.globalAlpha=.18+motion*.2;ctx.strokeStyle=accent;ctx.lineWidth=2;ctx.shadowColor=accent;ctx.shadowBlur=settings.graphics==="low"?0:7;
-    for(let trail=0;trail<3;trail++){const y=-35-trail*13;ctx.beginPath();ctx.moveTo(-facing*(20+trail*5),y);ctx.lineTo(-facing*(35+trail*8),y+Math.sin(now*.02+trail)*3);ctx.stroke();}
+  const stroke=(points,width,fill=color)=>{
+    line(points,"#071019",width+7,0);
+    line(points,fill,width,settings.graphics==="low"?0:3);
+    line(points.map(([x,y])=>[x-1.2,y-1.2]),accent,Math.max(1.3,width*.16),settings.graphics==="low"?0:4);
+  };
+  const fist=(x,y,r=9)=>{
+    ctx.save();
+    ctx.fillStyle="#0b121b";ctx.strokeStyle=accent;ctx.lineWidth=2.4;
+    ctx.shadowColor=accent;ctx.shadowBlur=settings.graphics==="low"?0:6;
+    ctx.beginPath();ctx.roundRect(x-r,y-r,r*2,r*2,4);ctx.fill();ctx.stroke();
+    ctx.shadowBlur=0;ctx.fillStyle=color;
+    for(let n=0;n<3;n++){ctx.beginPath();ctx.roundRect(x-r+2+n*4,y-r+2,3,5,1);ctx.fill();}
+    ctx.beginPath();ctx.arc(x+3,y+3,3,0,Math.PI*2);ctx.fill();
+    ctx.restore();
+  };
+  const plate=(points,fill=color)=>{
+    polygon(points,fill,"#071019",5);
+    const highlight=points.map(([x,y])=>[x-.8,y-.8]);
+    line(highlight,accent,1.7,settings.graphics==="low"?0:4);
+  };
+  // Ground contact, depth shadow and moving energy wake.
+  ctx.fillStyle="#00000099";ctx.beginPath();ctx.ellipse(0,4,25+motion*10,7,0,0,Math.PI*2);ctx.fill();
+  if(settings.effects!=="low"&&(motion>.12||kind==="runPunch")){
+    ctx.save();ctx.globalAlpha=.28+motion*.25;ctx.strokeStyle=accent;ctx.lineWidth=2;ctx.shadowColor=accent;ctx.shadowBlur=9;
+    for(let n=0;n<3;n++){ctx.beginPath();ctx.moveTo(-22-n*7,-15-n*14);ctx.lineTo(-43-n*9,-17-n*14+Math.sin(now*.02+n)*3);ctx.stroke();}
     ctx.restore();
   }
   if(charging||kind.startsWith("skill")){
-    const intensity=charging?(.25+charge*.28):.22;
-    ctx.save();ctx.globalAlpha=intensity;
-    ctx.strokeStyle=accent;ctx.lineWidth=2.5+charge*2;
-    ctx.shadowColor=accent;ctx.shadowBlur=settings.graphics==="low"?0:12;
-    ctx.beginPath();ctx.ellipse(0,-82,29+charge*13,57+charge*14,0,-Math.PI*.78,Math.PI*1.22);ctx.stroke();
-    ctx.restore();
+    ctx.save();ctx.globalAlpha=charging?.28+charge*.35:.2;ctx.strokeStyle=accent;ctx.lineWidth=3+charge*2;ctx.shadowColor=accent;ctx.shadowBlur=settings.graphics==="low"?0:14;
+    ctx.beginPath();ctx.ellipse(2,-82,36+charge*12,54+charge*12,0,-1.15,1.22);ctx.stroke();ctx.restore();
   }
-
-  const limb=(points,width=6)=>{
-    line(points,"#08101a",width+4,0);
-    line(points,color,width,settings.graphics==="low"?0:2);
-  };
-  const joint=(x,y)=>{
-    ctx.fillStyle="#0b1220";ctx.beginPath();ctx.arc(x,y,4.2,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle=accent;ctx.beginPath();ctx.arc(x,y,2.2,0,Math.PI*2);ctx.fill();
-  };
-
-  // Legs bend at the knee and swing independently while the figure runs.
-  const stride=step*17;
-  const leftKnee=-10-stride*.35,leftFoot=-17-stride;
-  const rightKnee=10+stride*.35,rightFoot=17+stride;
-  limb([[-4,-57],[leftKnee,-30+Math.abs(stride)*.12],[leftFoot,0]],6.5);
-  limb([[4,-57],[rightKnee,-30+Math.abs(stride)*.12],[rightFoot,0]],6.5);
-  limb([[leftFoot-7,0],[leftFoot+7,-1]],4);
-  limb([[rightFoot-7,0],[rightFoot+7,-1]],4);
-  joint(leftKnee,-30+Math.abs(stride)*.12);
-  joint(rightKnee,-30+Math.abs(stride)*.12);
-
-  // A thin stick-fighter frame with asymmetrical machine plating and beast traits.
-  limb([[0,-111+breath*.6],[0,-57]],7.5);
-  limb([[-8,-104],[8,-104]],4.5);
-  drawHybridDetails(character,color,accent);
-  drawSpeciesArmor(character,color,accent,now,breath);
-
-  let leadElbowX=34,leadElbowY=-112,leadHandX=46,leadHandY=-105;
-  let rearElbowX=-34,rearElbowY=-112,rearHandX=-46,rearHandY=-105;
-  if(kind==="basic"){
-    leadElbowX=24+15*punch;leadElbowY=-95;
-    leadHandX=34+68*punch;leadHandY=-91-3*punch;
-  }else if(kind==="skill1"){
-    leadElbowX=28;leadElbowY=-112-9*punch;
-    leadHandX=19+15*punch;leadHandY=-142-8*punch;
+  // Bent combat legs: back heel grounded, lead knee ready to spring.
+  const legSwing=running?run*13:Math.sin(now*.003)*1.4;
+  if(kind==="frontKick"){
+    const k=pulse;
+    stroke([[-5,-57],[-17,-31],[-24,0]],10,"#263543");
+    stroke([[5,-57],[20+48*k,-48-22*k],[46+78*k,-60-28*k]],11,color);
+    plate([[43+72*k,-67-28*k],[60+70*k,-72-26*k],[66+78*k,-61-27*k],[48+78*k,-52-24*k]],"#172635");
+    fist(0,-132,8);
+  }else if(kind==="spinKick"){
+    stroke([[-5,-57],[-13,-30],[-23,0]],10,"#263543");
+    stroke([[5,-57],[16+38*spin,-36-38*spin],[35+88*spin,-30-58*spin]],12,color);
+    plate([[46+78*spin,-39-55*spin],[66+82*spin,-45-55*spin],[70+83*spin,-31-55*spin],[51+78*spin,-25-55*spin]],"#172635");
+    stroke([[4,-57],[14,-28],[29,0]],8,"#334252");
+  }else{
+    stroke([[-5,-57],[-13-legSwing*.3,-31],[-19-legSwing,0]],10,"#263543");
+    stroke([[5,-57],[17+legSwing*.28,-31+Math.abs(legSwing)*.1],[25+legSwing,0]],11,color);
+    plate([[17+legSwing,-8],[34+legSwing,-9],[39+legSwing,-2],[23+legSwing,2]],"#101923");
+  }
+  // Shin guards, boots and segmented knee joints.
+  plate([[-23-legSwing,-4],[-13-legSwing,-30],[-5-legSwing*.3,-25],[-14-legSwing,0]],"#192736");
+  if(kind!=="frontKick"&&kind!=="spinKick")plate([[12+legSwing*.28,-29],[20+legSwing*.28,-35],[26+legSwing*.28,-17],[20+legSwing,1],[9+legSwing,0]],"#263a4a");
+  // Torso leans forward; layered chest, ribs and waist create a solid side silhouette.
+  stroke([[-13,-111],[10,-115],[24,-90],[17,-62],[-11,-59],[-23,-82],[-13,-111]],9,"#111c28");
+  plate([[-13,-108],[9,-112],[22,-91],[14,-69],[-9,-66],[-20,-85]]);
+  plate([[-6,-101],[13,-99],[17,-85],[-3,-79],[-13,-89]],"#101b27");
+  plate([[7,-95],[21,-91],[14,-78],[1,-81]],"#263747");
+  ctx.strokeStyle=accent;ctx.lineWidth=2.2;ctx.beginPath();ctx.moveTo(-7,-91);ctx.lineTo(8,-88);ctx.lineTo(15,-92);ctx.stroke();
+  plate([[-11,-65],[13,-67],[18,-57],[4,-50],[-15,-54]],"#172430");
+  // Shoulder shell and back spikes vary by fighter family.
+  if(character.shape==="abyss"){
+    plate([[-16,-110],[-34,-129],[-29,-101],[-13,-93]],"#15516a");
+    stroke([[-13,-59],[-36,-35],[-50,-4]],5,accent);
+  }else if(character.shape==="bastion"){
+    plate([[-17,-111],[-39,-113],[-43,-91],[-18,-88]],"#606b82");
+    plate([[8,-112],[27,-120],[36,-103],[19,-91]],"#737f96");
+  }else if(character.shape==="cinder"){
+    plate([[-15,-112],[-30,-143],[-23,-111],[-8,-99]],"#7d302d");
+    plate([[9,-107],[27,-132],[26,-103],[13,-91]],"#8d4531");
+  }else if(character.shape==="thorn"){
+    plate([[-17,-109],[-37,-130],[-27,-100],[-12,-94]],"#315d3e");
+    for(let n=0;n<3;n++)plate([[-16+n*8,-88],[-23+n*8,-105],[-8+n*8,-96]],"#679a4f");
+  }else if(character.shape==="mantis"){
+    plate([[-15,-108],[-41,-131],[-30,-99],[-12,-91]],"#796a37");
+    plate([[9,-111],[37,-127],[29,-96],[14,-89]],"#958044");
+  }else{
+    ctx.save();ctx.globalAlpha=.76;plate([[-16,-109],[-40,-128],[-29,-96],[-12,-90]],"#352e55");ctx.restore();
+    ctx.strokeStyle=accent;ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-5,-57);ctx.quadraticCurveTo(-37,-35,-28,-6);ctx.stroke();
+  }
+  // Head is deliberately shown in strict side profile: one eye, forward brow and mask.
+  ctx.fillStyle="#101923";ctx.strokeStyle=accent;ctx.lineWidth=3;ctx.shadowColor=accent;ctx.shadowBlur=settings.graphics==="low"?0:7;
+  ctx.beginPath();ctx.moveTo(-6,-139);ctx.quadraticCurveTo(2,-155,20,-151);ctx.lineTo(34,-142);ctx.lineTo(44,-132);ctx.lineTo(34,-124);ctx.lineTo(28,-111);ctx.lineTo(6,-113);ctx.lineTo(-7,-124);ctx.closePath();ctx.fill();ctx.stroke();ctx.shadowBlur=0;
+  // Profile nose guard and single visible eye; the face never turns toward the camera.
+  plate([[22,-145],[39,-140],[48,-132],[36,-128],[25,-133]],"#263c4a");
+  ctx.fillStyle="#050a10";ctx.beginPath();ctx.ellipse(25,-140,7,3,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=accent;ctx.shadowColor=accent;ctx.shadowBlur=settings.graphics==="low"?0:10;
+  ctx.beginPath();ctx.ellipse(28,-140,4,1.8,0,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+  if(character.shape==="cinder"){plate([[-5,-139],[-18,-161],[-3,-153],[8,-166],[12,-146]],accent);}
+  else if(character.shape==="mantis"){stroke([[2,-147],[-13,-164],[-22,-166]],4,accent);stroke([[9,-148],[-2,-166],[8,-177]],3,color);}
+  else if(character.shape==="thorn"){plate([[-8,-138],[-24,-155],[-13,-151],[-4,-160],[4,-143]],color);}
+  else if(character.shape==="specter"){ctx.globalAlpha=.6;ctx.strokeStyle=accent;ctx.lineWidth=2;ctx.beginPath();ctx.arc(13,-135,24,-2.5,1.7);ctx.stroke();ctx.globalAlpha=1;}
+  // Combat guard stays active even at idle: two clenched fists near chin and throat.
+  let leadElbow=[25,-117],leadHand=[17,-137],rearElbow=[-28,-114],rearHand=[-8,-135];
+  if(kind==="jab"||kind==="basic"||kind==="skill1"){
+    leadElbow=[35+17*pulse,-117-7*pulse];leadHand=[23+74*pulse,-135-4*pulse];
+  }else if(kind==="runPunch"){
+    leadElbow=[34+18*pulse,-105];leadHand=[31+82*pulse,-127-8*pulse];
+  }else if(kind==="spinKick"){
+    leadElbow=[42,-112-9*pulse];leadHand=[56,-128-10*pulse];rearElbow=[-34,-96];rearHand=[-48,-79];
   }else if(kind==="skill2"){
-    leadElbowX=34+13*punch;leadElbowY=-76;
-    leadHandX=55+23*punch;leadHandY=-55;
-  }else if(kind==="skill3"){
-    leadElbowX=28;leadElbowY=-122-8*punch;leadHandX=39;leadHandY=-145-12*punch;
-    rearElbowX=-28;rearElbowY=-122-8*punch;rearHandX=-39;rearHandY=-145-12*punch;
-  }else if(kind==="skill4"||charging){
-    leadElbowX=31+charge*7;leadElbowY=-120-charge*12;
-    leadHandX=46+charge*12;leadHandY=-145-charge*19;
-    rearElbowX=-31-charge*7;rearElbowY=-120-charge*12;
-    rearHandX=-46-charge*12;rearHandY=-145-charge*19;
+    leadElbow=[42,-83];leadHand=[65,-70];
+  }else if(kind==="skill3"||kind==="skill4"||charging){
+    leadElbow=[35,-122-charge*15];leadHand=[23,-148-charge*14];rearElbow=[-32,-121];rearHand=[-26,-145];
   }else if(hit){
-    leadElbowX=34;leadElbowY=-103;leadHandX=54;leadHandY=-124;
-    rearElbowX=-34;rearElbowY=-76;rearHandX=-54;rearHandY=-56;
+    leadElbow=[36,-103];leadHand=[49,-122];rearElbow=[-25,-92];rearHand=[-45,-77];
   }
-
-  if(kind==="basic"&&progress>.08&&settings.effects!=="low"){
-    ctx.save();ctx.globalAlpha=.25+.45*Math.sin(progress*Math.PI);ctx.strokeStyle=accent;ctx.shadowColor=accent;ctx.shadowBlur=settings.graphics==="low"?0:14;ctx.lineWidth=3;
-    ctx.beginPath();ctx.ellipse(leadHandX+9,leadHandY,10+progress*8,7+progress*3,0,0,Math.PI*2);ctx.stroke();ctx.restore();
-  }
-  limb([[8,-103],[leadElbowX,leadElbowY],[leadHandX,leadHandY]],6.5);
-  limb([[-8,-103],[rearElbowX,rearElbowY],[rearHandX,rearHandY]],6.5);
-  joint(leadElbowX,leadElbowY);joint(rearElbowX,rearElbowY);
-  ctx.fillStyle=accent;
-  ctx.beginPath();ctx.arc(leadHandX,leadHandY,4.2,0,Math.PI*2);ctx.fill();
-  ctx.beginPath();ctx.arc(rearHandX,rearHandY,3.5,0,Math.PI*2);ctx.fill();
-  // Open, slightly bent fingers stay raised as if energy is ready to fire.
-  drawOpenPalm(leadHandX,leadHandY,1,accent);
-  drawOpenPalm(rearHandX,rearHandY,-1,accent);
-
-  // Each fighter keeps only a small wrist mark as a color cue, not bulky armor.
-  ctx.strokeStyle=accent;ctx.lineWidth=3;ctx.lineCap="round";
-  ctx.beginPath();ctx.moveTo(leadHandX-4,leadHandY-5);ctx.lineTo(leadHandX+4,leadHandY-5);ctx.stroke();
-
-  // Unique creature mask with expressive eyes and a different silhouette per fighter.
-  ctx.fillStyle="#0b1220";
-  ctx.beginPath();ctx.arc(0,-132,14.5,0,Math.PI*2);ctx.fill();
-  ctx.strokeStyle=accent;ctx.lineWidth=3;
-  ctx.beginPath();ctx.arc(0,-132,14.5,0,Math.PI*2);ctx.stroke();
-  ctx.strokeStyle="#ffffff55";ctx.lineWidth=1.5;
-  ctx.beginPath();ctx.arc(-3,-136,7,-2.5,-1.2);ctx.stroke();
-  drawSpeciesHead(character,color,accent,now);
-  drawCharacterFace(character,color,accent,now);
-
-  if(player.guard||player.shieldUntil>performance.now()){
-    ctx.strokeStyle="#b9f7ff";ctx.lineWidth=3;
-    ctx.shadowColor="#8de6f2";ctx.shadowBlur=settings.graphics==="low"?0:9;
-    ctx.beginPath();ctx.arc(0,-82,40,-1.12,1.12);ctx.stroke();ctx.shadowBlur=0;
+  stroke([[10,-103],leadElbow,leadHand],10,color);
+  stroke([[-10,-103],rearElbow,rearHand],9,"#344757");
+  plate([[leadElbow[0]-7,leadElbow[1]-5],[leadElbow[0]+7,leadElbow[1]-4],[leadElbow[0]+5,leadElbow[1]+6],[leadElbow[0]-6,leadElbow[1]+6]],"#243848");
+  fist(leadHand[0],leadHand[1],10);fist(rearHand[0],rearHand[1],9);
+  // Kicks leave a readable curved trail, never a static punch-only pose.
+  if(kick&&settings.effects!=="low"){
+    ctx.save();ctx.globalAlpha=.2+.5*pulse;ctx.strokeStyle=accent;ctx.shadowColor=accent;ctx.shadowBlur=15;ctx.lineWidth=7;
+    ctx.beginPath();ctx.ellipse(39,-65,60,31,kind==="spinKick"?-.52:-.12,Math.PI*1.12,Math.PI*1.9);ctx.stroke();ctx.restore();
   }
   if(charging){
-    ctx.save();ctx.globalAlpha=.5+charge*.35;ctx.strokeStyle=accent;ctx.lineWidth=2+charge*2;
-    ctx.shadowColor=accent;ctx.shadowBlur=settings.graphics==="low"?0:13;
-    ctx.beginPath();ctx.arc(0,-85,24+charge*19,now*.001,-Math.PI*.65+now*.001);ctx.stroke();
-    for(let i=0;i<4;i++){
-      const a=now*.004+i*Math.PI/2;
-      ctx.fillStyle=accent;
-      ctx.beginPath();ctx.arc(Math.cos(a)*(22+charge*16),-85+Math.sin(a)*(34+charge*12),2+charge,0,Math.PI*2);ctx.fill();
-    }
-    ctx.restore();
+    ctx.save();ctx.globalAlpha=.4+charge*.4;ctx.strokeStyle=accent;ctx.lineWidth=2+charge*2;ctx.shadowColor=accent;ctx.shadowBlur=16;
+    ctx.beginPath();ctx.arc(3,-90,31+charge*22,now*.002,now*.002+Math.PI*1.35);ctx.stroke();ctx.restore();
   }
-  if(hit){
-    ctx.fillStyle="#fff";ctx.globalAlpha=.2;
-    ctx.beginPath();ctx.arc(0,-83,24,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+  if(player.guard||player.shieldUntil>performance.now()){
+    ctx.strokeStyle="#b9f7ff";ctx.lineWidth=3;ctx.shadowColor="#8de6f2";ctx.shadowBlur=settings.graphics==="low"?0:10;
+    ctx.beginPath();ctx.arc(17,-96,44,-1.35,1.05);ctx.stroke();ctx.shadowBlur=0;
   }
+  if(hit){ctx.fillStyle="#fff";ctx.globalAlpha=.25;ctx.beginPath();ctx.arc(17,-88,26,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;}
   ctx.restore();
-
-  ctx.textAlign="center";ctx.font="900 11px Arial";ctx.fillStyle="#eef8ff";
-  ctx.shadowColor="#000";ctx.shadowBlur=4;
-  ctx.fillText(player.name,point.x,point.y-158*scale);
-  ctx.shadowBlur=0;
+  ctx.textAlign="center";ctx.font="900 11px Arial";ctx.fillStyle="#f6fbff";ctx.shadowColor="#000";ctx.shadowBlur=5;
+  ctx.fillText(player.name,point.x,point.y-161*scale);ctx.shadowBlur=0;
 }
 function drawVfx(dt) {
   for(let i=state.vfx.length-1;i>=0;i--){
