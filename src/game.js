@@ -1525,7 +1525,8 @@ function drawStickman(player,now) {
   // A thin stick-fighter frame with asymmetrical machine plating and beast traits.
   limb([[0,-111+breath*.6],[0,-57]],7.5);
   limb([[-8,-104],[8,-104]],4.5);
-  drawHybridDetails(character,color,accent);\n  drawSpeciesArmor(character,color,accent,now,breath);
+  drawHybridDetails(character,color,accent);
+  drawSpeciesArmor(character,color,accent,now,breath);
 
   let leadElbowX=34,leadElbowY=-112,leadHandX=46,leadHandY=-105;
   let rearElbowX=-34,rearElbowY=-112,rearHandX=-46,rearHandY=-105;
@@ -1576,7 +1577,8 @@ function drawStickman(player,now) {
   ctx.beginPath();ctx.arc(0,-132,14.5,0,Math.PI*2);ctx.stroke();
   ctx.strokeStyle="#ffffff55";ctx.lineWidth=1.5;
   ctx.beginPath();ctx.arc(-3,-136,7,-2.5,-1.2);ctx.stroke();
-  drawSpeciesHead(character,color,accent,now);\n  drawCharacterFace(character,color,accent,now);
+  drawSpeciesHead(character,color,accent,now);
+  drawCharacterFace(character,color,accent,now);
 
   if(player.guard||player.shieldUntil>performance.now()){
     ctx.strokeStyle="#b9f7ff";ctx.lineWidth=3;
