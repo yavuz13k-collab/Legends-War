@@ -193,10 +193,16 @@
       <section class="screen panel-screen" id="friends-screen">
         <button class="back-btn" data-screen="menu-screen">← <span data-i18n="back">BACK</span></button>
         <div class="panel-card"><p class="eyebrow">SOCIAL GATE</p><h2 data-i18n="friends">FRIENDS</h2>
-          <p class="muted" data-i18n="friends_note">Friend search, requests, block and report tools need persistent online player accounts. They are not active in this preview yet.</p>
-          <label class="field-label" for="friend-name" data-i18n="friend_name">FRIEND USERNAME</label>
-          <input id="friend-name" maxlength="16" placeholder="Player name" disabled>
-          <button class="secondary-btn" disabled data-i18n="friends_coming">ONLINE FRIENDS — COMING NEXT</button>
+          <p class="muted">Oyuncu adını ara, arkadaşlık isteği gönder ve gelen istekleri yönet. Gerçek adını veya e-postanı paylaşma.</p>
+          <div class="friend-search-row"><input id="friend-name" maxlength="16" placeholder="Oyuncu adını ara (en az 3 harf)" autocomplete="off"><button id="friend-search-btn" class="secondary-btn" type="button">ARA</button></div>
+          <p id="friends-status" class="status-message" role="status">Arkadaş listesi sunucuya bağlanınca yüklenir.</p>
+          <div class="friends-columns">
+            <section><h3>ARKADAŞLAR <span id="friends-count">0</span></h3><div id="friends-list" class="social-list"></div></section>
+            <section><h3>GELEN İSTEKLER <span id="friends-incoming-count">0</span></h3><div id="friends-incoming" class="social-list"></div></section>
+            <section><h3>GÖNDERİLEN İSTEKLER</h3><div id="friends-outgoing" class="social-list"></div></section>
+            <section><h3>OYUNCU ARAMA SONUÇLARI</h3><div id="friends-search-results" class="social-list"></div></section>
+          </div>
+          <small class="setup-privacy">Arkadaşlık sistemi oyun içi takma ad ve rastgele oyuncu kimliği kullanır. Sohbet veya kişisel bilgi paylaşımı bulunmaz. İstemediğin oyuncuları engelleyebilirsin.</small>
         </div>
       </section>
 
