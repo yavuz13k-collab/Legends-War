@@ -1,0 +1,1 @@
+window.LEGEND_WARS_SERVER_URL = "";

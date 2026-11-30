@@ -79,6 +79,14 @@ Matches last 180 seconds. When time expires, the fighter with more remaining hea
 - The included Render configuration is a deployment starting point. A free sleeping service does not guarantee uninterrupted 24/7 game-server availability. Always-on hosting generally needs a continuously running paid instance. No hosting service has been deployed or paid for from this repository yet.
 - Online matches have server-authoritative basic combat, but reconnect recovery, persistent database accounts and comprehensive anti-cheat still need implementation.
 
+## Android app (APK)
+
+The Android package is built from the same game source with Capacitor. The GitHub Actions workflow creates an installable **debug APK** and publishes it as the `legend-wars-android-debug` artifact. Open the repository's Actions tab, select **Build Android APK**, open the latest successful run, and download its artifact ZIP. Extract it to find `app-debug.apk`.
+
+The APK includes the game and supports solo play offline. Online rooms require the Cloudflare Worker to be deployed first. An adult who manages the Cloudflare account should deploy the Worker using the steps below, then add the resulting HTTPS Worker origin as the repository Actions variable `LEGEND_WARS_SERVER_URL` (for example, the actual `https://<your-worker>.<your-subdomain>.workers.dev` address). Re-run the Android workflow after setting the variable so the APK knows where to open its secure WebSocket connection. No account password or API token belongs in the repository or chat.
+
+The debug APK is suitable for testing and manual installation, not a final Play Store release. A separately managed signing key is required for a distributable release build. The APK has not been physically tested on every Android device.
+
 ## Free Cloudflare deployment
 
 The repository includes a Cloudflare Workers deployment using a hibernatable Durable Object for real-time WebSocket rooms. The Worker serves the static game from `public/`; the build sync script copies the current root game files there before deployment.
