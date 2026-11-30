@@ -827,3 +827,82 @@ button:hover{filter:brightness(1.09)}
  .home-hero-stats span{padding:6px}
  .hero-change-btn{font-size:7px;padding:8px}
 }
+
+/* Landscape phone and tablet layout: the main menu and arena share one wide screen. */
+@media (orientation:landscape) and (max-height:560px) and (max-width:900px){
+  html,body,#app-root{min-height:100%;height:100%;overflow:hidden}
+  #app-root{height:100dvh;min-height:100dvh}
+  #app-root .topbar{width:calc(100% - 20px);height:48px;min-height:48px}
+  #app-root .brand{font-size:17px}
+  #app-root .brand-mark{width:29px;height:29px}
+  #app-root .top-profile{gap:6px}
+  #app-root .profile-avatar{width:32px;height:32px}
+  #app-root .profile-details{min-width:84px}
+  #app-root .profile-details>span{font-size:8px}
+  #app-root .main-content{width:calc(100% - 18px);padding:4px 0 5px;overflow:hidden}
+  #menu-screen .home-dashboard{height:calc(100dvh - 60px);min-height:0;grid-template-columns:minmax(0,1.6fr) minmax(205px,.78fr);gap:7px}
+  #menu-screen .home-main-stage{padding:8px;min-height:0}
+  #menu-screen .home-side-panel{padding:7px;gap:5px;min-height:0}
+  #menu-screen .home-stage-heading{gap:6px}
+  #menu-screen .home-stage-heading .eyebrow{margin-bottom:4px;font-size:7px}
+  #menu-screen .home-stage-heading h2{font-size:clamp(20px,4vw,32px)}
+  #menu-screen .home-subtitle{font-size:8px;margin-top:4px}
+  #menu-screen .hero-change-btn{padding:7px;font-size:7px}
+  #menu-screen .home-hero-display{height:clamp(125px,38vh,205px);min-height:0;margin:4px 0 6px}
+  #menu-screen .home-hero-visual{height:clamp(120px,36vh,198px);width:min(175px,75%)}
+  #menu-screen .home-hero-info{padding:6px}
+  #menu-screen .home-hero-info h3{font-size:clamp(19px,4vw,31px)}
+  #menu-screen .home-hero-stats{gap:4px;margin-top:7px}
+  #menu-screen .home-hero-stats span{padding:4px;font-size:6px}
+  #menu-screen .home-hero-stats b{font-size:9px}
+  #menu-screen .home-play-row{grid-template-columns:1fr 1fr 105px;gap:5px}
+  #menu-screen .home-play-row>button{min-height:39px;padding:4px 6px;font-size:7px}
+  #menu-screen .home-side-panel .home-trophy-card{min-height:44px;padding:5px}
+  #menu-screen .home-resource-card{padding:6px}
+  #menu-screen .home-shortcut-grid{grid-template-columns:1fr 1fr;gap:5px}
+  #menu-screen .home-shortcut{min-height:46px;padding:5px}
+  #menu-screen .home-shortcut>span{font-size:16px}
+  #menu-screen .home-shortcut b{font-size:7px}
+  #menu-screen .home-shortcut small{font-size:7px}
+  #menu-screen .home-bottom-links{gap:3px;padding:3px}
+  #menu-screen .home-bottom-links button{min-height:27px;padding:3px;font-size:7px}
+  #app-root .panel-screen{max-height:calc(100dvh - 60px);overflow:auto;padding-bottom:10px}
+  #app-root .panel-card{margin:4px auto;padding:12px 16px}
+  #app-root .arena-screen{max-width:none;height:calc(100dvh - 57px);display:flex;flex-direction:column}
+  #app-root .arena-topline{height:28px;min-height:28px}
+  #app-root .arena-hud{margin:3px 0;gap:5px}
+  #app-root .fighter-hud{padding:4px 7px}
+  #app-root .fighter-portrait{width:22px;height:22px}
+  #app-root .health-track{height:5px;margin-top:3px}
+  #app-root .canvas-wrap{flex:1;min-height:0;display:grid;place-items:center}
+  #app-root .canvas-wrap canvas{width:auto;height:100%;max-width:100%;max-height:100%;aspect-ratio:16/9;object-fit:contain}
+  #app-root .combat-controls{flex-direction:row;align-items:center;gap:6px;margin-top:5px;padding:5px}
+  #app-root .movement-controls{width:116px;gap:5px;justify-content:space-between}
+  #app-root .joystick{width:58px;height:58px;flex:0 0 58px}
+  #app-root .joystick-knob{left:18px;top:18px;width:22px;height:22px}
+  #app-root .action-pad{grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+  #app-root .action-btn{min-height:48px;padding:3px 1px;gap:1px}
+  #app-root .action-btn>span{font-size:17px}
+  #app-root .action-btn small{font-size:6px}
+  #app-root .action-btn kbd{font-size:5px}
+  #app-root .jump-btn{min-width:50px;min-height:45px}
+  #app-root .arena-hint{font-size:6px;top:3px;left:4px}
+  #app-root .site-footer{display:none}
+}
+@media (orientation:landscape) and (max-height:430px) and (max-width:900px){
+  #app-root .topbar{height:42px;min-height:42px}
+  #menu-screen .home-dashboard{height:calc(100dvh - 49px)}
+  #menu-screen .home-hero-display{height:clamp(112px,32vh,150px)}
+  #menu-screen .home-hero-visual{height:clamp(108px,30vh,145px)}
+  #app-root .arena-screen{height:calc(100dvh - 48px)}
+  #app-root .action-btn{min-height:42px}
+  #app-root .joystick{width:50px;height:50px;flex-basis:50px}
+  #app-root .joystick-knob{left:15px;top:15px;width:20px;height:20px}
+}
+body.smooth-mode .home-main-stage,
+body.smooth-mode .home-side-panel,
+body.smooth-mode .panel-card,
+body.smooth-mode .canvas-wrap{box-shadow:none}
+body.smooth-mode .match-overlay{backdrop-filter:none}
+body.smooth-mode .home-hero-visual{filter:none;animation-duration:5s}
+body.smooth-mode .arena-hud .health-track div{transition:none}
