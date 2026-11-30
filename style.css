@@ -781,3 +781,6 @@ html,body{width:100%;height:100%;height:100dvh;min-height:0;overflow:hidden!impo
   #app-root .home-bottom-links{gap:5px;padding-bottom:0}
   #app-root .home-bottom-links button{min-height:32px;padding:5px;font-size:8px}
 }
+
+/* Online leaderboard */
+.leaderboard-list{display:grid;gap:8px;margin-top:14px}.leaderboard-row{display:grid;grid-template-columns:38px 30px minmax(0,1fr) auto;align-items:center;gap:10px;padding:11px 12px;border:1px solid #354d66;border-radius:10px;background:#101d2e;color:#eaf6ff}.leaderboard-row>b:first-child{color:#f0c66b}.leaderboard-row>span{font-size:20px}.leaderboard-row>strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.leaderboard-row>b:last-child{color:#f4cf73;font-size:12px}
