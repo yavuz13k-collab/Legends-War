@@ -219,6 +219,8 @@
         <div class="panel-card settings-card"><p class="eyebrow">GAME OPTIONS</p><h2 data-i18n="settings">SETTINGS</h2>
           <label class="setting-row"><span><b data-i18n="language">LANGUAGE</b><small data-i18n="language_desc">Interface language</small></span><select id="language-select"><option value="en">English</option><option value="tr">Türkçe</option><option value="es">Español</option><option value="de">Deutsch</option><option value="fr">Français</option></select></label>
           <label class="setting-row"><span><b data-i18n="graphics">GRAPHICS QUALITY</b><small data-i18n="graphics_desc">Lower settings help older devices</small></span><select id="graphics-select"><option value="low" data-i18n="low">Low</option><option value="medium" selected data-i18n="medium">Medium</option><option value="high" data-i18n="high">High</option></select></label>
+          <label class="setting-row"><span><b data-i18n="render_resolution">OYUN İÇİ GÖRÜNTÜ ÇÖZÜNÜRLÜĞÜ</b><small data-i18n="render_resolution_desc">Otomatik önerilir; cihaz ekranını değiştirmez</small></span><select id="render-resolution-select"><option value="auto">Otomatik</option><option value="960x540">960 × 540</option><option value="1280x720">1280 × 720</option><option value="1366x768">1366 × 768</option></select></label>
+          <label class="setting-row"><span><b data-i18n="performance_mode">AKICILIK MODU</b><small data-i18n="performance_mode_desc">Efekt ve çizim yükünü azaltır</small></span><input type="checkbox" id="performance-toggle" checked></label>
           <label class="setting-row"><span><b data-i18n="effects">EFFECT INTENSITY</b><small data-i18n="effects_desc">Keep at least basic hit feedback</small></span><select id="effects-select"><option value="low" data-i18n="low">Low</option><option value="medium" selected data-i18n="medium">Medium</option><option value="high" data-i18n="high">High</option></select></label>
           <label class="setting-row"><span><b data-i18n="sound">SOUND EFFECTS</b><small data-i18n="sound_desc">Original synthesized game sounds</small></span><input type="checkbox" id="sound-toggle" checked></label>
           <label class="setting-row"><span><b data-i18n="music">AMBIENT MUSIC</b><small data-i18n="music_desc">Quiet generated arena ambience</small></span><input type="checkbox" id="music-toggle"></label>
@@ -309,7 +311,7 @@
         <p class="arena-map-label" id="arena-map-label"></p>
       </section>
     </main>
-    <footer class="site-footer"><span>LEGEND WARS</span><span>ORIGINAL MACHINE-BEAST COMBAT</span><button data-screen="how-screen" data-i18n="controls_title">CONTROLS</button></footer>
+    <footer class="site-footer"><span>LEGEND WARS</span><span>ORIGINAL MACHINE-BEAST COMBAT</span><a href="/download.html">OYUNU İNDİR</a><button data-screen="how-screen" data-i18n="controls_title">CONTROLS</button></footer>
   </div>
 
   <script src="/runtime-config.js"></script>
