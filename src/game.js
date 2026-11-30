@@ -714,11 +714,19 @@ function playAnimeShout(character,playerId="you") {
   }catch(error){console.warn("Anime-style shout unavailable",error);}
 }
 function playHurtVoice(player) {
-  if(!player)return;
+  if(!player||!settings.sound||!window.speechSynthesis||!window.SpeechSynthesisUtterance)return;
   const now=performance.now(),last=state.voiceCooldowns[player.id]||0;
-  if(now-last<650)return;
+  if(now-last<1250)return;
   state.voiceCooldowns[player.id]=now;
-  playVoice("hurt",getCharacter(player.characterId));
+  const character=getCharacter(player.characterId);
+  try{
+    const utterance=new SpeechSynthesisUtterance("Ah!");
+    const voices=window.speechSynthesis.getVoices();
+    const voice=voices.find(item=>/^tr(?:-|_)/i.test(item.lang))||voices.find(item=>item.lang?.toLowerCase().startsWith("tr"));
+    if(voice)utterance.voice=voice;
+    utterance.lang="tr-TR";utterance.rate=.82;utterance.pitch=Math.max(.75,Math.min(1.35,(character.voicePitch||110)/112));utterance.volume=.62;
+    if(!window.speechSynthesis.speaking)window.speechSynthesis.speak(utterance);
+  }catch(error){console.warn("Hurt voice unavailable",error);}
 }
 function playBattleLine(character,playerId="you",force=false) {
   if(!settings.sound||!character?.voiceLines?.length||!window.speechSynthesis||!window.SpeechSynthesisUtterance)return;
@@ -747,8 +755,24 @@ function setAmbient(enabled) {
     return;
   }
   const audio=ensureAudio();if(!audio||state.ambient)return;
-  const osc=audio.createOscillator();const gain=audio.createGain();
-  osc.type="sine";osc.frequency.value=48;gain.gain.value=.018;osc.connect(gain);gain.connect(audio.destination);osc.start();state.ambient={osc,gain};
+  const master=audio.createGain(),filter=audio.createBiquadFilter();
+  master.gain.value=.012;filter.type="lowpass";filter.frequency.value=720;
+  filter.connect(master);master.connect(audio.destination);
+  const notes=[55,82.41,110,164.81];
+  const oscs=notes.map((frequency,index)=>{
+    const osc=audio.createOscillator(),gain=audio.createGain();
+    osc.type=index===3?"triangle":"sine";osc.frequency.value=frequency;gain.gain.value=index===3?.12:.22;
+    osc.connect(gain);gain.connect(filter);osc.start();return osc;
+  });
+  const lead=audio.createOscillator(),leadGain=audio.createGain();
+  lead.type="sine";lead.frequency.value=220;leadGain.gain.value=.0001;lead.connect(leadGain);leadGain.connect(filter);lead.start();
+  const melody=[220,246.94,196,164.81,220,293.66,246.94,196];let note=0;
+  const timer=window.setInterval(()=>{
+    if(!state.ambient)return;
+    const time=audio.currentTime;lead.frequency.setTargetAtTime(melody[note++%melody.length],time,.08);
+    leadGain.gain.setTargetAtTime(.045,time,.12);leadGain.gain.setTargetAtTime(.0001,time+.48,.18);
+  },650);
+  state.ambient={osc:oscs[0],oscs:[...oscs,lead],gain:master,timer};
 }
 function applySettingsFromUI() {
   settings.language=normalizeSettings({...settings,language:$("language-select").value}).language;
@@ -975,8 +999,15 @@ function soloBasic(attacker,target) {
   state.animations[attacker.id]={kind:"basic",until:performance.now()+300};
   playSound("swing",getCharacter(attacker.characterId));
   playBattleLine(getCharacter(attacker.characterId),attacker.id);
-  const close=Math.abs(attacker.x-target.x)<1.6&&Math.abs(attacker.z-target.z)<1.05&&Math.abs(attacker.y-target.y)<1.4;
-  if(close)applySoloDamage(attacker,target,getCharacter(attacker.characterId).damage*(attacker.powerScale||1),"basic");
+  const range=getCharacter(attacker.characterId).basicRange||1.6;
+  const close=Math.abs(attacker.x-target.x)<range&&Math.abs(attacker.z-target.z)<1.05&&Math.abs(attacker.y-target.y)<1.4;
+  if(close){
+    applySoloDamage(attacker,target,getCharacter(attacker.characterId).damage*(attacker.powerScale||1),"basic");
+    if(Math.abs(attacker.x-target.x)>1.75){
+      const point=screenPoint(target,state.cameraX||0);
+      addVfx(point.x,point.y-68,getCharacter(attacker.characterId).accent,"basic-range",0);
+    }
+  }
 }
 function doHeal(player) {
   if(player.healCharges<=0||player.healCd>0||performance.now()<(player.stunnedUntil||0))return;
