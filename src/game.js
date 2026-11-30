@@ -969,7 +969,7 @@ function onCombatFx(event) {
   if(event.damage>0){playSound("hit",getCharacter(target.characterId));playHurtVoice(target);}
   else if(event.action==="heal")playSound("heal");
   if(attacker){
-    if(event.action==="basic"){
+    if(event.action==="basic"||event.action==="swing"){
       const sequence=["jab","frontKick","spinKick","runPunch"];
       const index=state.comboIndex[attacker.id]||0;
       state.animations[attacker.id]={kind:sequence[index%sequence.length],until:performance.now()+([360,590,720,500][index%sequence.length])};
