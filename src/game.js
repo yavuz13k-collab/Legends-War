@@ -750,10 +750,10 @@ function playSound(kind,character=selectedCharacter()) {
   const now=audio.currentTime;
   const pitch=Math.max(.78,Math.min(1.3,(character?.voicePitch||110)/110));
   const presets={
-    hit:{start:185,end:72,duration:.19,volume:.16,wave:"triangle"},
-    swing:{start:390,end:145,duration:.13,volume:.075,wave:"triangle"},
-    skill:{start:310,end:95,duration:.34,volume:.13,wave:"sawtooth"},
-    super:{start:220,end:68,duration:.9,volume:.23,wave:"triangle"},
+    hit:{start:260,end:118,duration:.16,volume:.15,wave:"triangle"},
+    swing:{start:520,end:210,duration:.12,volume:.085,wave:"sawtooth"},
+    skill:{start:520,end:980,duration:.28,volume:.12,wave:"sawtooth"},
+    super:{start:760,end:1420,duration:.72,volume:.19,wave:"sawtooth"},
     hazard:{start:145,end:55,duration:.28,volume:.12,wave:"square"},
     guard:{start:520,end:240,duration:.2,volume:.11,wave:"sine"},
     heal:{start:460,end:920,duration:.38,volume:.10,wave:"sine"},
@@ -774,9 +774,9 @@ function playSound(kind,character=selectedCharacter()) {
   osc.start(now);osc.stop(now+duration+.03);
   if(kind==="super"||kind==="skill"||kind==="hit"){
     const sub=audio.createOscillator(),subGain=audio.createGain();
-    sub.type="sine";sub.frequency.setValueAtTime(kind==="super"?115:kind==="skill"?145:92,now);
-    sub.frequency.exponentialRampToValueAtTime(kind==="super"?48:55,now+duration*.72);
-    subGain.gain.setValueAtTime(.0001,now);subGain.gain.linearRampToValueAtTime(kind==="super"?.13:kind==="skill"?.075:.065,now+.025);
+    sub.type="sine";sub.frequency.setValueAtTime(kind==="super"?310:kind==="skill"?240:125,now);
+    sub.frequency.exponentialRampToValueAtTime(kind==="super"?175:kind==="skill"?105:65,now+duration*.72);
+    subGain.gain.setValueAtTime(.0001,now);subGain.gain.linearRampToValueAtTime(kind==="super"?.075:kind==="skill"?.055:.05,now+.025);
     subGain.gain.exponentialRampToValueAtTime(.0001,now+duration*.82);
     sub.connect(subGain);subGain.connect(audio.destination);sub.start(now);sub.stop(now+duration);
   }
@@ -785,8 +785,8 @@ function playSound(kind,character=selectedCharacter()) {
     const buffer=audio.createBuffer(1,length,audio.sampleRate),data=buffer.getChannelData(0);
     for(let i=0;i<length;i++)data[i]=(Math.random()*2-1)*(1-i/length);
     const noise=audio.createBufferSource(),noiseFilter=audio.createBiquadFilter(),noiseGain=audio.createGain();
-    noise.buffer=buffer;noiseFilter.type="bandpass";noiseFilter.frequency.setValueAtTime(kind==="super"?1250:900,now);
-    noiseFilter.frequency.exponentialRampToValueAtTime(240,now+(kind==="super"?.48:.22));noiseFilter.Q.value=.7;
+    noise.buffer=buffer;noiseFilter.type="highpass";noiseFilter.frequency.setValueAtTime(kind==="super"?1050:780,now);
+    noiseFilter.frequency.exponentialRampToValueAtTime(kind==="super"?520:360,now+(kind==="super"?.48:.22));noiseFilter.Q.value=.45;
     noiseGain.gain.setValueAtTime(.0001,now);noiseGain.gain.linearRampToValueAtTime(kind==="super"?.12:.065,now+.025);
     noiseGain.gain.exponentialRampToValueAtTime(.0001,now+(kind==="super"?.48:.22));
     noise.connect(noiseFilter);noiseFilter.connect(noiseGain);noiseGain.connect(audio.destination);noise.start(now);
