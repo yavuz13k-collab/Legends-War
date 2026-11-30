@@ -2007,9 +2007,7 @@ function bindInterface() {
   $("hamburger-btn")?.addEventListener("click",()=>$("quick-menu").classList.toggle("hidden"));
   document.querySelectorAll("[data-board]").forEach(button=>button.addEventListener("click",()=>{
     document.querySelectorAll("[data-board]").forEach(item=>item.classList.toggle("active",item===button));
-    $("leaderboard-message").textContent=button.dataset.board==="country"
-      ?"Ülke sıralaması çevrimiçi oyuncu hesapları ve sunucu veritabanı bağlandığında burada gösterilecek."
-      :"Dünya sıralaması çevrimiçi oyuncu hesapları ve sunucu veritabanı bağlandığında burada gösterilecek.";
+    loadLeaderboard(button.dataset.board);
   }));
   $("solo-btn").addEventListener("click",()=>{startArena("solo");playSound("select");});
   $("online-btn").addEventListener("click",()=>{connectSocket();showScreen("online-screen");playSound("select");});
