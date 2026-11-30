@@ -805,16 +805,35 @@ function onCombatFx(event) {
   if(event.damage>0&&settings.shake)state.cameraShake=Math.max(state.cameraShake,Math.min(18,4+event.damage*.12));
 }
 
+function showMatchIntro() {
+  const players=getRenderedPlayers();
+  if(players.length<2)return false;
+  const mine=state.mode==="solo"?players[0]:(players.find(player=>player.id===state.socket?.id)||players[0]);
+  const rival=players.find(player=>player!==mine)||players[1];
+  const mineCharacter=getCharacter(mine.characterId),rivalCharacter=getCharacter(rival.characterId);
+  $("match-intro-player-tag").textContent=t("match_you");
+  $("match-intro-opponent-tag").textContent=t("match_opponent");
+  $("match-intro-player-name").textContent=mine.name||profile.name;
+  $("match-intro-opponent-name").textContent=rival.name||"ARENA RAKİBİ";
+  $("match-intro-player-character").textContent=mineCharacter.name+" · "+mineCharacter.role;
+  $("match-intro-opponent-character").textContent=rivalCharacter.name+" · "+rivalCharacter.role;
+  setSafeSvg($("match-intro-player-art"),fighterSvg(mineCharacter,mine.id==="you"||mine.id===state.socket?.id?characterSkin(mineCharacter.id):"classic"));
+  setSafeSvg($("match-intro-opponent-art"),fighterSvg(rivalCharacter,"classic"));
+  $("match-intro-kicker").textContent=t("match_found");
+  const intro=$("match-intro");intro.classList.remove("hidden","is-visible");void intro.offsetWidth;intro.classList.add("is-visible");
+  state.matchIntroUntil=performance.now()+2700;
+  window.setTimeout(()=>{if(state.screen==="arena-screen")intro.classList.add("hidden");},2700);
+  return true;
+}
 function startArena(mode) {
-  state.mode=mode;state.resultShown=false;state.vfx.length=0;state.floatingTexts.length=0;state.cameraShake=0;state.currentMap=MAPS.find(map=>map.id===profile.selectedMap)||MAPS[0];state.onlineSuperCharge=null;state.superOwnerId=null;state.emoteBubbles.length=0;state.lastRender=0;state.renderPositions=Object.create(null);
-  $("match-overlay").classList.add("hidden");
+  state.mode=mode;state.resultShown=false;state.matchIntroUntil=0;state.vfx.length=0;state.floatingTexts.length=0;state.cameraShake=0;state.currentMap=MAPS.find(map=>map.id===profile.selectedMap)||MAPS[0];state.onlineSuperCharge=null;state.superOwnerId=null;state.emoteBubbles.length=0;state.lastRender=0;state.renderPositions=Object.create(null);
+  $("match-overlay").classList.add("hidden");$("match-intro").classList.add("hidden");
   $("result-restart-btn")?.classList.add("hidden");
   $("arena-mode").textContent=mode==="solo"?"TEK OYUNCULU":"ÇEVRİMİÇİ DÜELLO";
   $("arena-map-label").textContent=state.currentMap.name+(profile.funMode?" · EĞLENCE MODU":"");
   $("arena-room").textContent="";
   $("arena-hint").textContent="A/D hareket · W/S derinlik · SPACE zıpla · J saldırı · Q/E/R/F güçler · C korun · V iyileş";
-  updateSkillButtons();
-  showScreen("arena-screen");
+  updateSkillButtons();showScreen("arena-screen");
   if(mode==="solo"){
     const botCharacter=selectBotCharacter(CHARACTERS,profile.selected,profile.trophies,profile.level);
     const bot=createFighter("bot",botCharacter,2.7,0.1,"ARENA RAKİBİ");
@@ -824,9 +843,8 @@ function startArena(mode) {
     bot.maxHp=Math.round(bot.maxHp*(.94+trophyFactor*.12));bot.hp=bot.maxHp;
     state.localGame={players:[createFighter("you",selectedCharacter(),-2.7,0,profile.name),bot],remaining:MATCH_SECONDS,end:false,elapsed:0,hazards:profile.funMode?createFunHazards():[]};
     updateHud();
-  }else{
-    state.localGame=null;
-  }
+  }else state.localGame=null;
+  showMatchIntro();playSound("select");
 }
 function updateSkillButtons() {
   const char=selectedCharacter();
@@ -1050,7 +1068,7 @@ function connectSocket() {
       state.roomCode=code;$("created-code").textContent=code;$("room-code-box").classList.remove("hidden");$("online-status").textContent=t("room_created");
     });
     state.socket.on("room:joined",({code})=>{state.roomCode=code;$("online-status").textContent=t("waiting");});
-    state.socket.on("match:start",()=>{if(state.screen!=="arena-screen")startArena("online");});
+    state.socket.on("match:start",()=>{state.onlineMatchStarting=true;});
     state.socket.on("room:state",(room)=>{
       state.onlineRoom=room;
       (room.players||[]).forEach((player)=>{player.guard=player.guarding===true;player.shieldUntil=player.shield?performance.now()+130:0;});
@@ -1060,7 +1078,7 @@ function connectSocket() {
     });
     state.socket.on("combat:fx",onCombatFx);
     state.socket.on("game:emote",({playerId,emoji})=>{
-      if(!["😎","😂","👏","⚡"].includes(emoji))return;
+      if(!["😎","😂","👏","⚡","🔥","😈","💪"].includes(emoji))return;
       state.emoteBubbles.push({id:playerId,emoji,life:0,maxLife:1.8});
     });
     state.socket.on("room:error",({message})=>{$("online-status").textContent=message||"Room error";if(state.screen==="arena-screen")showScreen("online-screen");});
@@ -1111,7 +1129,9 @@ function sendOnlineInput(now) {
 function leaveArena() {
   state.keys.clear();state.held.clear();state.stick={x:0,z:0};state.pendingSkill=-1;state.pendingHeal=false;state.pendingJump=false;
   if(state.socket&&state.mode==="online")state.socket.emit("room:leave");
-  state.onlineRoom=null;state.roomCode="";state.localGame=null;state.onlineSuperCharge=null;state.currentMap=MAPS.find(map=>map.id===profile.selectedMap)||MAPS[0];
+  state.onlineRoom=null;state.roomCode="";state.localGame=null;state.onlineSuperCharge=null;state.matchIntroUntil=0;
+  $("match-intro")?.classList.add("hidden");$("emote-picker")?.classList.add("hidden");
+  state.currentMap=MAPS.find(map=>map.id===profile.selectedMap)||MAPS[0];
   showScreen("menu-screen");
 }
 function updateSkillHud() {
@@ -1355,6 +1375,25 @@ function drawFunHazards() {
     ctx.restore();
   });
 }
+function drawCharacterFace(character,color,accent,now) {
+  ctx.save();ctx.translate(0,-132);ctx.lineCap="round";ctx.lineJoin="round";
+  const eye=(x,y,angle=0,width=5)=>{
+    ctx.save();ctx.translate(x,y);ctx.rotate(angle);
+    ctx.fillStyle="#050910";ctx.beginPath();ctx.ellipse(0,0,width,3.2,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=accent;ctx.shadowColor=accent;ctx.shadowBlur=settings.graphics==="low"?0:9;
+    ctx.beginPath();ctx.ellipse(0,0,width*.66,1.55,0,0,Math.PI*2);ctx.fill();ctx.restore();
+  };
+  switch(character.shape){
+    case "abyss": eye(-6,-1,-.18,5);eye(6,-1,.18,5);ctx.strokeStyle=accent;ctx.lineWidth=2.1;ctx.beginPath();ctx.moveTo(-7,6);ctx.lineTo(-3,8);ctx.lineTo(0,6);ctx.lineTo(3,8);ctx.lineTo(7,5);ctx.stroke();break;
+    case "bastion": ctx.fillStyle="#060b14";ctx.fillRect(-12,-5,24,9);ctx.strokeStyle=accent;ctx.lineWidth=2;ctx.strokeRect(-12,-5,24,9);eye(-6,-1,0,3.5);eye(6,-1,0,3.5);ctx.strokeStyle="#e0e6f4";ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(-5,7);ctx.lineTo(5,7);ctx.stroke();break;
+    case "cinder": eye(-6,-1,-.38,5);eye(6,-1,.38,5);ctx.strokeStyle=accent;ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(-8,6);ctx.lineTo(-4,9);ctx.lineTo(0,5);ctx.lineTo(4,9);ctx.lineTo(8,5);ctx.stroke();ctx.beginPath();ctx.moveTo(-9,-7);ctx.lineTo(-6,-11);ctx.lineTo(-3,-7);ctx.moveTo(3,-7);ctx.lineTo(6,-11);ctx.lineTo(9,-7);ctx.stroke();break;
+    case "thorn": eye(-6,-1,-.28,4.5);eye(6,-1,.28,4.5);ctx.strokeStyle=accent;ctx.lineWidth=2.2;ctx.beginPath();ctx.moveTo(-7,6);ctx.lineTo(-4,8);ctx.lineTo(-1,6);ctx.lineTo(2,8);ctx.lineTo(6,5);ctx.stroke();ctx.beginPath();ctx.moveTo(0,-7);ctx.lineTo(0,-12);ctx.stroke();break;
+    case "mantis": eye(-6,-1,-.15,4.2);eye(6,-1,.15,4.2);ctx.fillStyle=accent;ctx.shadowColor=accent;ctx.shadowBlur=8;ctx.beginPath();ctx.arc(0,-8,2.1,0,Math.PI*2);ctx.fill();ctx.strokeStyle=accent;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-5,6);ctx.lineTo(0,9);ctx.lineTo(5,6);ctx.stroke();break;
+    case "specter": ctx.fillStyle=accent;ctx.shadowColor=accent;ctx.shadowBlur=settings.graphics==="low"?0:11;ctx.beginPath();ctx.ellipse(-6,0,2.5,7,-.12,0,Math.PI*2);ctx.ellipse(6,0,2.5,7,.12,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle=accent;ctx.lineWidth=2.2;ctx.beginPath();ctx.moveTo(-4,7);ctx.quadraticCurveTo(0,11,4,7);ctx.stroke();break;
+  }
+  ctx.restore();
+}
+
 function drawStickman(player,now) {
   const character=getCharacter(player.characterId);
   const isLocal=player.id==="you"||player.id===state.socket?.id;
@@ -1388,6 +1427,11 @@ function drawStickman(player,now) {
   // Ground shadow and a compact charge aura leave the thin silhouette readable.
   ctx.fillStyle="#00000088";
   ctx.beginPath();ctx.ellipse(0,4,22+motion*6,6,0,0,Math.PI*2);ctx.fill();
+  if(motion>.16&&settings.effects!=="low"){
+    ctx.save();ctx.globalAlpha=.18+motion*.2;ctx.strokeStyle=accent;ctx.lineWidth=2;ctx.shadowColor=accent;ctx.shadowBlur=settings.graphics==="low"?0:7;
+    for(let trail=0;trail<3;trail++){const y=-35-trail*13;ctx.beginPath();ctx.moveTo(-facing*(20+trail*5),y);ctx.lineTo(-facing*(35+trail*8),y+Math.sin(now*.02+trail)*3);ctx.stroke();}
+    ctx.restore();
+  }
   if(charging||kind.startsWith("skill")){
     const intensity=charging?(.25+charge*.28):.22;
     ctx.save();ctx.globalAlpha=intensity;
@@ -1460,13 +1504,14 @@ function drawStickman(player,now) {
   ctx.strokeStyle=accent;ctx.lineWidth=3;ctx.lineCap="round";
   ctx.beginPath();ctx.moveTo(leadHandX-4,leadHandY-5);ctx.lineTo(leadHandX+4,leadHandY-5);ctx.stroke();
 
-  // Featureless circular head: no facial marks.
+  // Unique creature mask with expressive eyes and a different silhouette per fighter.
   ctx.fillStyle="#0b1220";
   ctx.beginPath();ctx.arc(0,-132,14.5,0,Math.PI*2);ctx.fill();
   ctx.strokeStyle=accent;ctx.lineWidth=3;
   ctx.beginPath();ctx.arc(0,-132,14.5,0,Math.PI*2);ctx.stroke();
   ctx.strokeStyle="#ffffff55";ctx.lineWidth=1.5;
   ctx.beginPath();ctx.arc(-3,-136,7,-2.5,-1.2);ctx.stroke();
+  drawCharacterFace(character,color,accent,now);
 
   if(player.guard||player.shieldUntil>performance.now()){
     ctx.strokeStyle="#b9f7ff";ctx.lineWidth=3;
@@ -1590,8 +1635,10 @@ function frame(timestamp) {
   const dt=Math.min(GAME_CONFIG.maxFrameDeltaSeconds,Math.max(0,(timestamp-state.lastFrame)/1000));
   state.lastFrame=timestamp;
   if(state.screen==="arena-screen"){
-    if(state.mode==="solo")updateSolo(dt);
-    else sendOnlineInput(timestamp);
+    if(timestamp>=state.matchIntroUntil){
+      if(state.mode==="solo")updateSolo(dt);
+      else sendOnlineInput(timestamp);
+    }
     state.onlineAttackCd=Math.max(0,state.onlineAttackCd-dt);
     updateSkillHud();
     const touch=window.matchMedia?.("(pointer: coarse)").matches||navigator.maxTouchPoints>0;
@@ -1659,12 +1706,17 @@ function bindInterface() {
   $("cancel-skin-equip")?.addEventListener("click",()=>{$("skin-equip-panel").classList.add("hidden");state.pendingSkinId=null;});
   $("daily-gift-button")?.addEventListener("click",claimDailyGift);
   $("crate-reveal-close")?.addEventListener("click",()=>{$("crate-reveal").classList.add("hidden");$("crate-reveal").classList.remove("revealing","revealed");});
+  $("emote-toggle-btn")?.addEventListener("click",()=>{
+    const picker=$("emote-picker"),open=picker.classList.toggle("hidden")===false;
+    $("emote-toggle-btn").setAttribute("aria-expanded",String(open));
+  });
   document.querySelectorAll(".emote-btn").forEach(button=>button.addEventListener("click",()=>{
     const player=state.mode==="solo"?state.localGame?.players?.[0]:state.onlineRoom?.players?.find(p=>p.id===state.socket?.id);
     if(player){
       if(state.mode==="online"&&state.socket?.connected)state.socket.emit("game:emote",{emoji:button.dataset.emote});
       state.emoteBubbles.push({id:player.id,x:player.x,z:player.z,emoji:button.dataset.emote,life:0,maxLife:1.8});
     }
+    $("emote-picker")?.classList.add("hidden");$("emote-toggle-btn")?.setAttribute("aria-expanded","false");
   }));
   $("hamburger-btn")?.addEventListener("click",()=>$("quick-menu").classList.toggle("hidden"));
   document.querySelectorAll("[data-board]").forEach(button=>button.addEventListener("click",()=>{
