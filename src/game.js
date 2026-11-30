@@ -65,6 +65,7 @@ class BrowserRoomSocket {
     this.connected = false;
     this.handlers = new Map();
     this.pending = [];
+    // Retry transient mobile-network drops with a capped backoff.
     this.retryDelay = 1000;
     this.retryTimer = null;
     this.closedByUser = false;
