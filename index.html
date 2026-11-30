@@ -34,6 +34,23 @@
     <div class="splash-version">ORIGINAL CREATURE COMBAT · PREVIEW 0.2</div>
   </section>
 
+  <section id="profile-setup" class="profile-setup hidden" role="dialog" aria-modal="true" aria-labelledby="setup-title">
+    <div class="setup-card">
+      <div class="setup-emblem">✦</div><p class="eyebrow">LEGEND WARS · OYUNCU KİMLİĞİ</p>
+      <h2 id="setup-title">SAVAŞÇINI TANIYALIM</h2><p class="muted">Profilini oluştur. Bu bilgiler şu an yalnızca bu cihazda saklanır.</p>
+      <label class="field-label">PROFİL SİMGESİNİ SEÇ</label>
+      <div id="setup-avatar-picker" class="setup-avatars">
+        <button type="button" data-avatar="⚔" aria-label="Kılıç">⚔</button><button type="button" data-avatar="🔥" aria-label="Alev">🔥</button><button type="button" data-avatar="❄" aria-label="Buz">❄</button><button type="button" data-avatar="👑" aria-label="Taç">👑</button><button type="button" data-avatar="☄" aria-label="Kuyruklu yıldız">☄</button><button type="button" data-avatar="🐉" aria-label="Ejderha">🐉</button>
+      </div>
+      <label class="field-label" for="setup-name">OYUNCU ADINI YAZ</label><input id="setup-name" maxlength="16" autocomplete="nickname" placeholder="Örn. ShadowX">
+      <label class="field-label" for="setup-age">YAŞ ARALIĞI</label><select id="setup-age"><option value="">Seç...</option><option value="under13">13 yaşından küçük</option><option value="13-17">13–17</option><option value="18plus">18 ve üzeri</option></select>
+      <div class="setup-google"><div><b>Google hesabını bağla</b><small>İlerlemeyi cihazlar arasında eşitlemek için (isteğe bağlı).</small></div><button id="setup-google-btn" type="button" class="secondary-btn">G GOOGLE</button></div>
+      <p id="setup-google-note" class="muted setup-note">Google ile giriş henüz yapılandırılmadı. Şimdilik profilin cihazında kalır.</p>
+      <button id="setup-finish" class="primary-btn setup-finish" type="button">PROFİLİ OLUŞTUR <span>→</span></button><p id="setup-status" class="status-message" role="status"></p>
+      <small class="setup-privacy">Gerçek doğum tarihi veya e-posta adresi istemiyoruz. Yaş aralığı yalnızca güvenli deneyim ayarları içindir.</small>
+    </div>
+  </section>
+
   <div id="app-root" class="app-root hidden">
     <header class="topbar">
       <a class="brand" href="#" aria-label="Legend Wars home">
@@ -167,6 +184,7 @@
         <button class="back-btn" data-screen="menu-screen">← GERİ</button>
         <div class="section-heading"><div><p class="eyebrow">GÖRÜNÜŞ ATÖLYESİ</p><h2>KOSTÜM DÜKKÂNI</h2></div><span class="count-pill">SADECE OYUN İÇİ ÖDÜL</span></div>
         <p class="muted">Altın ve maçlardan kazandığın elmaslarla savaşçının görünüşünü değiştir. Gerçek para veya ödeme yok.</p>
+        <div class="shop-daily-gift"><span>🎁</span><div><b>GÜNLÜK HEDİYE</b><small>Her gün ücretsiz altın ve ödül kazan.</small></div><button id="shop-daily-gift-button" class="secondary-btn" type="button">HEDİYEYİ AL</button></div>
         <div id="shop-grid" class="shop-grid"></div>
         <div id="skin-equip-panel" class="skin-equip-panel hidden"><b id="skin-equip-title">Bu kostümü hangi savaşçıya giydirmek istiyorsun?</b><select id="skin-equip-character"></select><div><button id="confirm-skin-equip" class="primary-btn">BU SAVAŞÇIYA GİYDİR</button><button id="cancel-skin-equip" class="secondary-btn">VAZGEÇ</button></div></div>
         <p id="shop-status" class="status-message" role="status"></p>
