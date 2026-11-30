@@ -242,6 +242,28 @@ export class GameRooms extends DurableObject {
       return;
     }
 
+    if (packet.event === "match:quick") {
+      this.leaveRoom(ws);
+      let room=[...this.rooms.values()].filter(item=>item.status==="waiting"&&item.players.size===1&&Date.now()-item.createdAt<90000).sort((a,b)=>a.createdAt-b.createdAt)[0];
+      if(room){
+        const player=this.makePlayer(session.id,data,1);
+        room.players.set(player.id,player);room.sockets.set(player.id,ws);room.status="playing";room.startedAt=Date.now();room.lastTick=room.startedAt;
+        session.roomCode=room.code;
+        this.send(ws,"room:joined",{code:room.code,quick:true});
+        this.broadcast(room,"match:start",{code:room.code,seconds:MATCH_SECONDS,quick:true});
+        this.persistRoom(room);this.sendRoomState(room);
+      }else{
+        const code=createRoomCode(this.rooms,()=>{
+          const random=new Uint32Array(1);crypto.getRandomValues(random);return random[0]/4294967296;
+        });
+        room={code,status:"waiting",createdAt:Date.now(),startedAt:0,lastTick:Date.now(),lastStateAt:0,players:new Map(),sockets:new Map()};
+        const player=this.makePlayer(session.id,data,0);
+        room.players.set(player.id,player);room.sockets.set(player.id,ws);this.rooms.set(code,room);
+        session.roomCode=code;this.send(ws,"room:created",{code,quick:true});this.persistRoom(room);this.sendRoomState(room);
+      }
+      return;
+    }
+
     if (packet.event === "room:create") {
       this.leaveRoom(ws);
       const code = createRoomCode(this.rooms, () => {
