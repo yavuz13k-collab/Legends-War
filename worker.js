@@ -236,7 +236,7 @@ export class GameRooms extends DurableObject {
     const session = this.findSession(ws);
     const data = packet?.data && typeof packet.data === "object" ? packet.data : {};
 
-    const socialEvents = new Set(["profile:register","friends:list","friends:search","friends:request","friends:respond","friends:remove","friends:block"]);
+    const socialEvents = new Set(["profile:register","profile:heartbeat","friends:list","friends:search","friends:request","friends:respond","friends:remove","friends:block"]);
     if (socialEvents.has(packet.event)) {
       this.handleSocialEvent(ws, session, packet.event, data);
       return;
@@ -356,7 +356,7 @@ export class GameRooms extends DurableObject {
     }
     session.lastSocialActionAt=now;
     const sql=this.ctx.storage.sql;
-    if(event==="profile:register") {
+    if(event==="profile:heartbeat") {\n      const heartbeatId=this.socialUserId(session.userId);\n      if(heartbeatId)sql.exec("UPDATE players SET last_seen=? WHERE user_id=?",now,heartbeatId);\n      return;\n    }\n    if(event==="profile:register") {
       const userId=this.socialUserId(data.userId);
       const username=sanitizeName(data.name).slice(0,16);
       const avatar=["⚔","🔥","❄","👑","☄","🐉","◈","✦","⬟","♜"].includes(data.avatar)?data.avatar:"⚔";
