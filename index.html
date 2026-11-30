@@ -281,13 +281,7 @@
   </div>
 
   <script src="/runtime-config.js"></script>
-  <script>
-    if (!window.Capacitor?.isNativePlatform?.()) {
-      const socketScript = document.createElement("script");
-      socketScript.src = "/socket.io/socket.io.js";
-      document.head.appendChild(socketScript);
-    }
-  </script>
+  <script src="/socket.io/socket.io.js"></script>
   <script type="module" src="/src/game.js"></script>
 </body>
 </html>
