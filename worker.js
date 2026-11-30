@@ -41,6 +41,7 @@ export class GameRooms extends DurableObject {
     this.ctx.storage.sql.exec(`
       CREATE TABLE IF NOT EXISTS players (
         user_id TEXT PRIMARY KEY,
+        auth_token_hash TEXT UNIQUE,
         username TEXT NOT NULL,
         avatar TEXT NOT NULL DEFAULT '⚔',
         created_at INTEGER NOT NULL,
