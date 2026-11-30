@@ -1613,7 +1613,7 @@ function drawSpeciesArmor(character,color,accent,now,breath=0) {
   ctx.restore();
 }
 function drawSpeciesHead(character,color,accent,now) {
-  ctx.save();ctx.translate(0,-132);ctx.shadowColor=accent;ctx.shadowBlur=settings.graphics==="low"?0:8;
+  ctx.save();ctx.translate(0,-132);ctx.shadowColor=accent;ctx.shadowBlur=settings.performanceMode||settings.graphics==="low"?0:8;
   if(character.shape==="abyss"){
     polygon([[-13,-8],[-17,-25],[-5,-17],[0,-28],[7,-17],[17,-24],[13,-5],[8,9],[-8,9]],"#12506a",accent,2);
     polygon([[-7,5],[0,13],[7,5]],"#0b273a",accent,1);
@@ -1825,12 +1825,12 @@ function drawVfx(dt) {
     if(fx.travel){
       const eased=progress*progress*(3-2*progress);
       const x=fx.x+(fx.endX-fx.x)*eased,y=fx.y+(fx.endY-fx.y)*eased-Math.sin(progress*Math.PI)*24;
-      ctx.lineCap="round";ctx.strokeStyle=fx.action==="skill4"?"#159cff":fx.color;ctx.shadowColor=fx.action==="skill4"?"#25baff":fx.color;ctx.shadowBlur=settings.graphics==="low"?0:fx.action==="skill4"?38:24;
+      ctx.lineCap="round";ctx.strokeStyle=fx.action==="skill4"?"#159cff":fx.color;ctx.shadowColor=fx.action==="skill4"?"#25baff":fx.color;ctx.shadowBlur=settings.performanceMode||settings.graphics==="low"?0:fx.action==="skill4"?38:24;
       ctx.globalAlpha=(1-progress)*.88;
       ctx.lineWidth=fx.action==="skill4"?58:fx.action?.startsWith("skill")?20:fx.action==="basic"?9:12;
       ctx.beginPath();ctx.moveTo(fx.x,fx.y);ctx.quadraticCurveTo((fx.x+x)/2,(fx.y+y)/2-24,x,y);ctx.stroke();
       if(fx.action==="skill4"){
-        ctx.strokeStyle="#6eeaff";ctx.shadowColor="#43dfff";ctx.shadowBlur=settings.graphics==="low"?0:22;ctx.globalAlpha=(1-progress)*.95;ctx.lineWidth=25;
+        ctx.strokeStyle="#6eeaff";ctx.shadowColor="#43dfff";ctx.shadowBlur=settings.performanceMode||settings.graphics==="low"?0:22;ctx.globalAlpha=(1-progress)*.95;ctx.lineWidth=25;
         ctx.beginPath();ctx.moveTo(fx.x,fx.y);ctx.quadraticCurveTo((fx.x+x)/2,(fx.y+y)/2-24,x,y);ctx.stroke();
       }
       ctx.strokeStyle="#ffffff";ctx.shadowBlur=0;ctx.globalAlpha=(1-progress)*.92;ctx.lineWidth=fx.action==="skill4"?9:3.5;
@@ -1854,12 +1854,29 @@ function drawVfx(dt) {
     }else if(fx.type==="shield"){
       ctx.strokeStyle=fx.color;ctx.lineWidth=5;ctx.beginPath();ctx.arc(fx.x,fx.y,28+progress*34,Math.PI,Math.PI*2);ctx.stroke();
       polygon([[fx.x,fx.y-40],[fx.x+22,fx.y-8],[fx.x+12,fx.y+23],[fx.x,fx.y+32],[fx.x-12,fx.y+23],[fx.x-22,fx.y-8]],"#9adbe822",fx.color,2);
+    }else if(fx.type==="skill1"){
+      // Fast crescent slash: visible at a glance without a particle storm.
+      ctx.save();ctx.translate(fx.x,fx.y);ctx.rotate(-.55+progress*.9);
+      ctx.strokeStyle=fx.color;ctx.lineCap="round";ctx.lineWidth=8*(1-progress);ctx.shadowColor=fx.color;ctx.shadowBlur=settings.performanceMode?0:12;
+      ctx.beginPath();ctx.ellipse(0,0,24+progress*44,10+progress*18,-.22,-.95,1.15);ctx.stroke();
+      ctx.strokeStyle="#fff";ctx.lineWidth=2.5*(1-progress);ctx.shadowBlur=0;
+      ctx.beginPath();ctx.ellipse(0,0,18+progress*36,5+progress*10,-.22,-.9,1.1);ctx.stroke();
+      ctx.restore();
+    }else if(fx.type==="skill2"){
+      // Double dash streak with a small impact ring for the second quick power.
+      ctx.save();ctx.translate(fx.x,fx.y);ctx.strokeStyle=fx.color;ctx.lineCap="round";ctx.shadowColor=fx.color;ctx.shadowBlur=settings.performanceMode?0:10;
+      for(let n=0;n<3;n++){
+        ctx.globalAlpha=(1-progress)*(.85-n*.18);ctx.lineWidth=(7-n*1.7)*(1-progress*.4);
+        ctx.beginPath();ctx.moveTo(-36-n*11,8+n*8);ctx.quadraticCurveTo(2, -18+n*4, 38+n*8, -4+n*8);ctx.stroke();
+      }
+      ctx.globalAlpha=(1-progress)*.9;ctx.shadowBlur=0;ctx.strokeStyle="#fff";ctx.lineWidth=2;
+      ctx.beginPath();ctx.arc(28,-4,7+progress*16,0,Math.PI*2);ctx.stroke();ctx.restore();
     }else{
       const isSkill=fx.type.startsWith("skill");
       const radius=12+progress*(fx.type==="skill4"?188:isSkill?128:76);
       ctx.strokeStyle=fx.color;
       ctx.lineWidth=Math.max(1,(fx.type==="skill4"?15:9)*(1-progress));
-      ctx.shadowColor=fx.color;ctx.shadowBlur=settings.graphics==="low"?0:22;
+      ctx.shadowColor=fx.color;ctx.shadowBlur=settings.performanceMode||settings.graphics==="low"?0:22;
       ctx.beginPath();ctx.ellipse(fx.x,fx.y,radius,radius*.5,0,0,Math.PI*2);ctx.stroke();
       ctx.beginPath();ctx.ellipse(fx.x,fx.y,radius*.62,radius*.31,0,0,Math.PI*2);ctx.stroke();
       if(!fx.type.includes("swing")){
