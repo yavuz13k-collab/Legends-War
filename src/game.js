@@ -667,7 +667,8 @@ function claimDailyGift() {
   if(gift.type==="gems")profile.gems+=gift.amount;
   if(gift.type==="crate")profile.crates.scrap=(profile.crates.scrap||0)+gift.amount;
   profile.dailyGiftDate=today;saveProfile();renderCrates();
-  $("daily-gift-status").textContent="Bugünkü rastgele hediyen: "+gift.label;
+  if($("daily-gift-status"))$("daily-gift-status").textContent="Bugünkü rastgele hediyen: "+gift.label;
+  if($("shop-status"))$("shop-status").textContent="Günlük ödül alındı: "+gift.label+" · Altın: "+profile.coins+" · Elmas: "+profile.gems;
   playSound("reward");
 }
 function claimTrophiesAfterMatch(won) {
