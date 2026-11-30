@@ -272,19 +272,17 @@ function addProgress(xp,coins=0,gems=0) {
   if(levelled) playSound("level");
 }
 function ensureSocialIdentity(){
-  if(!/^[a-f0-9-]{36}$/i.test(String(profile.socialId||""))){
-    const bytes=new Uint8Array(16);crypto.getRandomValues(bytes);
-    bytes[6]=(bytes[6]&15)|64;bytes[8]=(bytes[8]&63)|128;
-    const hex=[...bytes].map(v=>v.toString(16).padStart(2,"0")).join("");
-    profile.socialId=hex.slice(0,8)+"-"+hex.slice(8,12)+"-"+hex.slice(12,16)+"-"+hex.slice(16,20)+"-"+hex.slice(20);
+  if(!/^[a-f0-9]{64}$/i.test(String(profile.socialToken||""))){
+    const bytes=new Uint8Array(32);crypto.getRandomValues(bytes);
+    profile.socialToken=[...bytes].map(v=>v.toString(16).padStart(2,"0")).join("");
     saveProfile();
   }
-  return profile.socialId;
+  return profile.socialToken;
 }
 function registerSocialProfile(){
   const socket=connectSocket();if(!socket)return;
-  if(!socket.connected){socket.once?.("connect",registerSocialProfile);return;}
-  socket.emit("profile:register",{userId:ensureSocialIdentity(),name:profile.name,avatar:profile.avatar});
+  if(!socket.connected)return;
+  socket.emit("profile:register",{token:ensureSocialIdentity(),name:profile.name,avatar:profile.avatar});
 }
 function renderSocialRows(hostId,items,type){
   const host=$(hostId);if(!host)return;host.replaceChildren();
@@ -1144,7 +1142,7 @@ function connectSocket() {
       ? window.io({reconnection:true,timeout:8000})
       : new BrowserRoomSocket();
     state.socket.on("connect",()=>{$("online-status").textContent=t("connected");registerSocialProfile();if(state.socialHeartbeat)clearInterval(state.socialHeartbeat);state.socialHeartbeat=setInterval(()=>{if(state.socket?.connected)state.socket.emit("profile:heartbeat",{});},30000);});
-    state.socket.on("profile:ready",()=>{$("friends-status").textContent="Oyuncu profili sunucuya bağlandı.";requestFriendsList();});
+    state.socket.on("profile:ready",({userId})=>{if(userId){profile.socialId=userId;saveProfile();}$("friends-status").textContent="Oyuncu profili sunucuya bağlandı.";requestFriendsList();});
     state.socket.on("friends:list:result",renderFriends);
     state.socket.on("friends:search:results",({players})=>{renderSocialRows("friends-search-results",players,"search");$("friends-status").textContent=(players?.length||0)+" oyuncu bulundu.";});
     state.socket.on("friends:updated",({message})=>{$("friends-status").textContent=message||"Arkadaş listen güncellendi.";requestFriendsList();});
