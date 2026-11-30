@@ -2,6 +2,9 @@ name: Deploy 24/7 Online Server
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - feature/pro-menu-24-7-online
 
 permissions:
   contents: read
