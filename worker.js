@@ -80,6 +80,13 @@ export class GameRooms extends DurableObject {
         created_at INTEGER NOT NULL,
         PRIMARY KEY(blocker_id,blocked_id)
       );
+      CREATE TABLE IF NOT EXISTS leaderboard_snapshots (
+        scope TEXT NOT NULL,
+        refresh_slot INTEGER NOT NULL,
+        payload TEXT NOT NULL,
+        updated_at INTEGER NOT NULL,
+        PRIMARY KEY(scope, refresh_slot)
+      );
 `);
 
     const playerColumns = this.ctx.storage.sql.exec("PRAGMA table_info(players)").toArray();
@@ -210,10 +217,11 @@ export class GameRooms extends DurableObject {
     this.broadcast(room, "room:state", this.publicRoom(room, now));
   }
 
-  makePlayer(id, data = {}, index = 0) {
+  makePlayer(id, data = {}, index = 0, userId = null) {
     const character = getCharacter(data.characterId);
     return {
       id,
+      userId,
       name: sanitizeName(data.name),
       characterId: character.id,
       x: index === 0 ? -2.45 : 2.45,
@@ -285,7 +293,7 @@ export class GameRooms extends DurableObject {
       this.leaveRoom(ws);
       let room=[...this.rooms.values()].filter(item=>item.status==="waiting"&&item.players.size===1&&Date.now()-item.createdAt<90000).sort((a,b)=>a.createdAt-b.createdAt)[0];
       if(room){
-        const player=this.makePlayer(session.id,data,1);
+        const player=this.makePlayer(session.id,data,1,session.userId||null);
         room.players.set(player.id,player);room.sockets.set(player.id,ws);room.status="playing";room.startedAt=Date.now();room.lastTick=room.startedAt;
         session.roomCode=room.code;
         this.send(ws,"room:joined",{code:room.code,quick:true});
@@ -296,7 +304,7 @@ export class GameRooms extends DurableObject {
           const random=new Uint32Array(1);crypto.getRandomValues(random);return random[0]/4294967296;
         });
         room={code,status:"waiting",createdAt:Date.now(),startedAt:0,lastTick:Date.now(),lastStateAt:0,players:new Map(),sockets:new Map()};
-        const player=this.makePlayer(session.id,data,0);
+        const player=this.makePlayer(session.id,data,0,session.userId||null);
         room.players.set(player.id,player);room.sockets.set(player.id,ws);this.rooms.set(code,room);
         session.roomCode=code;this.send(ws,"room:created",{code,quick:true});this.persistRoom(room);this.sendRoomState(room);
       }
@@ -320,7 +328,7 @@ export class GameRooms extends DurableObject {
         players: new Map(),
         sockets: new Map()
       };
-      const player = this.makePlayer(session.id, data, 0);
+      const player = this.makePlayer(session.id, data, 0, session.userId||null);
       room.players.set(player.id, player);
       room.sockets.set(player.id, ws);
       this.rooms.set(code, room);
@@ -348,7 +356,7 @@ export class GameRooms extends DurableObject {
         return;
       }
 
-      const player = this.makePlayer(session.id, data, 1);
+      const player = this.makePlayer(session.id, data, 1, session.userId||null);
       room.players.set(player.id, player);
       room.sockets.set(player.id, ws);
       room.status = "playing";
@@ -386,12 +394,20 @@ export class GameRooms extends DurableObject {
       const player = room?.players.get(session.id);
       const now = Date.now();
       if (!room || room.status !== "playing" || !player) return;
-      if (now - player.lastInputAt < 45) return;
+      if (now - player.lastInputAt < 50) return;
 
+      const rawX=Number(data.x),rawZ=Number(data.z);
+      const validAxes=Number.isFinite(rawX)&&Number.isFinite(rawZ)&&Math.abs(rawX)<=1.25&&Math.abs(rawZ)<=1.25;
+      if(!validAxes){
+        session.invalidInputs=(session.invalidInputs||0)+1;
+        ws.serializeAttachment(session);
+        if(session.invalidInputs>=8){this.send(ws,"room:error",{message:"Geçersiz hareket verisi nedeniyle bağlantı kapatıldı."});ws.close(1008,"Invalid game input");}
+        return;
+      }
       player.lastInputAt = now;
       player.input = {
-        x: clamp(Number(data.x) || 0, -1, 1),
-        z: clamp(Number(data.z) || 0, -1, 1),
+        x: clamp(rawX, -1, 1),
+        z: clamp(rawZ, -1, 1),
         jump: data.jump === true,
         attack: data.attack === true,
         skill: Number.isInteger(data.skill) && data.skill >= 0 && data.skill < 4 ? data.skill : -1,
@@ -427,17 +443,16 @@ export class GameRooms extends DurableObject {
       const username=sanitizeName(data.name).slice(0,16);
       const avatar=["⚔","🔥","❄","👑","☄","🐉","◈","✦","⬟","♜"].includes(data.avatar)?data.avatar:"⚔";
       const countryCode="TR";
-      const trophies=Math.max(0,Math.min(100000,Math.floor(Number(data.trophies)||0)));
       if(!/^[a-f0-9]{64}$/.test(token)||username.length<3){this.socialReply(ws,"social:error",{message:"Oyuncu profili geçersiz."});return;}
       try{
         const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token));
         const tokenHash=[...new Uint8Array(digest)].map(value=>value.toString(16).padStart(2,"0")).join("");
         let existing=sql.exec("SELECT user_id FROM players WHERE auth_token_hash=?",tokenHash).toArray()[0];
         let userId=existing?.user_id;
-        if(userId)sql.exec("UPDATE players SET username=?,avatar=?,country_code=?,trophies=?,last_seen=? WHERE user_id=?",username,avatar,countryCode,trophies,now,userId);
+        if(userId)sql.exec("UPDATE players SET username=?,avatar=?,country_code=?,last_seen=? WHERE user_id=?",username,avatar,countryCode,now,userId);
         else{
           userId=crypto.randomUUID();
-          sql.exec("INSERT INTO players(user_id,auth_token_hash,username,avatar,country_code,trophies,created_at,last_seen) VALUES(?,?,?,?,?,?,?,?)",userId,tokenHash,username,avatar,countryCode,trophies,now,now);
+          sql.exec("INSERT INTO players(user_id,auth_token_hash,username,avatar,country_code,trophies,created_at,last_seen) VALUES(?,?,?,?,?,?,?,?)",userId,tokenHash,username,avatar,countryCode,0,now,now);
         }
         session.userId=userId;ws.serializeAttachment(session);
         this.socialReply(ws,"profile:ready",{userId,username,avatar});
@@ -451,10 +466,23 @@ export class GameRooms extends DurableObject {
     if(event==="friends:list"){this.sendFriendList(ws,userId);return;}
     if(event==="leaderboard:get"){
       const scope=data.scope==="world"?"world":"country";
-      const rows=scope==="world"
-        ?sql.exec("SELECT user_id AS id,username AS name,avatar,country_code AS countryCode,trophies FROM players ORDER BY trophies DESC,last_seen DESC LIMIT 50").toArray()
-        :sql.exec("SELECT user_id AS id,username AS name,avatar,country_code AS countryCode,trophies FROM players WHERE country_code=? ORDER BY trophies DESC,last_seen DESC LIMIT 50","TR").toArray();
-      this.socialReply(ws,"leaderboard:result",{scope,players:rows,disclaimer:"Kupalar oyuncu cihazından bildirilir; henüz sunucu tarafından doğrulanmış rekabet puanı değildir."});return;
+      const slotMs=8*60*60*1000;
+      const refreshSlot=Math.floor(now/slotMs);
+      const refreshAt=(refreshSlot+1)*slotMs;
+      const cached=sql.exec("SELECT payload,updated_at FROM leaderboard_snapshots WHERE scope=? AND refresh_slot=?",scope,refreshSlot).toArray()[0];
+      let rows,updatedAt;
+      if(cached){
+        try{rows=JSON.parse(cached.payload);updatedAt=cached.updated_at;}
+        catch{rows=null;}
+      }
+      if(!rows){
+        rows=scope==="world"
+          ?sql.exec("SELECT user_id AS id,username AS name,avatar,country_code AS countryCode,trophies FROM players ORDER BY trophies DESC,last_seen DESC LIMIT 50").toArray()
+          :sql.exec("SELECT user_id AS id,username AS name,avatar,country_code AS countryCode,trophies FROM players WHERE country_code=? ORDER BY trophies DESC,last_seen DESC LIMIT 50","TR").toArray();
+        updatedAt=now;
+        sql.exec("INSERT OR REPLACE INTO leaderboard_snapshots(scope,refresh_slot,payload,updated_at) VALUES(?,?,?,?)",scope,refreshSlot,JSON.stringify(rows),updatedAt);
+      }
+      this.socialReply(ws,"leaderboard:result",{scope,players:rows,updatedAt,refreshAt,disclaimer:"Kupalar yalnızca maç sonucu sunucuda doğrulanan çevrimiçi maçlardan kazanılır. Sıralama günde 3 kez yenilenir."});return;
     }
     if(event==="friends:search"){
       const query=sanitizeName(data.query).slice(0,16);
@@ -613,6 +641,13 @@ export class GameRooms extends DurableObject {
 
   finishMatch(room, winner, reason = "knockout") {
     if (room.status !== "playing") return;
+    const finishedAt=Date.now();
+    // Ranked trophies are awarded only from the authoritative server match result.
+    for(const player of room.players.values()){
+      if(!player.userId)continue;
+      const delta=winner===null?2:winner?.id===player.id?8:-2;
+      this.ctx.storage.sql.exec("UPDATE players SET trophies=MAX(0,trophies+?),last_seen=? WHERE user_id=?",delta,finishedAt,player.userId);
+    }
     room.status = "finished";
     this.broadcast(room, "match:end", {
       winnerId: winner?.id ?? null,
