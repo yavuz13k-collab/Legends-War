@@ -12,7 +12,7 @@ if (!manifest.includes("android:usesCleartextTraffic=")) {
 if (!manifest.includes("android:networkSecurityConfig=")) {
   manifest = manifest.replace("<application", '<application android:networkSecurityConfig="@xml/network_security_config"');
 }
-const activityTag = manifest.match(/<activity\\b[^>]*>/);
+const activityTag = manifest.match(/<activity[^>]*>/);
 if (!activityTag) throw new Error("Capacitor MainActivity tag not found.");
 let landscapeActivity = activityTag[0];
 if (!landscapeActivity.includes("android:screenOrientation=")) {
@@ -25,8 +25,10 @@ const valuesDir = path.resolve("android/app/src/main/res/values");
 await mkdir(valuesDir, { recursive: true });
 const stylesPath = path.join(valuesDir, "styles.xml");
 let styles = await readFile(stylesPath, "utf8");
-styles = styles.replace(/(<style\\b[^>]*name="AppTheme[^"]*"[^>]*>)(?![\\s\\S]*?<item name="android:windowFullscreen")/g,
-  '$1\\n        <item name="android:windowFullscreen">true</item>');
+styles = styles.replace(/(<style[^>]*name="AppTheme[^"]*"[^>]*>)([\\s\\S]*?<\\/style>)/g, (full, opening) => {
+  if (full.includes("android:windowFullscreen")) return full;
+  return full.replace(opening, opening + '\\n        <item name="android:windowFullscreen">true</item>');
+});
 await writeFile(stylesPath, styles, "utf8");
 const xmlDir = path.resolve("android/app/src/main/res/xml");
 await mkdir(xmlDir, { recursive: true });
