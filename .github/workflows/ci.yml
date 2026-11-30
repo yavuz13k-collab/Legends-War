@@ -1,7 +1,7 @@
 name: Legend Wars checks
 on:
   push:
-    branches: [main]
+    branches: [main, feature/pro-menu-24-7-online]
   pull_request:
     branches: [main]
 jobs:
@@ -13,6 +13,7 @@ jobs:
         with:
           node-version: 20
       - run: npm install
+      - run: npm audit --omit=dev --audit-level=high
       - run: npm run check
       - run: npm run sync:cloudflare
       - run: npm test
