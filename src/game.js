@@ -65,7 +65,8 @@ class BrowserRoomSocket {
     this.connected = false;
     this.handlers = new Map();
     this.pending = [];
-    const endpoint = new URL("/ws", window.location.href);
+    const serverOrigin = window.LEGEND_WARS_SERVER_URL || window.location.href;
+    const endpoint = new URL("/ws", serverOrigin);
     endpoint.protocol = endpoint.protocol === "https:" ? "wss:" : "ws:";
     this.ws = new WebSocket(endpoint.href);
     this.ws.addEventListener("open", () => {
