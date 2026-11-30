@@ -1749,11 +1749,15 @@ function drawVfx(dt) {
     if(fx.travel){
       const eased=progress*progress*(3-2*progress);
       const x=fx.x+(fx.endX-fx.x)*eased,y=fx.y+(fx.endY-fx.y)*eased-Math.sin(progress*Math.PI)*24;
-      ctx.lineCap="round";ctx.strokeStyle=fx.color;ctx.shadowColor=fx.color;ctx.shadowBlur=settings.graphics==="low"?0:24;
-      ctx.globalAlpha=(1-progress)*.9;
-      ctx.lineWidth=fx.action==="skill4"?32:fx.action?.startsWith("skill")?20:fx.action==="basic"?9:12;
+      ctx.lineCap="round";ctx.strokeStyle=fx.action==="skill4"?"#159cff":fx.color;ctx.shadowColor=fx.action==="skill4"?"#25baff":fx.color;ctx.shadowBlur=settings.graphics==="low"?0:fx.action==="skill4"?38:24;
+      ctx.globalAlpha=(1-progress)*.88;
+      ctx.lineWidth=fx.action==="skill4"?58:fx.action?.startsWith("skill")?20:fx.action==="basic"?9:12;
       ctx.beginPath();ctx.moveTo(fx.x,fx.y);ctx.quadraticCurveTo((fx.x+x)/2,(fx.y+y)/2-24,x,y);ctx.stroke();
-      ctx.strokeStyle="#ffffff";ctx.shadowBlur=0;ctx.globalAlpha=(1-progress)*.76;ctx.lineWidth=fx.action==="skill4"?8:3.5;
+      if(fx.action==="skill4"){
+        ctx.strokeStyle="#6eeaff";ctx.shadowColor="#43dfff";ctx.shadowBlur=settings.graphics==="low"?0:22;ctx.globalAlpha=(1-progress)*.95;ctx.lineWidth=25;
+        ctx.beginPath();ctx.moveTo(fx.x,fx.y);ctx.quadraticCurveTo((fx.x+x)/2,(fx.y+y)/2-24,x,y);ctx.stroke();
+      }
+      ctx.strokeStyle="#ffffff";ctx.shadowBlur=0;ctx.globalAlpha=(1-progress)*.92;ctx.lineWidth=fx.action==="skill4"?9:3.5;
       ctx.beginPath();ctx.moveTo(fx.x,fx.y);ctx.quadraticCurveTo((fx.x+x)/2,(fx.y+y)/2-24,x,y);ctx.stroke();
       ctx.fillStyle=fx.color;ctx.globalAlpha=(1-progress)*.95;ctx.beginPath();ctx.ellipse(x,y,fx.action==="skill4"?18:11,fx.action==="skill4"?13:8,0,0,Math.PI*2);ctx.fill();
       ctx.strokeStyle="#ffffff";ctx.lineWidth=2;ctx.globalAlpha=1-progress;ctx.beginPath();ctx.ellipse(x,y,fx.action==="skill4"?18:11,fx.action==="skill4"?13:8,0,0,Math.PI*2);ctx.stroke();
@@ -1792,16 +1796,56 @@ function drawVfx(dt) {
         ctx.restore();
       }
       if(isSkill){
-        const rays=fx.type==="skill4"?44:16;
-        ctx.lineWidth=Math.max(1,(fx.type==="skill4"?6:4.2)*(1-progress));
+        const ultimate=fx.type==="skill4";
+        const rays=ultimate?(settings.effects==="low"?20:56):16;
+        ctx.lineWidth=Math.max(1,(ultimate?6:4.2)*(1-progress));
         for(let ray=0;ray<rays;ray++){
           const angle=ray*Math.PI*2/rays+progress*.42;
-          const inner=radius*(fx.type==="skill4"?.22:.3);
-          const outer=radius*(fx.type==="skill4"?1.22:1.12);
+          const inner=radius*(ultimate?.16:.3);
+          const outer=radius*(ultimate?1.28:1.12);
           ctx.beginPath();
           ctx.moveTo(fx.x+Math.cos(angle)*inner,fx.y+Math.sin(angle)*inner);
           ctx.lineTo(fx.x+Math.cos(angle)*outer,fx.y+Math.sin(angle)*outer);
           ctx.stroke();
+        }
+        if(ultimate){
+          // Bright anime-style impact core with layered cyan/white shock rings.
+          const pulse=1+Math.sin(progress*Math.PI*8)*.055;
+          ctx.save();ctx.translate(fx.x,fx.y);ctx.scale(pulse,1);
+          ctx.globalAlpha=(1-progress)*.9;
+          ctx.fillStyle="#38bfff";ctx.shadowColor="#18aaff";ctx.shadowBlur=settings.graphics==="low"?0:34;
+          ctx.beginPath();ctx.arc(0,0,radius*.34,0,Math.PI*2);ctx.fill();
+          ctx.fillStyle="#eaffff";ctx.shadowColor="#fff";ctx.shadowBlur=settings.graphics==="low"?0:26;
+          ctx.beginPath();ctx.arc(0,0,radius*.17,0,Math.PI*2);ctx.fill();
+          ctx.strokeStyle="#dffcff";ctx.lineWidth=5*(1-progress);ctx.shadowBlur=settings.graphics==="low"?0:25;
+          for(let ring=0;ring<3;ring++){
+            ctx.beginPath();ctx.ellipse(0,0,radius*(.42+ring*.19),radius*(.19+ring*.085),progress*1.8+ring*.7,0,Math.PI*2);ctx.stroke();
+          }
+          // Alternating long and short white-blue rays recreate the reference burst.
+          ctx.lineCap="round";
+          for(let ray=0;ray<16;ray++){
+            const angle=ray*Math.PI/8+progress*.22;
+            const inner=radius*.28,outer=radius*(ray%2===0?1.48:1.08);
+            ctx.strokeStyle=ray%2===0?"#e9ffff":"#39baff";
+            ctx.lineWidth=(ray%2===0?5:10)*(1-progress);
+            ctx.beginPath();ctx.moveTo(Math.cos(angle)*inner,Math.sin(angle)*inner);
+            ctx.lineTo(Math.cos(angle)*outer,Math.sin(angle)*outer);ctx.stroke();
+          }
+          // Stylized red electrical arcs remain lightweight and decorative.
+          ctx.strokeStyle="#ff3e62";ctx.shadowColor="#ff173f";ctx.shadowBlur=settings.graphics==="low"?0:18;
+          ctx.lineWidth=3.2*(1-progress);
+          for(let bolt=0;bolt<4;bolt++){
+            const angle=bolt*Math.PI/2+progress*2.4;
+            const length=radius*(.85+bolt*.08);
+            ctx.beginPath();ctx.moveTo(Math.cos(angle)*radius*.32,Math.sin(angle)*radius*.32);
+            for(let part=1;part<=5;part++){
+              const t=part/5,side=(part%2?1:-1)*radius*.045;
+              ctx.lineTo(Math.cos(angle)*radius*(.32+t*.68)-Math.sin(angle)*side,
+                Math.sin(angle)*radius*(.32+t*.68)+Math.cos(angle)*side);
+            }
+            ctx.stroke();
+          }
+          ctx.restore();
         }
         ctx.fillStyle="#fff";ctx.globalAlpha=(1-progress)*.72;
         ctx.beginPath();ctx.arc(fx.x,fx.y,Math.max(2,fx.type==="skill4"?30*(1-progress):18*(1-progress)),0,Math.PI*2);ctx.fill();
