@@ -5,6 +5,7 @@ function createWindow() {
   const win = new BrowserWindow({
     width: 1366,
     height: 768,
+    fullscreen: true,
     minWidth: 900,
     minHeight: 560,
     backgroundColor: "#08070d",
