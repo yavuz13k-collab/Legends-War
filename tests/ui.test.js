@@ -34,7 +34,7 @@ test("fighters use a side-profile 2.5D stance with a four-move basic combo", asy
   const game = await read("../src/game.js");
   const html = await read("../index.html");
   assert.match(game, /fighter-svg-side/);
-  assert.match(game, /strict side profile/);
+  assert.match(game, /side-profile helmet/);
   assert.match(game, /function drawStickman\(/);
   assert.match(game, /kind==="frontKick"/);
   assert.match(game, /kind==="spinKick"/);
