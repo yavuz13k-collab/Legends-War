@@ -662,93 +662,55 @@ function ensureAudio() {
 function playSound(kind,character=selectedCharacter()) {
   if(!settings.sound)return;
   const audio=ensureAudio();if(!audio)return;
-  const tones={hit:[105,.14,"sawtooth"],swing:[210,.1,"triangle"],skill:[260,.22,"triangle"],super:[72,.55,"sawtooth"],hazard:[90,.24,"square"],guard:[180,.1,"square"],heal:[560,.32,"sine"],reward:[720,.4,"triangle"],level:[440,.5,"sine"],select:[330,.08,"triangle"],crate:[180,.38,"sawtooth"]};
-  const cfg=tones[kind]||tones.hit;
+  const now=audio.currentTime;
+  const pitch=Math.max(.78,Math.min(1.3,(character?.voicePitch||110)/110));
+  const presets={
+    hit:{start:185,end:72,duration:.19,volume:.16,wave:"triangle"},
+    swing:{start:390,end:145,duration:.13,volume:.075,wave:"triangle"},
+    skill:{start:310,end:95,duration:.34,volume:.13,wave:"sawtooth"},
+    super:{start:220,end:68,duration:.9,volume:.23,wave:"triangle"},
+    hazard:{start:145,end:55,duration:.28,volume:.12,wave:"square"},
+    guard:{start:520,end:240,duration:.2,volume:.11,wave:"sine"},
+    heal:{start:460,end:920,duration:.38,volume:.10,wave:"sine"},
+    reward:{start:640,end:1120,duration:.42,volume:.11,wave:"triangle"},
+    level:{start:440,end:880,duration:.5,volume:.12,wave:"sine"},
+    select:{start:420,end:330,duration:.08,volume:.045,wave:"sine"},
+    crate:{start:170,end:520,duration:.4,volume:.13,wave:"triangle"}
+  };
+  const p=presets[kind]||presets.hit,duration=p.duration;
   const osc=audio.createOscillator(),gain=audio.createGain(),filter=audio.createBiquadFilter();
-  const pitch=kind==="hit"||kind==="swing"?Math.max(.7,(character.voicePitch||110)/110):1;
-  osc.type=cfg[2];filter.type="lowpass";filter.frequency.value=kind==="super"?520:1800;
-  osc.frequency.setValueAtTime(cfg[0]*pitch,audio.currentTime);
-  osc.frequency.exponentialRampToValueAtTime(Math.max(42,cfg[0]*pitch*.42),audio.currentTime+cfg[1]);
-  gain.gain.setValueAtTime(.0001,audio.currentTime);gain.gain.exponentialRampToValueAtTime(.075,audio.currentTime+.012);gain.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+cfg[1]);
-  osc.connect(filter);filter.connect(gain);gain.connect(audio.destination);osc.start();osc.stop(audio.currentTime+cfg[1]+.025);
-}
-function playVoice(kind,character) {
-  if(!settings.sound)return;
-  const audio=ensureAudio();if(!audio)return;
-  const now=audio.currentTime,duration=kind==="super"?2.25:.34,base=character?.voicePitch||110;
-  const osc=audio.createOscillator(),sub=audio.createOscillator(),vibrato=audio.createOscillator(),vibratoGain=audio.createGain();
-  const filter=audio.createBiquadFilter(),gain=audio.createGain();
-  osc.type="sawtooth";sub.type="triangle";filter.type="lowpass";
-  filter.frequency.setValueAtTime(kind==="super"?1050:1500,now);
-  const start=kind==="super"?base*.72:base*1.25;
-  osc.frequency.setValueAtTime(start,now);
-  osc.frequency.exponentialRampToValueAtTime(Math.max(54,base*(kind==="super"?1.72:.82)),now+duration*.38);
-  osc.frequency.exponentialRampToValueAtTime(Math.max(46,base*.7),now+duration);
-  sub.frequency.setValueAtTime(start*.5,now);
-  sub.frequency.exponentialRampToValueAtTime(Math.max(38,base*.38),now+duration);
-  vibrato.type="sine";vibrato.frequency.value=kind==="super"?7.5:5.2;vibratoGain.gain.value=kind==="super"?7:3.2;
-  vibrato.connect(vibratoGain);vibratoGain.connect(osc.frequency);
-  gain.gain.setValueAtTime(.0001,now);gain.gain.linearRampToValueAtTime(kind==="super"?.105:.06,now+.09);
-  gain.gain.setValueAtTime(kind==="super"?.085:.045,now+duration*.62);
+  osc.type=p.wave;filter.type="lowpass";filter.frequency.setValueAtTime(kind==="super"?2600:1900,now);
+  osc.frequency.setValueAtTime(p.start*pitch,now);
+  osc.frequency.exponentialRampToValueAtTime(Math.max(45,p.end*pitch),now+duration);
+  gain.gain.setValueAtTime(.0001,now);
+  gain.gain.exponentialRampToValueAtTime(p.volume,now+.018);
   gain.gain.exponentialRampToValueAtTime(.0001,now+duration);
-  osc.connect(filter);sub.connect(filter);filter.connect(gain);gain.connect(audio.destination);
-  osc.start(now);sub.start(now);vibrato.start(now);
-  osc.stop(now+duration+.03);sub.stop(now+duration+.03);vibrato.stop(now+duration+.03);
+  osc.connect(filter);filter.connect(gain);gain.connect(audio.destination);
+  osc.start(now);osc.stop(now+duration+.03);
+  if(kind==="super"||kind==="skill"||kind==="hit"){
+    const sub=audio.createOscillator(),subGain=audio.createGain();
+    sub.type="sine";sub.frequency.setValueAtTime(kind==="super"?115:kind==="skill"?145:92,now);
+    sub.frequency.exponentialRampToValueAtTime(kind==="super"?48:55,now+duration*.72);
+    subGain.gain.setValueAtTime(.0001,now);subGain.gain.linearRampToValueAtTime(kind==="super"?.13:kind==="skill"?.075:.065,now+.025);
+    subGain.gain.exponentialRampToValueAtTime(.0001,now+duration*.82);
+    sub.connect(subGain);subGain.connect(audio.destination);sub.start(now);sub.stop(now+duration);
+  }
+  if(kind==="super"||kind==="skill"){
+    const length=Math.max(1,Math.floor(audio.sampleRate*(kind==="super"?.48:.22)));
+    const buffer=audio.createBuffer(1,length,audio.sampleRate),data=buffer.getChannelData(0);
+    for(let i=0;i<length;i++)data[i]=(Math.random()*2-1)*(1-i/length);
+    const noise=audio.createBufferSource(),noiseFilter=audio.createBiquadFilter(),noiseGain=audio.createGain();
+    noise.buffer=buffer;noiseFilter.type="bandpass";noiseFilter.frequency.setValueAtTime(kind==="super"?1250:900,now);
+    noiseFilter.frequency.exponentialRampToValueAtTime(240,now+(kind==="super"?.48:.22));noiseFilter.Q.value=.7;
+    noiseGain.gain.setValueAtTime(.0001,now);noiseGain.gain.linearRampToValueAtTime(kind==="super"?.12:.065,now+.025);
+    noiseGain.gain.exponentialRampToValueAtTime(.0001,now+(kind==="super"?.48:.22));
+    noise.connect(noiseFilter);noiseFilter.connect(noiseGain);noiseGain.connect(audio.destination);noise.start(now);
+  }
 }
-function playAnimeShout(character,playerId="you") {
-  if(!settings.sound||!window.speechSynthesis||!window.SpeechSynthesisUtterance)return;
-  const now=performance.now(),last=state.voiceLineTimes[playerId]||0;
-  if(now-last<1400)return;
-  state.voiceLineTimes[playerId]=now;
-  try{
-    window.speechSynthesis.cancel();
-    const utterance=new SpeechSynthesisUtterance(character?.superShout||"YAAAA!");
-    const voices=window.speechSynthesis.getVoices();
-    const voice=voices.find(item=>/^tr(?:-|_)/i.test(item.lang))||voices.find(item=>item.lang?.toLowerCase().startsWith("tr"));
-    if(voice)utterance.voice=voice;
-    utterance.lang="tr-TR";
-    utterance.rate=.72+Math.max(0,Math.min(1,(character?.voicePitch||110)-80))/360;
-    utterance.pitch=Math.max(.72,Math.min(1.42,(character?.voicePitch||110)/112));
-    utterance.volume=.94;
-    window.speechSynthesis.speak(utterance);
-  }catch(error){console.warn("Anime-style shout unavailable",error);}
-}
-function playHurtVoice(player) {
-  if(!player||!settings.sound||!window.speechSynthesis||!window.SpeechSynthesisUtterance)return;
-  const now=performance.now(),last=state.voiceCooldowns[player.id]||0;
-  if(now-last<1250)return;
-  state.voiceCooldowns[player.id]=now;
-  const character=getCharacter(player.characterId);
-  try{
-    const utterance=new SpeechSynthesisUtterance("Ah!");
-    const voices=window.speechSynthesis.getVoices();
-    const voice=voices.find(item=>/^tr(?:-|_)/i.test(item.lang))||voices.find(item=>item.lang?.toLowerCase().startsWith("tr"));
-    if(voice)utterance.voice=voice;
-    utterance.lang="tr-TR";utterance.rate=.82;utterance.pitch=Math.max(.75,Math.min(1.35,(character.voicePitch||110)/112));utterance.volume=.62;
-    if(!window.speechSynthesis.speaking)window.speechSynthesis.speak(utterance);
-  }catch(error){console.warn("Hurt voice unavailable",error);}
-}
-function playBattleLine(character,playerId="you",force=false) {
-  if(!settings.sound||!character?.voiceLines?.length||!window.speechSynthesis||!window.SpeechSynthesisUtterance)return;
-  const now=performance.now(),last=state.voiceLineTimes?.[playerId]||0;
-  if(!force&&now-last<9500)return;
-  state.voiceLineTimes=state.voiceLineTimes||Object.create(null);
-  state.voiceLineTimes[playerId]=now;
-  if(!force&&Math.random()>.24)return;
-  const line=character.voiceLines[Math.floor(Math.random()*character.voiceLines.length)];
-  try{
-    window.speechSynthesis.cancel();
-    const utterance=new SpeechSynthesisUtterance(line);
-    const voices=window.speechSynthesis.getVoices();
-    const voice=voices.find(item=>/^tr(?:-|_)/i.test(item.lang))||voices.find(item=>item.lang?.toLowerCase().startsWith("tr"));
-    if(voice)utterance.voice=voice;
-    utterance.lang="tr-TR";
-    utterance.rate=Math.max(.78,Math.min(1.16,.9+(character.voicePitch-110)/420));
-    utterance.pitch=Math.max(.72,Math.min(1.42,character.voicePitch/112));
-    utterance.volume=.84;
-    window.speechSynthesis.speak(utterance);
-  }catch(error){console.warn("Character voice playback unavailable",error);}
-}
+function playVoice(kind,character) { playSound(kind==="super"?"super":"skill",character); }
+function playAnimeShout() { /* Shouts intentionally replaced by designed combat SFX. */ }
+function playHurtVoice() { /* Character voice synthesis disabled; hit SFX are used instead. */ }
+function playBattleLine() { /* No speech synthesis: combat audio comes from action-specific sound effects. */ }
 function setAmbient(enabled) {
   if(!enabled){
     if(state.ambient){try{window.clearInterval(state.ambient.timer);state.ambient.gain.gain.setTargetAtTime(.0001,state.audio.currentTime,.15);for(const osc of state.ambient.oscs||[state.ambient.osc])osc.stop(state.audio.currentTime+.5);}catch{}state.ambient=null;}
@@ -786,19 +748,20 @@ function applySettingsFromUI() {
 }
 function addVfx(x,y,color,type,damage=0) {
   const touch=window.matchMedia?.("(pointer: coarse)").matches||navigator.maxTouchPoints>0;
-  const count=settings.effects==="low"?0:settings.effects==="high"?(touch?22:36):(touch?14:22);
-  const limit=settings.graphics==="low"?95:settings.graphics==="medium"?165:240;
-  state.vfx.push({x,y,color,type,life:0,maxLife:type==="skill4"?1.05:type.startsWith("skill")?.82:type==="heavy"?.8:.58,damage});
+  const count=settings.effects==="low"?5:settings.effects==="high"?(touch?42:64):(touch?25:38);
+  const limit=settings.graphics==="low"?130:settings.graphics==="medium"?230:340;
+  const ultimate=type==="skill4";
+  state.vfx.push({x,y,color,type,life:0,maxLife:ultimate?1.42:type.startsWith("skill")?1.02:type==="heavy"?.9:.68,damage});
   if(settings.effects!=="low"){
-    for(let i=0;i<count;i++){
+    for(let i=0;i<count*(ultimate?2:1);i++){
       const angle=Math.random()*Math.PI*2;
-      const speed=75+Math.random()*205;
-      state.vfx.push({particle:true,x,y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,life:0,maxLife:.28+Math.random()*.38,color,size:2+Math.random()*4});
+      const speed=(ultimate?125:85)+Math.random()*(ultimate?310:225);
+      state.vfx.push({particle:true,x,y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,life:0,maxLife:.34+Math.random()*.52,color,size:(ultimate?3:2)+Math.random()*(ultimate?5:4)});
     }
   }
   if(state.vfx.length>limit)state.vfx.splice(0,state.vfx.length-limit);
   if(damage>0)state.floatingTexts.push({x,y:y-28,text:"-"+Math.round(damage),life:0,maxLife:.7,color:"#fff1ca"});
-  if(settings.shake)state.cameraShake=Math.max(state.cameraShake,Math.min(20,4+damage*.09));
+  if(settings.shake)state.cameraShake=Math.max(state.cameraShake,Math.min(27,6+damage*.12));
 }
 function screenPoint(player, cameraX=0) {
   const depth=Number(player.z)||0;
@@ -1648,9 +1611,9 @@ function drawVfx(dt) {
       const x=fx.x+(fx.endX-fx.x)*eased,y=fx.y+(fx.endY-fx.y)*eased-Math.sin(progress*Math.PI)*24;
       ctx.lineCap="round";ctx.strokeStyle=fx.color;ctx.shadowColor=fx.color;ctx.shadowBlur=settings.graphics==="low"?0:24;
       ctx.globalAlpha=(1-progress)*.9;
-      ctx.lineWidth=fx.action==="skill4"?18:fx.action?.startsWith("skill")?12:fx.action==="basic"?7:9;
+      ctx.lineWidth=fx.action==="skill4"?32:fx.action?.startsWith("skill")?20:fx.action==="basic"?9:12;
       ctx.beginPath();ctx.moveTo(fx.x,fx.y);ctx.quadraticCurveTo((fx.x+x)/2,(fx.y+y)/2-24,x,y);ctx.stroke();
-      ctx.strokeStyle="#ffffff";ctx.shadowBlur=0;ctx.globalAlpha=(1-progress)*.76;ctx.lineWidth=fx.action==="skill4"?5:2.5;
+      ctx.strokeStyle="#ffffff";ctx.shadowBlur=0;ctx.globalAlpha=(1-progress)*.76;ctx.lineWidth=fx.action==="skill4"?8:3.5;
       ctx.beginPath();ctx.moveTo(fx.x,fx.y);ctx.quadraticCurveTo((fx.x+x)/2,(fx.y+y)/2-24,x,y);ctx.stroke();
       ctx.fillStyle=fx.color;ctx.globalAlpha=(1-progress)*.95;ctx.beginPath();ctx.ellipse(x,y,fx.action==="skill4"?18:11,fx.action==="skill4"?13:8,0,0,Math.PI*2);ctx.fill();
       ctx.strokeStyle="#ffffff";ctx.lineWidth=2;ctx.globalAlpha=1-progress;ctx.beginPath();ctx.ellipse(x,y,fx.action==="skill4"?18:11,fx.action==="skill4"?13:8,0,0,Math.PI*2);ctx.stroke();
@@ -1673,9 +1636,9 @@ function drawVfx(dt) {
       polygon([[fx.x,fx.y-40],[fx.x+22,fx.y-8],[fx.x+12,fx.y+23],[fx.x,fx.y+32],[fx.x-12,fx.y+23],[fx.x-22,fx.y-8]],"#9adbe822",fx.color,2);
     }else{
       const isSkill=fx.type.startsWith("skill");
-      const radius=12+progress*(fx.type==="skill4"?112:isSkill?88:62);
+      const radius=12+progress*(fx.type==="skill4"?188:isSkill?128:76);
       ctx.strokeStyle=fx.color;
-      ctx.lineWidth=Math.max(1,(fx.type==="skill4"?10:7)*(1-progress));
+      ctx.lineWidth=Math.max(1,(fx.type==="skill4"?15:9)*(1-progress));
       ctx.shadowColor=fx.color;ctx.shadowBlur=settings.graphics==="low"?0:22;
       ctx.beginPath();ctx.ellipse(fx.x,fx.y,radius,radius*.5,0,0,Math.PI*2);ctx.stroke();
       ctx.beginPath();ctx.ellipse(fx.x,fx.y,radius*.62,radius*.31,0,0,Math.PI*2);ctx.stroke();
@@ -1689,8 +1652,8 @@ function drawVfx(dt) {
         ctx.restore();
       }
       if(isSkill){
-        const rays=fx.type==="skill4"?18:12;
-        ctx.lineWidth=Math.max(1,(fx.type==="skill4"?4.2:3.2)*(1-progress));
+        const rays=fx.type==="skill4"?28:16;
+        ctx.lineWidth=Math.max(1,(fx.type==="skill4"?6:4.2)*(1-progress));
         for(let ray=0;ray<rays;ray++){
           const angle=ray*Math.PI*2/rays+progress*.42;
           const inner=radius*(fx.type==="skill4"?.22:.3);
