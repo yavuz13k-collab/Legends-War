@@ -952,3 +952,25 @@ body.smooth-mode .arena-hud .health-track div{transition:none}
   #app-root .action-btn{min-height:34px}
   #app-root .action-btn>span{font-size:15px}
 }
+
+
+/* Touch controls: keep the full arena visible and make every action reachable. */
+@media (orientation:portrait) and (max-width:760px){
+  #app-root .arena-screen{max-width:none;padding-bottom:max(8px,env(safe-area-inset-bottom))}
+  #app-root .canvas-wrap{width:100%;min-height:0}
+  #app-root .canvas-wrap canvas{width:100%;height:auto;aspect-ratio:16/9;display:block}
+  #app-root .combat-controls{display:grid;grid-template-columns:82px minmax(0,1fr);gap:7px;padding:7px;margin-top:7px}
+  #app-root .movement-controls{display:flex;flex-direction:column;justify-content:center;gap:6px;width:100%}
+  #app-root .joystick{width:68px;height:68px;flex:0 0 68px}
+  #app-root .joystick-knob{left:19px;top:19px;width:30px;height:30px}
+  #app-root .jump-btn{width:100%;min-width:0;min-height:42px}
+  #app-root .action-pad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;min-width:0}
+  #app-root .action-btn{min-width:0;min-height:48px;padding:4px 2px;touch-action:none}
+  #app-root .action-btn small{font-size:7px}
+  #app-root .action-btn kbd{font-size:6px}
+  #app-root .arena-footnote,#app-root .arena-map-label{margin:4px 0;font-size:8px}
+}
+#app-root .combat-controls,#app-root .action-pad,#app-root .movement-controls{pointer-events:auto}
+#app-root .action-btn,#app-root .joystick{touch-action:none;-webkit-tap-highlight-color:transparent}
+.intro-word-main{display:inline-block;white-space:nowrap;max-width:100%;font-family:Arial,system-ui,sans-serif;font-weight:1000;letter-spacing:clamp(0px,.6vw,4px);font-size:clamp(34px,8vw,72px);line-height:1.15;overflow:visible}
+.intro-word-smile{display:block;margin-top:8px;font-size:clamp(22px,4vw,34px)}

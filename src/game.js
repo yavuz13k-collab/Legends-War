@@ -422,26 +422,29 @@ function initSplash() {
     $("app-root")?.classList.remove("hidden");
     return;
   }
+  let finished=false;
+  const finishLoading=()=>{
+    if(finished)return;
+    finished=true;
+    progressBar.style.width="100%";
+    progressLabel.textContent="ARENA HAZIR";
+    enterButton.classList.remove("hidden");
+    enterButton.focus({preventScroll:true});
+  };
   const startLoading=()=>{
     if(intro)intro.classList.add("hidden");
     content.classList.remove("hidden");
     progressBar.style.width="0%";
     enterButton.classList.add("hidden");
-    const checkpoints=[8,17,26,35,44,53,62,71,80,89];
+    const checkpoints=[12,25,39,54,70,86,100];
     let index=0;
     const advance=()=>{
+      if(finished)return;
       const value=checkpoints[index++];
       progressBar.style.width=value+"%";
       progressLabel.textContent="Oyun hazırlanıyor · "+value+"%";
-      if(value===89){
-        window.setTimeout(()=>{
-          progressBar.style.width="100%";
-          progressLabel.textContent="ARENA HAZIR";
-          window.setTimeout(()=>enterGame(),260);
-        },2000);
-        return;
-      }
-      if(index<checkpoints.length)window.setTimeout(advance,115);
+      if(value===100){finishLoading();return;}
+      window.setTimeout(advance,150);
     };
     window.setTimeout(advance,120);
   };
@@ -455,7 +458,7 @@ function initSplash() {
     intro.classList.remove("is-visible");
     intro.classList.add("is-leaving");
     window.setTimeout(startLoading,520);
-  },5000);
+  },2200);
 }
 async function enterGame() {
   $("splash-screen").classList.add("hidden");
