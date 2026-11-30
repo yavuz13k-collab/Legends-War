@@ -41,7 +41,7 @@ export const TEXT = {
     online_kicker:"İKİ SAVAŞÇI · TEK RİNG",online_title:"ÇEVRİMİÇİ DÜELLO",online_desc:"Özel oda kur ve altı haneli kodu arkadaşınla paylaş.",room_code:"ODA KODU",create_room:"ODA OLUŞTUR",join_room:"ODAYA KATIL",share_code:"BU KODU PAYLAŞ",copy_code:"KODU KOPYALA",
     armory_title:"YARATIK CEPHANELİĞİ",pass_note:"XP kazanmak ve ödülleri açmak için maç yap. Ücretli yol yok.",pass_progress:"SEZON İLERLEMESİ",trophy_title:"KUPA YOLU",crate_title:"KASA ODASI",crate_note:"Kasalar maç ve ilerlemeyle kazanılır. Ücretli rastgele ödül yok.",
     friends_note:"Arkadaş arama, istek, engelleme ve bildirme için kalıcı çevrimiçi oyuncu hesapları gerekir. Bu önizlemede henüz aktif değil.",friend_name:"ARKADAŞ KULLANICI ADI",friends_coming:"ÇEVRİMİÇİ ARKADAŞLAR — YAKINDA",
-    language:"DİL",language_desc:"Arayüz dili",graphics:"GRAFİK KALİTESİ",graphics_desc:"Düşük ayarlar eski cihazlara yardımcı olur",effects:"EFEKT YOĞUNLUĞU",effects_desc:"Temel vuruş geri bildirimi açık kalır",low:"Düşük",medium:"Orta",high:"Yüksek",
+    language:"DİL",language_desc:"Arayüz dili",graphics:"GRAFİK KALİTESİ",graphics_desc:"Düşük ayarlar eski cihazlara yardımcı olur",render_resolution:"OYUN İÇİ GÖRÜNTÜ ÇÖZÜNÜRLÜĞÜ",render_resolution_desc:"Otomatik önerilir; telefon veya bilgisayarın ekran çözünürlüğünü değiştirmez",performance_mode:"AKICILIK MODU",performance_mode_desc:"Parçacıkları ve ağır ışık efektlerini azaltır",effects:"EFEKT YOĞUNLUĞU",effects_desc:"Temel vuruş geri bildirimi açık kalır",low:"Düşük",medium:"Orta",high:"Yüksek",
     sound:"SES EFEKTLERİ",sound_desc:"Türkçe anime tarzı karakter sesleri ve oyun efektleri",music:"ORTAM MÜZİĞİ",music_desc:"Hafif arena ambiyansı",camera_shake:"KAMERA SARSINTISI",shake_desc:"Rahatsız ederse kapat",fullscreen:"TAM EKRANI AÇ/KAPAT",settings_saved:"Ayarlar kaydedildi.",match_found:"RAKİP BULUNDU",match_you:"SEN",match_opponent:"RAKİP",emotes:"İFADELER",
     controls_title:"KONTROLLER",move:"Hareket",depth:"Derinlikte ilerle",jump:"Zıpla / uç",basic_attack:"Normal saldırı",skills:"Dört özel güç",guard_heal:"Koru / iyileş",leave:"AYRIL",return_menu:"ANA MENÜYE DÖN",attack:"SALDIRI",guard:"KORUN",heal:"İYİLEŞ",
     waiting:"Rakibin bekleniyor…",connected:"Arena sunucusuna bağlandı.",not_connected:"Arena sunucusu çevrimdışı. Tek oyunculu mod açık.",invalid_code:"Altı haneli geçerli bir oda kodu gir.",room_created:"Oda oluşturuldu. Kodu arkadaşınla paylaş.",time_up:"Süre doldu. Daha çok canı kalan savaşçı kazandı.",victory:"KAZANDIN",defeat:"KAYBETTİN",draw:"BERABERE",reward_win:"110 XP, 25 kristal ve 20 kupa kazandın.",reward_loss:"45 XP kazandın. Mevcut seviye ilerlemenden 10 XP düşüldü.",profile_saved:"Profil bu tarayıcıya kaydedildi.",crate_empty:"Bu kasadan henüz yok.",crate_duplicate:"Bu kasadaki tüm yaratıklara sahipsin. Yerine kristal eklendi."
@@ -80,6 +80,8 @@ export function normalizeSettings(value = {}) {
   }
   return {
     graphics: graphics.has(source.graphics) ? source.graphics : "medium",
+    renderResolution: new Set(["auto","960x540","1280x720","1366x768"]).has(source.renderResolution) ? source.renderResolution : "auto",
+    performanceMode: source.performanceMode !== false,
     effects: graphics.has(source.effects) ? source.effects : "medium",
     sound: source.sound !== false,
     music: source.music !== false,
