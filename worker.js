@@ -38,6 +38,34 @@ export class GameRooms extends DurableObject {
     super(ctx, env);
     this.rooms = new Map();
     this.sessions = new Map();
+    this.ctx.storage.sql.exec(`
+      CREATE TABLE IF NOT EXISTS players (
+        user_id TEXT PRIMARY KEY,
+        username TEXT NOT NULL,
+        avatar TEXT NOT NULL DEFAULT '⚔',
+        created_at INTEGER NOT NULL,
+        last_seen INTEGER NOT NULL
+      );
+      CREATE UNIQUE INDEX IF NOT EXISTS players_username_ci ON players(lower(username));
+      CREATE TABLE IF NOT EXISTS friend_requests (
+        from_id TEXT NOT NULL,
+        to_id TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        PRIMARY KEY(from_id,to_id)
+      );
+      CREATE TABLE IF NOT EXISTS friendships (
+        user_a TEXT NOT NULL,
+        user_b TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        PRIMARY KEY(user_a,user_b)
+      );
+      CREATE TABLE IF NOT EXISTS blocks (
+        blocker_id TEXT NOT NULL,
+        blocked_id TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        PRIMARY KEY(blocker_id,blocked_id)
+      );
+    `);
 
     // Rebuild the in-memory room index after a hibernated object wakes up.
     for (const ws of this.ctx.getWebSockets()) {
@@ -208,6 +236,12 @@ export class GameRooms extends DurableObject {
     const session = this.findSession(ws);
     const data = packet?.data && typeof packet.data === "object" ? packet.data : {};
 
+    const socialEvents = new Set(["profile:register","friends:list","friends:search","friends:request","friends:respond","friends:remove","friends:block"]);
+    if (socialEvents.has(packet.event)) {
+      this.handleSocialEvent(ws, session, packet.event, data);
+      return;
+    }
+
     if (packet.event === "room:create") {
       this.leaveRoom(ws);
       const code = createRoomCode(this.rooms, () => {
@@ -306,6 +340,95 @@ export class GameRooms extends DurableObject {
       this.tickRoom(room, now);
       this.persistRoom(room);
     }
+  }
+
+  socialUserId(value) {
+    const id=String(value||"");
+    return /^[a-f0-9-]{36}$/i.test(id)?id:null;
+  }
+
+  socialReply(ws,event,data={}) { this.send(ws,event,data); }
+
+  handleSocialEvent(ws,session,event,data) {
+    const now=Date.now();
+    if(now-(session.lastSocialActionAt||0)<250 && event!=="friends:list") {
+      this.socialReply(ws,"social:error",{message:"Biraz bekleyip tekrar dene."});return;
+    }
+    session.lastSocialActionAt=now;
+    const sql=this.ctx.storage.sql;
+    if(event==="profile:register") {
+      const userId=this.socialUserId(data.userId);
+      const username=sanitizeName(data.name).slice(0,16);
+      const avatar=["⚔","🔥","❄","👑","☄","🐉","◈","✦","⬟","♜"].includes(data.avatar)?data.avatar:"⚔";
+      if(!userId||username.length<3){this.socialReply(ws,"social:error",{message:"Oyuncu kimliği veya adı geçersiz."});return;}
+      try{
+        const existing=sql.exec("SELECT user_id FROM players WHERE user_id = ?",userId).toArray()[0];
+        if(existing)sql.exec("UPDATE players SET username=?,avatar=?,last_seen=? WHERE user_id=?",username,avatar,now,userId);
+        else sql.exec("INSERT INTO players(user_id,username,avatar,created_at,last_seen) VALUES(?,?,?,?,?)",userId,username,avatar,now,now);
+        session.userId=userId;ws.serializeAttachment(session);
+        this.socialReply(ws,"profile:ready",{userId,username,avatar});
+        this.sendFriendList(ws,userId);
+      }catch(error){this.socialReply(ws,"social:error",{message:"Bu oyuncu adı kullanımda. Başka bir ad dene."});}
+      return;
+    }
+    const userId=this.socialUserId(session.userId);
+    if(!userId){this.socialReply(ws,"social:error",{message:"Önce oyuncu profilini sunucuya kaydet."});return;}
+    sql.exec("UPDATE players SET last_seen=? WHERE user_id=?",now,userId);
+    if(event==="friends:list"){this.sendFriendList(ws,userId);return;}
+    if(event==="friends:search"){
+      const query=sanitizeName(data.query).slice(0,16);
+      if(query.length<3){this.socialReply(ws,"friends:search:results",{players:[]});return;}
+      const players=sql.exec(`SELECT p.user_id AS id,p.username AS name,p.avatar
+        FROM players p WHERE lower(p.username) LIKE lower(?) AND p.user_id<>?
+        AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=? AND b.blocked_id=p.user_id) OR (b.blocker_id=p.user_id AND b.blocked_id=?))
+        ORDER BY p.last_seen DESC LIMIT 8`,query+"%",userId,userId,userId).toArray();
+      this.socialReply(ws,"friends:search:results",{players});return;
+    }
+    const target=this.socialUserId(data.userId);
+    if(!target||target===userId){this.socialReply(ws,"social:error",{message:"Oyuncu bulunamadı."});return;}
+    const targetExists=sql.exec("SELECT user_id FROM players WHERE user_id=?",target).toArray()[0];
+    if(!targetExists){this.socialReply(ws,"social:error",{message:"Oyuncu bulunamadı."});return;}
+    const blocked=sql.exec("SELECT 1 AS yes FROM blocks WHERE (blocker_id=? AND blocked_id=?) OR (blocker_id=? AND blocked_id=?)",userId,target,target,userId).toArray()[0];
+    if(event==="friends:block"){
+      sql.exec("INSERT OR IGNORE INTO blocks(blocker_id,blocked_id,created_at) VALUES(?,?,?)",userId,target,now);
+      sql.exec("DELETE FROM friend_requests WHERE (from_id=? AND to_id=?) OR (from_id=? AND to_id=?)",userId,target,target,userId);
+      sql.exec("DELETE FROM friendships WHERE (user_a=? AND user_b=?) OR (user_a=? AND user_b=?)",userId,target,target,userId);
+      this.socialReply(ws,"friends:updated",{ok:true});this.sendFriendList(ws,userId);return;
+    }
+    if(blocked){this.socialReply(ws,"social:error",{message:"Bu oyuncuyla etkileşim kurulamıyor."});return;}
+    if(event==="friends:request"){
+      const already=sql.exec("SELECT 1 AS yes FROM friendships WHERE (user_a=? AND user_b=?) OR (user_a=? AND user_b=?)",userId,target,target,userId).toArray()[0];
+      if(already){this.socialReply(ws,"social:error",{message:"Bu oyuncu zaten arkadaşın."});return;}
+      const reverse=sql.exec("SELECT 1 AS yes FROM friend_requests WHERE from_id=? AND to_id=?",target,userId).toArray()[0];
+      if(reverse){sql.exec("DELETE FROM friend_requests WHERE from_id=? AND to_id=?",target,userId);sql.exec("INSERT OR IGNORE INTO friendships(user_a,user_b,created_at) VALUES(?,?,?)",userId,target,now);}
+      else sql.exec("INSERT OR IGNORE INTO friend_requests(from_id,to_id,created_at) VALUES(?,?,?)",userId,target,now);
+      this.socialReply(ws,"friends:updated",{ok:true,message:reverse?"Arkadaşlık kabul edildi.":"İstek gönderildi."});this.sendFriendList(ws,userId);return;
+    }
+    if(event==="friends:respond"){
+      const accept=data.accept===true;
+      const request=sql.exec("SELECT 1 AS yes FROM friend_requests WHERE from_id=? AND to_id=?",target,userId).toArray()[0];
+      if(!request){this.socialReply(ws,"social:error",{message:"Bekleyen istek bulunamadı."});return;}
+      sql.exec("DELETE FROM friend_requests WHERE from_id=? AND to_id=?",target,userId);
+      if(accept)sql.exec("INSERT OR IGNORE INTO friendships(user_a,user_b,created_at) VALUES(?,?,?)",userId,target,now);
+      this.socialReply(ws,"friends:updated",{ok:true,message:accept?"Arkadaşlık kabul edildi.":"İstek reddedildi."});this.sendFriendList(ws,userId);return;
+    }
+    if(event==="friends:remove"){
+      sql.exec("DELETE FROM friendships WHERE (user_a=? AND user_b=?) OR (user_a=? AND user_b=?)",userId,target,target,userId);
+      this.socialReply(ws,"friends:updated",{ok:true,message:"Arkadaş kaldırıldı."});this.sendFriendList(ws,userId);
+    }
+  }
+
+  sendFriendList(ws,userId) {
+    const sql=this.ctx.storage.sql;
+    const friends=sql.exec(`SELECT p.user_id AS id,p.username AS name,p.avatar,p.last_seen
+      FROM friendships f JOIN players p ON p.user_id=CASE WHEN f.user_a=? THEN f.user_b ELSE f.user_a END
+      WHERE f.user_a=? OR f.user_b=? ORDER BY p.username COLLATE NOCASE`,userId,userId,userId).toArray()
+      .map(player=>({...player,online:Date.now()-player.last_seen<120000}));
+    const incoming=sql.exec(`SELECT p.user_id AS id,p.username AS name,p.avatar
+      FROM friend_requests r JOIN players p ON p.user_id=r.from_id WHERE r.to_id=? ORDER BY r.created_at DESC`,userId).toArray();
+    const outgoing=sql.exec(`SELECT p.user_id AS id,p.username AS name,p.avatar
+      FROM friend_requests r JOIN players p ON p.user_id=r.to_id WHERE r.from_id=? ORDER BY r.created_at DESC`,userId).toArray();
+    this.socialReply(ws,"friends:list:result",{friends,incoming,outgoing});
   }
 
   leaveRoom(ws) {
