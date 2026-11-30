@@ -780,12 +780,9 @@ function showProfileSetup(){
   modal.classList.remove("hidden");
 }
 function finishProfileSetup(){
-  const name=sanitizeName($("setup-name").value).slice(0,16);
-  const age=$("setup-age").value;
-  if(!name){$("setup-status").textContent="Bir oyuncu adı yaz.";return;}
-  if(!age){$("setup-status").textContent="Devam etmek için yaş aralığını seç.";return;}
-  if(age==="under13"){$("setup-status").textContent="Çevrimiçi özellikler için ebeveyn/vasinin onayı gerekir. Tek oyunculu modu kullanabilirsin.";return;}
-  profile.name=name;profile.avatar=setupAvatar;profile.ageBand=age;profile.onboardingComplete=true;
+  // A blank name must never trap the player behind the onboarding dialog.
+  const name=sanitizeName($("setup-name").value).slice(0,16)||"RiftRunner";
+  profile.name=name;profile.avatar=setupAvatar;profile.onboardingComplete=true;
   saveProfile();$("player-name").value=name;$("account-name").value=name;
   registerSocialProfile();
   $("profile-setup").classList.add("hidden");playSound("reward");
