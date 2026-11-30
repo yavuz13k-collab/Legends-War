@@ -8,11 +8,10 @@ test("the opening intro element exists and is animated", async () => {
   const html = await read("../index.html");
   const css = await read("../style.css");
   const game = await read("../src/game.js");
-  assert.match(html, /id="splash-intro"[^>]*><span class="intro-word intro-word-main"[^>]*><i>E<\/i><i>Ğ<\/i>/);
+  assert.match(html, /id="splash-intro"[^>]*aria-label="EĞLENCESİNE"[^>]*>EĞLENCESİNE/);
   assert.match(css, /\.splash-intro\.is-visible/);
-  assert.match(css, /@keyframes intro-word-left/);
-  assert.match(css, /@keyframes intro-word-right/);
-  assert.match(css, /@keyframes letter-gather/);
+  assert.match(css, /\.splash-intro\{[^}]*max-width:90vw/);
+  assert.match(css, /@keyframes intro-rise-centered/);
   assert.match(game, /function initSplash\(\)/);
   assert.match(game, /const checkpoints=\[8,17,26,35,44,53,62,71,80,89\]/);
   assert.match(game, /progressBar\.style\.width="100%"/);
@@ -109,4 +108,23 @@ test("Cloudflare static assets stay synchronized with the main game", async () =
   assert.equal(await read("../public/download.html"),await read("../download.html"));
   assert.equal(await read("../public/download.js"),await read("../download.js"));
   assert.equal(await read("../public/promo-preview.svg"),await read("../promo-preview.svg"));
+});
+
+
+test("main menu, profile and settings fit the viewport without page scrolling",async()=>{
+  const css=await read("../style.css");
+  const html=await read("../index.html");
+  assert.match(css,/html,body\{[^}]*overflow:hidden/);
+  assert.match(css,/#app-root \.screen\.active\{[^}]*overflow:hidden/);
+  assert.match(css,/#app-root #pass-screen\.active,#app-root #trophies-screen\.active\{overflow-y:auto/);
+  assert.match(css,/#settings-screen \.settings-card\{[^}]*grid-template-columns:repeat\(2/);
+  assert.match(css,/#profile-screen \.panel-card\{display:flex/);
+  for(const id of ["menu-screen","profile-screen","settings-screen"]) assert.match(html,new RegExp('id="'+id+'"'));
+});
+
+test("low-power devices use a lighter canvas and stable frame cap",async()=>{
+  const game=await read("../src/game.js");
+  assert.match(game,/const lowPower=cores<=4/);
+  assert.match(game,/lowPower\?30/);
+  assert.match(game,/lowPower\?\.86/);
 });
