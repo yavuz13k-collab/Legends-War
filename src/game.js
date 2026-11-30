@@ -54,7 +54,7 @@ const settings=normalizeSettings(loadJson(SETTINGS_KEY,{}));
 const state={
   profile,settings,screen:"menu-screen",keys:new Set(),held:new Set(),stick:{x:0,z:0},pendingSkill:-1,pendingHeal:false,pendingJump:false,
   socket:null,roomCode:"",onlineRoom:null,mode:"solo",localGame:null,resultShown:false,lastFrame:performance.now(),
-  cameraShake:0,hitStopUntil:0,vfx:[],floatingTexts:[],animations:Object.create(null),audio:null,ambient:null,lastNetworkSend:0,
+  cameraShake:0,hitStopUntil:0,vfx:[],floatingTexts:[],animations:Object.create(null),audio:null,ambient:null,lastNetworkSend:0,matchIntroUntil:0,
   joystickPointer:null,buttonPointers:new Map(),renderPositions:Object.create(null),currentMap:MAPS[0],lastRender:0,onlineAttackCd:0,onlineSuperCharge:null,voiceCooldowns:Object.create(null),voiceLineTimes:Object.create(null),superOwnerId:null,pendingSkinId:null,rebindAction:null,emoteBubbles:[]
 };
 
@@ -117,8 +117,19 @@ function t(key) {
   return base[key]||TEXT.en[key]||key;
 }
 function applyLanguage() {
-  document.documentElement.lang=settings.language;
-  document.querySelectorAll("[data-i18n]").forEach((node)=>{ const key=node.dataset.i18n; const value=t(key); if(value) node.textContent=value; });
+  const language=TEXT[settings.language]?settings.language:"tr";
+  settings.language=language;
+  document.documentElement.lang=language;
+  const selector=$("language-select");
+  if(selector&&selector.value!==language)selector.value=language;
+  document.querySelectorAll("[data-i18n]").forEach(node=>{
+    const value=t(node.dataset.i18n);
+    if(value)node.textContent=value;
+  });
+  document.querySelectorAll("[data-i18n-placeholder]").forEach(node=>{
+    const value=t(node.dataset.i18nPlaceholder);
+    if(value)node.setAttribute("placeholder",value);
+  });
   document.title="Legend Wars";
 }
 function configureCanvasQuality() {
@@ -200,7 +211,15 @@ function fighterSvg(character,skinId=characterSkin(character.id)) {
     mantis:'<path d="M57 79 L22 35 L32 88 L9 117 L53 105 Z" fill="'+color+'" stroke="'+accent+'" stroke-width="3"/><path d="M117 78 L151 38 L138 94 L169 112 L125 111 Z" fill="'+accent+'" stroke="'+color+'" stroke-width="3"/><path d="M104 127 L151 108 L137 151 L116 146 Z" fill="#4b4a59" stroke="'+accent+'" stroke-width="3"/>',
     specter:'<path d="M60 75 L27 47 L36 92 L12 113 L55 105 Z" fill="#252538" stroke="'+accent+'" stroke-width="3"/><path d="M118 80 L153 56 L145 103 L172 119 L129 111 Z" fill="'+color+'" stroke="'+accent+'" stroke-width="3"/><path d="M94 146 Q146 153 153 202" fill="none" stroke="'+accent+'" stroke-width="8" stroke-linecap="round"/><circle cx="153" cy="203" r="9" fill="'+color+'" stroke="'+accent+'" stroke-width="3"/>'
   }[character.shape]||"";
-  return '<svg class="fighter-svg" viewBox="0 0 180 230" role="img" aria-label="'+character.name+' faceless stick fighter with hybrid armor">'+
+  const face={
+    abyss:'<path d="M75 39 L86 42 L78 46 Z M94 42 L105 39 L102 46 Z" fill="'+accent+'" stroke="#06111a" stroke-width="1.5"/><path d="M79 51 L84 54 L88 51 L92 54 L98 50" fill="none" stroke="'+accent+'" stroke-width="2.2" stroke-linecap="round"/><path d="M72 44 L68 47 M108 44 L112 47" stroke="'+color+'" stroke-width="2"/>',
+    bastion:'<path d="M74 38 L106 38 L102 46 L78 46 Z" fill="#070a13" stroke="'+accent+'" stroke-width="1.8"/><path d="M78 42 L85 42 M95 42 L102 42" stroke="'+accent+'" stroke-width="2.5"/><path d="M82 52 L98 52 M85 55 L95 55" stroke="#d7ddeb" stroke-width="1.8" stroke-linecap="round"/>',
+    cinder:'<path d="M75 39 L86 42 L79 46 Z M94 42 L105 39 L101 46 Z" fill="'+accent+'"/><path d="M77 50 L82 54 L86 50 L90 55 L94 50 L99 53 L103 49" fill="none" stroke="'+accent+'" stroke-width="2.5" stroke-linejoin="miter"/><path d="M72 36 L76 30 L80 37 M100 37 L105 29 L108 38" fill="none" stroke="'+color+'" stroke-width="2"/>',
+    thorn:'<path d="M75 40 L86 43 L78 47 Z M94 43 L105 40 L102 47 Z" fill="'+accent+'"/><path d="M78 51 L83 54 L87 51 L91 54 L96 51 L101 53" fill="none" stroke="'+accent+'" stroke-width="2.2"/><path d="M70 46 L75 44 M105 44 L110 46 M87 32 L90 27 L93 32" fill="none" stroke="'+color+'" stroke-width="2.2"/>',
+    mantis:'<path d="M75 40 L85 42 L78 45 Z M95 42 L105 40 L102 45 Z" fill="'+accent+'"/><circle cx="90" cy="35" r="2.8" fill="'+accent+'"/><path d="M80 51 L90 55 L100 51" fill="none" stroke="'+accent+'" stroke-width="2.2"/><path d="M72 34 L78 29 L82 35 M98 35 L102 29 L108 34" fill="none" stroke="'+color+'" stroke-width="2"/>',
+    specter:'<path d="M77 36 Q83 33 86 39 L84 49 Q79 47 77 36 M94 39 Q98 33 103 36 L103 47 Q98 49 96 45 Z" fill="'+accent+'"/><path d="M84 53 Q90 48 96 53 Q90 59 84 53" fill="none" stroke="'+accent+'" stroke-width="2.4"/><path d="M90 32 L90 27" stroke="'+color+'" stroke-width="2.4"/>'
+  }[character.shape]||'<path d="M78 41 L86 44 M94 44 L102 41" stroke="'+accent+'" stroke-width="3"/>';
+  return '<svg class="fighter-svg" viewBox="0 0 180 230" role="img" aria-label="'+character.name+' creature fighter with a unique face and hybrid armor">'+
     '<ellipse cx="90" cy="211" rx="37" ry="7" fill="#000" opacity=".38"/>'+
     '<circle cx="90" cy="116" r="68" fill="'+color+'" opacity=".08"/>'+detail+
     '<g fill="none" stroke="#0b1220" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"><path d="M90 64 L90 130 M83 76 L60 103 L43 132 M97 76 L120 103 L138 131 M86 128 L72 164 L58 204 M94 128 L108 164 L124 204"/></g>'+
@@ -211,7 +230,7 @@ function fighterSvg(character,skinId=characterSkin(character.id)) {
     '<circle cx="72" cy="164" r="4" fill="'+accent+'"/><circle cx="108" cy="164" r="4" fill="'+accent+'"/>'+
     '<path d="M48 204 L64 204 M116 204 L132 204" fill="none" stroke="'+accent+'" stroke-width="6" stroke-linecap="round"/>'+
     '<circle cx="90" cy="42" r="17" fill="#101722" stroke="'+accent+'" stroke-width="4"/>'+
-    '<path d="M79 31 Q90 25 101 31" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="2" stroke-linecap="round"/>'+
+    '<path d="M79 31 Q90 25 101 31" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="2" stroke-linecap="round"/>'+face+
     '</svg>';
 }
 function renderHomeHero() {
@@ -654,27 +673,43 @@ function playSound(kind,character=selectedCharacter()) {
 function playVoice(kind,character) {
   if(!settings.sound)return;
   const audio=ensureAudio();if(!audio)return;
-  const now=audio.currentTime,duration=kind==="super"?2:.28,base=character?.voicePitch||110;
-  const osc=audio.createOscillator(),sub=audio.createOscillator(),filter=audio.createBiquadFilter(),gain=audio.createGain();
-  osc.type="sawtooth";sub.type="triangle";filter.type="lowpass";filter.frequency.setValueAtTime(kind==="super"?760:1250,now);
-  const start=kind==="super"?base*.58:base*1.18;
+  const now=audio.currentTime,duration=kind==="super"?2.25:.34,base=character?.voicePitch||110;
+  const osc=audio.createOscillator(),sub=audio.createOscillator(),vibrato=audio.createOscillator(),vibratoGain=audio.createGain();
+  const filter=audio.createBiquadFilter(),gain=audio.createGain();
+  osc.type="sawtooth";sub.type="triangle";filter.type="lowpass";
+  filter.frequency.setValueAtTime(kind==="super"?1050:1500,now);
+  const start=kind==="super"?base*.72:base*1.25;
   osc.frequency.setValueAtTime(start,now);
-  osc.frequency.exponentialRampToValueAtTime(Math.max(45,base*(kind==="super"?1.35:.72)),now+duration*.48);
-  osc.frequency.exponentialRampToValueAtTime(Math.max(42,base*.62),now+duration);
-  sub.frequency.setValueAtTime(start*.5,now);sub.frequency.exponentialRampToValueAtTime(Math.max(35,base*.32),now+duration);
-  gain.gain.setValueAtTime(.0001,now);gain.gain.linearRampToValueAtTime(kind==="super"?.12:.065,now+.11);
-  if(kind==="super"){gain.gain.setValueAtTime(.09,now+1.35);gain.gain.exponentialRampToValueAtTime(.0001,now+duration);}
-  else gain.gain.exponentialRampToValueAtTime(.0001,now+duration);
+  osc.frequency.exponentialRampToValueAtTime(Math.max(54,base*(kind==="super"?1.72:.82)),now+duration*.38);
+  osc.frequency.exponentialRampToValueAtTime(Math.max(46,base*.7),now+duration);
+  sub.frequency.setValueAtTime(start*.5,now);
+  sub.frequency.exponentialRampToValueAtTime(Math.max(38,base*.38),now+duration);
+  vibrato.type="sine";vibrato.frequency.value=kind==="super"?7.5:5.2;vibratoGain.gain.value=kind==="super"?7:3.2;
+  vibrato.connect(vibratoGain);vibratoGain.connect(osc.frequency);
+  gain.gain.setValueAtTime(.0001,now);gain.gain.linearRampToValueAtTime(kind==="super"?.105:.06,now+.09);
+  gain.gain.setValueAtTime(kind==="super"?.085:.045,now+duration*.62);
+  gain.gain.exponentialRampToValueAtTime(.0001,now+duration);
   osc.connect(filter);sub.connect(filter);filter.connect(gain);gain.connect(audio.destination);
-  osc.start(now);sub.start(now);osc.stop(now+duration+.03);sub.stop(now+duration+.03);
-  if(kind==="super"){
-    const length=Math.floor(audio.sampleRate*duration),buffer=audio.createBuffer(1,length,audio.sampleRate),data=buffer.getChannelData(0);
-    for(let i=0;i<length;i++)data[i]=(Math.random()*2-1)*(1-i/length);
-    const noise=audio.createBufferSource(),noiseFilter=audio.createBiquadFilter(),noiseGain=audio.createGain();
-    noise.buffer=buffer;noiseFilter.type="lowpass";noiseFilter.frequency.value=560;
-    noiseGain.gain.setValueAtTime(.0001,now);noiseGain.gain.linearRampToValueAtTime(.025,now+.15);noiseGain.gain.exponentialRampToValueAtTime(.0001,now+duration);
-    noise.connect(noiseFilter);noiseFilter.connect(noiseGain);noiseGain.connect(audio.destination);noise.start(now);noise.stop(now+duration);
-  }
+  osc.start(now);sub.start(now);vibrato.start(now);
+  osc.stop(now+duration+.03);sub.stop(now+duration+.03);vibrato.stop(now+duration+.03);
+}
+function playAnimeShout(character,playerId="you") {
+  if(!settings.sound||!window.speechSynthesis||!window.SpeechSynthesisUtterance)return;
+  const now=performance.now(),last=state.voiceLineTimes[playerId]||0;
+  if(now-last<1400)return;
+  state.voiceLineTimes[playerId]=now;
+  try{
+    window.speechSynthesis.cancel();
+    const utterance=new SpeechSynthesisUtterance(character?.superShout||"YAAAA!");
+    const voices=window.speechSynthesis.getVoices();
+    const voice=voices.find(item=>/^tr(?:-|_)/i.test(item.lang))||voices.find(item=>item.lang?.toLowerCase().startsWith("tr"));
+    if(voice)utterance.voice=voice;
+    utterance.lang="tr-TR";
+    utterance.rate=.72+Math.max(0,Math.min(1,(character?.voicePitch||110)-80))/360;
+    utterance.pitch=Math.max(.72,Math.min(1.42,(character?.voicePitch||110)/112));
+    utterance.volume=.94;
+    window.speechSynthesis.speak(utterance);
+  }catch(error){console.warn("Anime-style shout unavailable",error);}
 }
 function playHurtVoice(player) {
   if(!player)return;
@@ -695,12 +730,12 @@ function playBattleLine(character,playerId="you",force=false) {
     window.speechSynthesis.cancel();
     const utterance=new SpeechSynthesisUtterance(line);
     const voices=window.speechSynthesis.getVoices();
-    const voice=voices.find(item=>/^en(-|_)(US|GB)/i.test(item.lang))||voices.find(item=>item.lang?.startsWith("en"));
+    const voice=voices.find(item=>/^tr(?:-|_)/i.test(item.lang))||voices.find(item=>item.lang?.toLowerCase().startsWith("tr"));
     if(voice)utterance.voice=voice;
-    utterance.lang=voice?.lang||"en-US";
-    utterance.rate=.92+(character.voicePitch%24)/100;
-    utterance.pitch=Math.max(.72,Math.min(1.35,character.voicePitch/115));
-    utterance.volume=.72;
+    utterance.lang="tr-TR";
+    utterance.rate=Math.max(.78,Math.min(1.16,.9+(character.voicePitch-110)/420));
+    utterance.pitch=Math.max(.72,Math.min(1.42,character.voicePitch/112));
+    utterance.volume=.84;
     window.speechSynthesis.speak(utterance);
   }catch(error){console.warn("Character voice playback unavailable",error);}
 }
@@ -714,19 +749,19 @@ function setAmbient(enabled) {
   osc.type="sine";osc.frequency.value=48;gain.gain.value=.018;osc.connect(gain);gain.connect(audio.destination);osc.start();state.ambient={osc,gain};
 }
 function applySettingsFromUI() {
-  settings.language=$("language-select").value;
+  settings.language=normalizeSettings({...settings,language:$("language-select").value}).language;
   settings.graphics=$("graphics-select").value;
   settings.effects=$("effects-select").value;
   settings.sound=$("sound-toggle").checked;
   settings.music=$("music-toggle").checked;
   settings.shake=$("shake-toggle").checked;
   saveSettings();configureCanvasQuality();setAmbient(settings.music);
-  $("settings-status").textContent="Settings saved.";
+  $("settings-status").textContent=t("settings_saved");
 }
 function addVfx(x,y,color,type,damage=0) {
   const touch=window.matchMedia?.("(pointer: coarse)").matches||navigator.maxTouchPoints>0;
-  const count=settings.effects==="low"?0:settings.effects==="high"?(touch?13:24):(touch?7:14);
-  const limit=settings.graphics==="low"?54:settings.graphics==="medium"?110:160;
+  const count=settings.effects==="low"?0:settings.effects==="high"?(touch?18:32):(touch?10:18);
+  const limit=settings.graphics==="low"?70:settings.graphics==="medium"?145:220;
   state.vfx.push({x,y,color,type,life:0,maxLife:type==="skill4"?1.05:type.startsWith("skill")?.82:type==="heavy"?.8:.58,damage});
   if(settings.effects!=="low"){
     for(let i=0;i<count;i++){
@@ -737,7 +772,7 @@ function addVfx(x,y,color,type,damage=0) {
   }
   if(state.vfx.length>limit)state.vfx.splice(0,state.vfx.length-limit);
   if(damage>0)state.floatingTexts.push({x,y:y-28,text:"-"+Math.round(damage),life:0,maxLife:.7,color:"#fff1ca"});
-  if(settings.shake)state.cameraShake=Math.max(state.cameraShake,Math.min(16,3+damage*.08));
+  if(settings.shake)state.cameraShake=Math.max(state.cameraShake,Math.min(20,4+damage*.09));
 }
 function screenPoint(player, cameraX=0) {
   const depth=Number(player.z)||0;
@@ -844,7 +879,7 @@ function applySoloDamage(attacker,target,damage,action) {
   target.hitFlash=.22;
   const away=Math.sign(target.x-attacker.x||attacker.facing);
   const heavy=action==="skill4"||actual>=100;
-  target.knockback=away*(heavy?12:Math.max(target.knockback,2.8+actual*.035));
+  target.knockback=away*(heavy?14:Math.max(target.knockback,3.1+actual*.04));
   if(heavy){
     target.stunnedUntil=performance.now()+Math.max(330,Math.min(820,300+actual*2.5));
     target.vy=Math.max(target.vy,3.2);
@@ -870,7 +905,7 @@ function soloSkill(attacker,target,slot,charged=false) {
       state.superOwnerId=attacker.id;
       attacker.superCharge={slot,elapsed:0,duration:2};
       state.animations[attacker.id]={kind:"charge",until:performance.now()+2100};
-      playVoice("super",character);playSound("super",character);
+      playVoice("super",character);playAnimeShout(character,attacker.id);playSound("super",character);
     }
     return;
   }
@@ -1057,7 +1092,7 @@ function sendOnlineInput(now) {
   const move=readMovementInput(state);
   if(state.pendingSkill===3&&!state.onlineSuperCharge){
     state.onlineSuperCharge={started:now,elapsed:0};
-    playVoice("super",selectedCharacter());playSound("super",selectedCharacter());
+    playVoice("super",selectedCharacter());playAnimeShout(selectedCharacter(),state.socket?.id||"you");playSound("super",selectedCharacter());
   }
   let skillToSend=state.pendingSkill;
   if(state.onlineSuperCharge){
