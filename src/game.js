@@ -357,8 +357,18 @@ function requestFriendsList(){if(state.socket?.connected)state.socket.emit("frie
 function searchFriends(){
   const query=sanitizeName($("friend-name").value).slice(0,16);
   if(query.length<3){$("friends-status").textContent="En az 3 harf yaz.";return;}
-  if(!state.socket?.connected){$("friends-status").textContent="Sunucuya bağlanılıyor…";connectSocket();return;}
-  state.socket.emit("friends:search",{query});$("friends-status").textContent="Oyuncular aranıyor…";
+  const socket=connectSocket();
+  if(!socket.connected){
+    $("friends-status").textContent="Sunucuya bağlanılıyor…";
+    socket.once("connect",()=>{
+      if(state.screen!=="friends-screen")return;
+      socket.emit("friends:search",{query});
+      $("friends-status").textContent="Oyuncular aranıyor…";
+    });
+    return;
+  }
+  socket.emit("friends:search",{query});
+  $("friends-status").textContent="Oyuncular aranıyor…";
 }
 function handleSocialAction(event){
   const button=event.target.closest("[data-social-action]");if(!button)return;
@@ -750,6 +760,7 @@ function finishProfileSetup(){
   if(age==="under13"){$("setup-status").textContent="Çevrimiçi özellikler için ebeveyn/vasinin onayı gerekir. Tek oyunculu modu kullanabilirsin.";return;}
   profile.name=name;profile.avatar=setupAvatar;profile.ageBand=age;profile.onboardingComplete=true;
   saveProfile();$("player-name").value=name;$("account-name").value=name;
+  registerSocialProfile();
   $("profile-setup").classList.add("hidden");playSound("reward");
 }
 function claimDailyGift() {
@@ -2006,7 +2017,9 @@ function bindInterface() {
     const name=sanitizeName($("account-name").value).slice(0,16);
     if(name)profile.name=name;
     $("player-name").value=profile.name;
-    saveProfile();$("profile-status").textContent=t("profile_saved");playSound("select");
+    saveProfile();
+    registerSocialProfile();
+    $("profile-status").textContent=t("profile_saved");playSound("select");
   });
   $("avatar-picker").querySelectorAll("[data-avatar]").forEach((button)=>{
     button.addEventListener("click",()=>{
