@@ -869,7 +869,7 @@ function onCombatFx(event) {
   const attacker=players.find(p=>p.id===event.attackerId);
   if(!target)return;
   const point=screenPoint(target,state.cameraX||0);
-  const color=event.action==="heal"?"#8ce3a8":event.action==="shield"?"#9adbe8":event.action==="basic"?"#ffd3a0":event.action==="skill1"?"#7be5f2":event.action==="skill2"?"#ffc07a":event.action==="skill3"?"#c9a1ff":"#f49c86";
+  const color=event.action==="heal"?"#8ce3a8":event.action==="shield"?"#9adbe8":event.action==="basic"?"#ffd3a0":event.action==="skill1"?"#7be5f2":event.action==="skill2"?"#ffc07a":event.action==="skill3"?"#c9a1ff":event.action==="skill4"?"#4bdcff":"#f49c86";
   if(attacker&&event.action!=="shield"&&event.action!=="heal")addAttackTravel(attacker,target,event.action,event.damage||0);
   addVfx(point.x,point.y-52,color,event.action,event.damage>0?event.damage:0);
   if(event.damage>0){playSound("hit",getCharacter(target.characterId));playHurtVoice(target);}
@@ -1744,7 +1744,7 @@ function drawVfx(dt) {
         ctx.restore();
       }
       if(isSkill){
-        const rays=fx.type==="skill4"?28:16;
+        const rays=fx.type==="skill4"?44:16;
         ctx.lineWidth=Math.max(1,(fx.type==="skill4"?6:4.2)*(1-progress));
         for(let ray=0;ray<rays;ray++){
           const angle=ray*Math.PI*2/rays+progress*.42;
@@ -1755,8 +1755,16 @@ function drawVfx(dt) {
           ctx.lineTo(fx.x+Math.cos(angle)*outer,fx.y+Math.sin(angle)*outer);
           ctx.stroke();
         }
-        ctx.fillStyle="#fff";ctx.globalAlpha=(1-progress)*.48;
-        ctx.beginPath();ctx.arc(fx.x,fx.y,Math.max(2,18*(1-progress)),0,Math.PI*2);ctx.fill();
+        ctx.fillStyle="#fff";ctx.globalAlpha=(1-progress)*.72;
+        ctx.beginPath();ctx.arc(fx.x,fx.y,Math.max(2,fx.type==="skill4"?30*(1-progress):18*(1-progress)),0,Math.PI*2);ctx.fill();
+        if(fx.type==="skill4"){
+          ctx.save();ctx.globalAlpha=(1-progress)*.82;ctx.translate(fx.x,fx.y);ctx.rotate(progress*.7);
+          ctx.shadowColor="#55dfff";ctx.shadowBlur=settings.graphics==="low"?0:30;
+          ctx.strokeStyle="#bdf8ff";ctx.lineWidth=5*(1-progress);
+          ctx.beginPath();ctx.moveTo(0,-radius*1.2);ctx.lineTo(radius*.18,-radius*.18);ctx.lineTo(radius*1.2,0);ctx.lineTo(radius*.18,radius*.18);ctx.lineTo(0,radius*1.2);ctx.lineTo(-radius*.18,radius*.18);ctx.lineTo(-radius*1.2,0);ctx.lineTo(-radius*.18,-radius*.18);ctx.closePath();ctx.stroke();
+          ctx.strokeStyle="#fff";ctx.lineWidth=2.2*(1-progress);ctx.beginPath();ctx.moveTo(-radius*.82,0);ctx.lineTo(radius*.82,0);ctx.moveTo(0,-radius*.82);ctx.lineTo(0,radius*.82);ctx.stroke();
+          ctx.restore();
+        }
       }
       ctx.shadowBlur=0;
     }
