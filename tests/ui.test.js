@@ -8,7 +8,7 @@ test("the opening intro element exists and is animated", async () => {
   const html = await read("../index.html");
   const css = await read("../style.css");
   const game = await read("../src/game.js");
-  assert.match(html, /id="splash-intro"[\\s\\S]*?<span class="intro-word intro-word-main" aria-label="EĞLENCESİNE">EĞLENCESİNE<\\/span>/);
+  assert.ok(html.includes('id="splash-intro" class="splash-intro hidden" aria-live="polite"><span class="intro-word intro-word-main" aria-label="EĞLENCESİNE">EĞLENCESİNE</span>'));
   assert.match(css, /\.splash-intro\.is-visible/);
   assert.match(css, /\.splash-intro\{[^}]*max-width:90vw/);
   assert.match(css, /@keyframes intro-rise-centered/);
