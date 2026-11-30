@@ -335,6 +335,7 @@ async function enterGame() {
   try { if(document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen(); } catch {}
   applyLanguage();
   saveSettings();
+  setAmbient(settings.music);
   updateProfileUI();
   configureCanvasQuality();
   renderCharacters();
@@ -1649,6 +1650,12 @@ function drawVfx(dt) {
       ctx.beginPath();ctx.ellipse(fx.x,fx.y,radius*.62,radius*.31,0,0,Math.PI*2);ctx.stroke();
       if(!fx.type.includes("swing")){
         ctx.beginPath();ctx.arc(fx.x,fx.y,radius*.72,progress*Math.PI,Math.PI*1.8+progress*Math.PI);ctx.stroke();
+      }
+      if(fx.type==="basic-range"){
+        ctx.save();ctx.globalAlpha=(1-progress)*.9;ctx.strokeStyle=fx.color;ctx.shadowColor=fx.color;ctx.shadowBlur=settings.graphics==="low"?0:17;ctx.lineWidth=5*(1-progress*.55);
+        ctx.beginPath();ctx.moveTo(fx.x-46,fx.y+5);ctx.quadraticCurveTo(fx.x,fx.y-25,fx.x+46,fx.y+5);ctx.stroke();
+        ctx.strokeStyle="#fff";ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(fx.x-34,fx.y+5);ctx.lineTo(fx.x+34,fx.y+5);ctx.stroke();
+        ctx.restore();
       }
       if(isSkill){
         const rays=fx.type==="skill4"?18:12;
