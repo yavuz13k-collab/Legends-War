@@ -30,6 +30,15 @@ jobs:
           node-version: 22
       - name: Install game dependencies
         run: npm install
+      - name: Configure online server endpoint
+        shell: pwsh
+        env:
+          LEGEND_WARS_SERVER_URL: ${{ vars.LEGEND_WARS_SERVER_URL }}
+        run: |
+          $origin = "$env:LEGEND_WARS_SERVER_URL".Trim()
+          if (-not $origin.StartsWith("https://")) { throw "LEGEND_WARS_SERVER_URL must be an HTTPS Worker origin." }
+          Set-Content -Path runtime-config.js -Value ('window.LEGEND_WARS_SERVER_URL = "' + $origin + '";') -NoNewline -Encoding utf8
+
       - name: Install desktop packaging tools
         run: npm install --no-save electron@latest electron-builder@latest
       - name: Package portable Windows EXE
