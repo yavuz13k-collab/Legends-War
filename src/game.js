@@ -40,6 +40,7 @@ function loadProfile() {
   return {
     ...fallback,...value,
     name:sanitizeName(value.name)||fallback.name,
+    countryCode:"TR",
     unlocked,ownedSkins,characterSkins,characterTrophies,
     trophies:Object.values(characterTrophies).reduce((sum,n)=>sum+n,0),
     selected:unlocked.includes(selectedId)?selectedId:"mizu",
@@ -324,7 +325,7 @@ function ensureSocialIdentity(){
 function registerSocialProfile(){
   const socket=connectSocket();if(!socket)return;
   if(!socket.connected)return;
-  socket.emit("profile:register",{token:ensureSocialIdentity(),name:profile.name,avatar:profile.avatar});
+  socket.emit("profile:register",{token:ensureSocialIdentity(),name:profile.name,avatar:profile.avatar,countryCode:profile.countryCode||"TR",trophies:profile.trophies});
 }
 function renderSocialRows(hostId,items,type){
   const host=$(hostId);if(!host)return;host.replaceChildren();
@@ -354,6 +355,13 @@ function renderFriends(data){
   $("friends-incoming-count").textContent=String(incoming.length);
 }
 function requestFriendsList(){if(state.socket?.connected)state.socket.emit("friends:list",{});}
+function loadLeaderboard(scope="country"){
+  const host=$("leaderboard-list");
+  if(host){host.replaceChildren();const loading=document.createElement("p");loading.className="muted";loading.textContent="Sıralama yükleniyor…";host.append(loading);}
+  const socket=connectSocket();
+  const request=()=>{registerSocialProfile();socket.once("profile:ready",()=>socket.emit("leaderboard:get",{scope}));};
+  if(socket.connected)request();else socket.once("connect",request);
+}
 function searchFriends(){
   const query=sanitizeName($("friend-name").value).slice(0,16);
   if(query.length<3){$("friends-status").textContent="En az 3 harf yaz.";return;}
@@ -388,6 +396,7 @@ function showScreen(id) {
   if(id==="shop-screen") renderShop();
   if(id==="profile-screen") $("account-name").value=profile.name;
   if(id==="friends-screen"){connectSocket();registerSocialProfile();requestFriendsList();}
+  if(id==="leaderboard-screen"){connectSocket();loadLeaderboard(document.querySelector("[data-board].active")?.dataset.board||"country");}
 }
 function initSplash() {
   const intro=$("splash-intro");
@@ -1197,6 +1206,7 @@ function connectSocket() {
     state.socket.on("connect",()=>{$("online-status").textContent=t("connected");registerSocialProfile();if(state.socialHeartbeat)clearInterval(state.socialHeartbeat);state.socialHeartbeat=setInterval(()=>{if(state.socket?.connected)state.socket.emit("profile:heartbeat",{});},30000);});
     state.socket.on("profile:ready",({userId})=>{if(userId){profile.socialId=userId;saveProfile();}$("friends-status").textContent="Oyuncu profili sunucuya bağlandı.";requestFriendsList();});
     state.socket.on("friends:list:result",renderFriends);
+    state.socket.on("leaderboard:result",({scope,players,disclaimer})=>{const host=$("leaderboard-list");if(!host)return;host.replaceChildren();if(!players?.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="Henüz sıralamada oyuncu yok. İlk oyuncu sen ol!";host.append(empty);}else players.forEach((player,index)=>{const row=document.createElement("div");row.className="leaderboard-row";const rank=document.createElement("b");rank.textContent="#"+(index+1);const avatar=document.createElement("span");avatar.textContent=player.avatar||"⚔";const name=document.createElement("strong");name.textContent=player.name;const score=document.createElement("b");score.textContent=Number(player.trophies||0).toLocaleString("tr-TR")+" 🏆";row.append(rank,avatar,name,score);host.append(row);});$("leaderboard-message").textContent=(scope==="world"?"Dünya sıralaması":"Türkiye sıralaması")+" · "+(players?.length||0)+" oyuncu. "+disclaimer;});
     state.socket.on("friends:search:results",({players})=>{renderSocialRows("friends-search-results",players,"search");$("friends-status").textContent=(players?.length||0)+" oyuncu bulundu.";});
     state.socket.on("friends:updated",({message})=>{$("friends-status").textContent=message||"Arkadaş listen güncellendi.";requestFriendsList();});
     state.socket.on("social:error",({message})=>{$("friends-status").textContent=message||"Sosyal özellik hatası.";});
