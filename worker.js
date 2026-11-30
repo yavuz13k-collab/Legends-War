@@ -44,6 +44,8 @@ export class GameRooms extends DurableObject {
         auth_token_hash TEXT UNIQUE,
         username TEXT NOT NULL,
         avatar TEXT NOT NULL DEFAULT '⚔',
+        country_code TEXT NOT NULL DEFAULT 'TR',
+        trophies INTEGER NOT NULL DEFAULT 0,
         created_at INTEGER NOT NULL,
         last_seen INTEGER NOT NULL
       );
@@ -69,6 +71,8 @@ export class GameRooms extends DurableObject {
 `);
 
     const playerColumns = this.ctx.storage.sql.exec("PRAGMA table_info(players)").toArray();
+    if (!playerColumns.some(column => column.name === "country_code")) this.ctx.storage.sql.exec("ALTER TABLE players ADD COLUMN country_code TEXT NOT NULL DEFAULT 'TR'");
+    if (!playerColumns.some(column => column.name === "trophies")) this.ctx.storage.sql.exec("ALTER TABLE players ADD COLUMN trophies INTEGER NOT NULL DEFAULT 0");
     if (!playerColumns.some(column => column.name === "auth_token_hash")) {
       this.ctx.storage.sql.exec("ALTER TABLE players ADD COLUMN auth_token_hash TEXT");
     }
@@ -243,7 +247,7 @@ export class GameRooms extends DurableObject {
     const session = this.findSession(ws);
     const data = packet?.data && typeof packet.data === "object" ? packet.data : {};
 
-    const socialEvents = new Set(["profile:register","profile:heartbeat","friends:list","friends:search","friends:request","friends:respond","friends:remove","friends:block"]);
+    const socialEvents = new Set(["profile:register","profile:heartbeat","friends:list","friends:search","friends:request","friends:respond","friends:remove","friends:block","leaderboard:get"]);
     if (socialEvents.has(packet.event)) {
       await this.handleSocialEvent(ws, session, packet.event, data);
       return;
@@ -394,16 +398,18 @@ export class GameRooms extends DurableObject {
       const token=String(data.token||"").toLowerCase();
       const username=sanitizeName(data.name).slice(0,16);
       const avatar=["⚔","🔥","❄","👑","☄","🐉","◈","✦","⬟","♜"].includes(data.avatar)?data.avatar:"⚔";
+      const countryCode="TR";
+      const trophies=Math.max(0,Math.min(100000,Math.floor(Number(data.trophies)||0)));
       if(!/^[a-f0-9]{64}$/.test(token)||username.length<3){this.socialReply(ws,"social:error",{message:"Oyuncu profili geçersiz."});return;}
       try{
         const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token));
         const tokenHash=[...new Uint8Array(digest)].map(value=>value.toString(16).padStart(2,"0")).join("");
         let existing=sql.exec("SELECT user_id FROM players WHERE auth_token_hash=?",tokenHash).toArray()[0];
         let userId=existing?.user_id;
-        if(userId)sql.exec("UPDATE players SET username=?,avatar=?,last_seen=? WHERE user_id=?",username,avatar,now,userId);
+        if(userId)sql.exec("UPDATE players SET username=?,avatar=?,country_code=?,trophies=?,last_seen=? WHERE user_id=?",username,avatar,countryCode,trophies,now,userId);
         else{
           userId=crypto.randomUUID();
-          sql.exec("INSERT INTO players(user_id,auth_token_hash,username,avatar,created_at,last_seen) VALUES(?,?,?,?,?,?)",userId,tokenHash,username,avatar,now,now);
+          sql.exec("INSERT INTO players(user_id,auth_token_hash,username,avatar,country_code,trophies,created_at,last_seen) VALUES(?,?,?,?,?,?,?,?)",userId,tokenHash,username,avatar,countryCode,trophies,now,now);
         }
         session.userId=userId;ws.serializeAttachment(session);
         this.socialReply(ws,"profile:ready",{userId,username,avatar});
@@ -415,6 +421,13 @@ export class GameRooms extends DurableObject {
     if(!userId){this.socialReply(ws,"social:error",{message:"Önce oyuncu profilini sunucuya kaydet."});return;}
     sql.exec("UPDATE players SET last_seen=? WHERE user_id=?",now,userId);
     if(event==="friends:list"){this.sendFriendList(ws,userId);return;}
+    if(event==="leaderboard:get"){
+      const scope=data.scope==="world"?"world":"country";
+      const rows=scope==="world"
+        ?sql.exec("SELECT user_id AS id,username AS name,avatar,country_code AS countryCode,trophies FROM players ORDER BY trophies DESC,last_seen DESC LIMIT 50").toArray()
+        :sql.exec("SELECT user_id AS id,username AS name,avatar,country_code AS countryCode,trophies FROM players WHERE country_code=? ORDER BY trophies DESC,last_seen DESC LIMIT 50","TR").toArray();
+      this.socialReply(ws,"leaderboard:result",{scope,players:rows,disclaimer:"Kupalar oyuncu cihazından bildirilir; henüz sunucu tarafından doğrulanmış rekabet puanı değildir."});return;
+    }
     if(event==="friends:search"){
       const query=sanitizeName(data.query).slice(0,16);
       if(query.length<3){this.socialReply(ws,"friends:search:results",{players:[]});return;}
