@@ -694,3 +694,24 @@ body:has(#arena-screen.active){position:fixed;inset:0;overflow:hidden!important}
  #menu-screen .home-shortcut-grid{gap:8px}
  #menu-screen .home-shortcut{padding:10px}
 }
+
+
+/* Persistent social panel */
+#friends-screen .panel-card{width:min(900px,100%);max-height:calc(100dvh - 32px);overflow:auto}
+.friend-search-row{display:flex;gap:8px;margin:14px 0}
+.friend-search-row input{flex:1;min-width:0}
+.friend-search-row button{min-width:82px}
+.friends-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:16px}
+.friends-columns>section{min-width:0;padding:13px;border:1px solid #39516b;border-radius:12px;background:#0d1929aa}
+.friends-columns h3{display:flex;justify-content:space-between;align-items:center;margin:0 0 10px;color:#a9dff1;font-size:10px;letter-spacing:1px}
+.friends-columns h3 span{display:grid;place-items:center;min-width:22px;height:22px;border-radius:7px;background:#24425a;color:#fff}
+.social-list{display:grid;gap:7px}
+.social-row{display:flex;align-items:center;gap:8px;min-width:0;padding:8px;border:1px solid #344b64;border-radius:9px;background:#122238}
+.social-avatar{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border-radius:9px;background:#25445e;font-size:18px}
+.social-copy{display:grid;gap:3px;flex:1;min-width:0}
+.social-copy b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#f2fbff;font-size:11px}
+.social-copy small{color:#8ca9bf;font-size:9px}
+.social-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px}
+.social-actions button{min-height:28px;padding:0 7px;font-size:8px}
+.social-empty{padding:10px;color:#718aa1;font-size:10px}
+@media(max-width:620px){.friends-columns{grid-template-columns:1fr}.social-row{flex-wrap:wrap}.social-actions{margin-left:auto}}
