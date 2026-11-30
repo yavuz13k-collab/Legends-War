@@ -135,9 +135,10 @@
           <input id="player-name" maxlength="16" autocomplete="nickname">
           <label class="field-label" for="room-code" data-i18n="room_code">ROOM CODE</label>
           <input id="room-code" inputmode="numeric" maxlength="6" placeholder="000000">
+          <button class="primary-btn quick-match-btn" id="quick-match-btn" type="button"><span>⚡</span> HIZLI EŞLEŞTİRME</button>
           <div class="stack-buttons">
-            <button class="primary-btn" id="create-room-btn" data-i18n="create_room">CREATE ROOM</button>
-            <button class="secondary-btn" id="join-room-btn" data-i18n="join_room">JOIN ROOM</button>
+            <button class="secondary-btn" id="create-room-btn" data-i18n="create_room">CREATE PRIVATE ROOM</button>
+            <button class="secondary-btn" id="join-room-btn" data-i18n="join_room">JOIN WITH CODE</button>
           </div>
           <p class="status-message" id="online-status" role="status">Connecting to arena server…</p>
           <div class="room-code-box hidden" id="room-code-box"><small data-i18n="share_code">SHARE THIS CODE</small><strong id="created-code">------</strong><button class="copy-btn" id="copy-code-btn" data-i18n="copy_code">COPY CODE</button></div>
