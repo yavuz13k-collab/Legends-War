@@ -53,6 +53,13 @@ test("bot can attack, use a ready skill and emote",()=>{
   assert.equal(state.emoteBubbles.length,1);
 });
 
+test("each fighter has a unique Turkish voice pack and anime shout",()=>{
+  assert.equal(new Set(CHARACTERS.map(character=>character.superShout)).size,CHARACTERS.length);
+  assert.ok(CHARACTERS.every(character=>character.voiceLines.length>=5));
+  assert.ok(CHARACTERS.every(character=>character.voiceLines.every(line=>line.length>4)));
+  assert.ok(CHARACTERS.every(character=>/[ğüşöçıİ]/i.test(character.voiceLines.join(" "))));
+});
+
 test("settings reject invalid graphics, reserved keys and duplicates",()=>{
   const settings=normalizeSettings({graphics:"ultra",language:"xx",sound:"false",bindings:{attack:"w",skill0:"j",skill1:"j",jump:"bad key"}});
   assert.equal(settings.graphics,"medium");
