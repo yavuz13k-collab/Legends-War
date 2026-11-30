@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - feature/android-apk
+      - feature/pro-menu-24-7-online
 
 permissions:
   contents: read
