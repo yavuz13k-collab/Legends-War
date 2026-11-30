@@ -482,6 +482,8 @@ async function enterGame() {
   $("account-name").value=profile.name;
   $("language-select").value=settings.language;
   $("graphics-select").value=settings.graphics;
+  $("render-resolution-select").value=settings.renderResolution;
+  $("performance-toggle").checked=settings.performanceMode;
   $("effects-select").value=settings.effects;
   $("sound-toggle").checked=settings.sound;
   $("music-toggle").checked=settings.music;
@@ -1124,7 +1126,7 @@ function soloSkill(attacker,target,slot,charged=false) {
   }else{
     const a=screenPoint(attacker,state.cameraX||0),b=screenPoint(target,state.cameraX||0);
     state.vfx.push({travel:true,x:a.x+attacker.facing*28,y:a.y-96,endX:b.x,endY:b.y-72,color:character.accent,action:"skill"+(slot+1),life:0,maxLife:slot===3?.62:.38});
-    const p=screenPoint(attacker,state.cameraX||0);addVfx(p.x+attacker.facing*48,p.y-40,character.accent,skill.effect,0);
+    const p=screenPoint(attacker,state.cameraX||0);addVfx(p.x+attacker.facing*48,p.y-40,character.accent,"skill"+(slot+1),0);
   }
   if(Math.random()<.45)playBattleLine(character,attacker.id);
   playSound(slot===3?"super":"skill",character);
@@ -1249,7 +1251,7 @@ function connectSocket() {
     state.socket.on("connect",()=>{$("online-status").textContent=t("connected");registerSocialProfile();if(state.socialHeartbeat)clearInterval(state.socialHeartbeat);state.socialHeartbeat=setInterval(()=>{if(state.socket?.connected)state.socket.emit("profile:heartbeat",{});},30000);});
     state.socket.on("profile:ready",({userId})=>{if(userId){profile.socialId=userId;saveProfile();}$("friends-status").textContent="Oyuncu profili sunucuya bağlandı.";requestFriendsList();});
     state.socket.on("friends:list:result",renderFriends);
-    state.socket.on("leaderboard:result",({scope,players,disclaimer})=>{const host=$("leaderboard-list");if(!host)return;host.replaceChildren();if(!players?.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="Henüz sıralamada oyuncu yok. İlk oyuncu sen ol!";host.append(empty);}else players.forEach((player,index)=>{const row=document.createElement("div");row.className="leaderboard-row";const rank=document.createElement("b");rank.textContent="#"+(index+1);const avatar=document.createElement("span");avatar.textContent=player.avatar||"⚔";const name=document.createElement("strong");name.textContent=player.name;const score=document.createElement("b");score.textContent=Number(player.trophies||0).toLocaleString("tr-TR")+" 🏆";row.append(rank,avatar,name,score);host.append(row);});$("leaderboard-message").textContent=(scope==="world"?"Dünya sıralaması":"Türkiye sıralaması")+" · "+(players?.length||0)+" oyuncu. "+disclaimer;});
+    state.socket.on("leaderboard:result",(result)=>{const {scope,players,disclaimer}=result;const host=$("leaderboard-list");if(!host)return;host.replaceChildren();if(!players?.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="Henüz sıralamada oyuncu yok. İlk oyuncu sen ol!";host.append(empty);}else players.forEach((player,index)=>{const row=document.createElement("div");row.className="leaderboard-row";const rank=document.createElement("b");rank.textContent="#"+(index+1);const avatar=document.createElement("span");avatar.textContent=player.avatar||"⚔";const name=document.createElement("strong");name.textContent=player.name;const score=document.createElement("b");score.textContent=Number(player.trophies||0).toLocaleString("tr-TR")+" 🏆";row.append(rank,avatar,name,score);host.append(row);});$("leaderboard-message").textContent=(scope==="world"?"Dünya sıralaması":"Türkiye sıralaması")+" · "+(players?.length||0)+" oyuncu · Günde 3 kez yenilenir"+(result.updatedAt?" · Son güncelleme: "+new Date(result.updatedAt).toLocaleString("tr-TR"):"")+(result.refreshAt?" · Sonraki: "+new Date(result.refreshAt).toLocaleString("tr-TR"):"")+". "+disclaimer;});
     state.socket.on("friends:search:results",({players})=>{renderSocialRows("friends-search-results",players,"search");$("friends-status").textContent=(players?.length||0)+" oyuncu bulundu.";});
     state.socket.on("friends:updated",({message})=>{$("friends-status").textContent=message||"Arkadaş listen güncellendi.";requestFriendsList();});
     state.socket.on("social:error",({message})=>{$("friends-status").textContent=message||"Sosyal özellik hatası.";});
@@ -2100,7 +2102,7 @@ function bindInterface() {
     try{await navigator.clipboard.writeText(state.roomCode);$("copy-code-btn").textContent="COPIED";}
     catch{$("copy-code-btn").textContent=state.roomCode;}
   });
-  ["language-select","graphics-select","effects-select","sound-toggle","music-toggle","shake-toggle"].forEach(id=>$(id).addEventListener("change",applySettingsFromUI));
+  ["language-select","graphics-select","render-resolution-select","performance-toggle","effects-select","sound-toggle","music-toggle","shake-toggle"].forEach(id=>$(id).addEventListener("change",applySettingsFromUI));
   $("fun-mode-toggle").addEventListener("change",()=>{profile.funMode=$("fun-mode-toggle").checked;saveProfile();$("fun-mode-status").textContent=profile.funMode?"AÇIK":"KAPALI";playSound("select");});
   $("fullscreen-btn").addEventListener("click",async()=>{
     try{
@@ -2125,6 +2127,8 @@ function initialize() {
   $("account-name").value=profile.name;
   $("language-select").value=settings.language;
   $("graphics-select").value=settings.graphics;
+  $("render-resolution-select").value=settings.renderResolution;
+  $("performance-toggle").checked=settings.performanceMode;
   $("effects-select").value=settings.effects;
   $("sound-toggle").checked=settings.sound;
   $("music-toggle").checked=settings.music;
