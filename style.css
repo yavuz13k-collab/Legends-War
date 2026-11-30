@@ -715,3 +715,46 @@ body:has(#arena-screen.active){position:fixed;inset:0;overflow:hidden!important}
 .social-actions button{min-height:28px;padding:0 7px;font-size:8px}
 .social-empty{padding:10px;color:#718aa1;font-size:10px}
 @media(max-width:620px){.friends-columns{grid-template-columns:1fr}.social-row{flex-wrap:wrap}.social-actions{margin-left:auto}}
+
+
+/* Full-viewport shell: keep every menu screen inside the device window. */
+html,body{width:100%;height:100%;height:100dvh;min-height:0;overflow:hidden!important}
+#app-root{position:fixed;inset:0;width:100%;height:100%;height:100dvh;min-height:0;overflow:hidden;display:flex;flex-direction:column}
+#app-root.hidden{display:none!important}
+#app-root .topbar{flex:0 0 auto;min-height:54px}
+#app-root .main-content{flex:1 1 auto;min-height:0;height:auto;overflow:hidden;display:flex;flex-direction:column;padding-top:clamp(6px,1.4vh,14px);padding-bottom:clamp(6px,1.4vh,14px)}
+#app-root .screen{min-height:0;min-width:0}
+#app-root .screen.active:not(.arena-screen){display:block;flex:1 1 auto;max-height:100%;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#app-root .arena-screen.active{flex:1 1 auto}
+#app-root .site-footer{display:none!important}
+#app-root .home-dashboard{min-height:0;height:100%;max-height:100%;align-content:stretch}
+#app-root .home-main-stage,#app-root .home-side-panel{min-height:0}
+#app-root .panel-screen{padding-bottom:max(10px,env(safe-area-inset-bottom))}
+#app-root .panel-card{max-height:none}
+@media(max-width:760px){
+  #app-root .topbar{min-height:50px;padding-top:env(safe-area-inset-top);height:auto}
+  #app-root .main-content{padding:5px 8px max(6px,env(safe-area-inset-bottom))}
+  #app-root .home-dashboard{height:auto;min-height:100%;grid-template-columns:minmax(0,1fr)}
+  #app-root .home-main-stage{min-height:0}
+  #app-root .home-side-panel{min-height:0}
+  #app-root .home-hero-display{height:clamp(170px,31vh,270px)}
+  #app-root .home-play-row{gap:7px}
+  #app-root .home-play-row>button{min-width:0}
+  #app-root .home-side-panel{gap:8px}
+  #app-root .home-shortcut-grid{gap:6px}
+  #app-root .home-shortcut{min-height:58px;padding:8px}
+  #app-root .home-bottom-links{padding-bottom:4px}
+  #app-root .screen.active:not(.arena-screen){padding-bottom:12px}
+}
+@media(max-height:560px) and (min-width:761px){
+  #app-root .topbar{min-height:42px}
+  #app-root .main-content{padding-top:3px;padding-bottom:3px}
+  #app-root .home-dashboard{grid-template-columns:minmax(0,1.6fr) minmax(245px,.8fr);gap:8px}
+  #app-root .home-hero-display{height:clamp(135px,34vh,205px)}
+  #app-root .home-main-stage{padding:8px}
+  #app-root .home-side-panel{padding:8px;gap:6px}
+  #app-root .home-shortcut{min-height:48px;padding:5px}
+}
+@media(prefers-reduced-motion:reduce){
+  #app-root *,#splash-screen *{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
