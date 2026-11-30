@@ -327,7 +327,7 @@ function initSplash() {
     intro.classList.remove("is-visible");
     intro.classList.add("is-leaving");
     window.setTimeout(startLoading,520);
-  },3000);
+  },5000);
 }
 async function enterGame() {
   $("splash-screen").classList.add("hidden");
@@ -342,6 +342,7 @@ async function enterGame() {
   saveSettings();
   setAmbient(settings.music);
   updateProfileUI();
+  if(!profile.onboardingComplete) showProfileSetup();
   configureCanvasQuality();
   renderCharacters();
   renderPass();
@@ -452,6 +453,8 @@ function renderShop() {
     card.append(swatch,title,description,button);grid.append(card);
   });
   $("shop-status").textContent="ALTIN: "+profile.coins+" · ELMAS: "+profile.gems+" · Seçili savaşçı: "+selectedCharacter().name;
+  const giftReady=profile.dailyGiftDate!==new Date().toLocaleDateString("en-CA");
+  const giftButton=$("shop-daily-gift-button");if(giftButton){giftButton.disabled=!giftReady;giftButton.textContent=giftReady?"HEDİYEYİ AL":"BUGÜN ALINDI";}
 }
 
 function renderCharacters() {
@@ -632,6 +635,24 @@ function openCrate(crateId) {
     window.setTimeout(()=>{reveal.classList.remove("revealing");reveal.classList.add("revealed");$("crate-reveal-visual").classList.remove("silhouette");},1700);
   }
   saveProfile();renderCharacters();renderCrates();playSound("crate");
+}
+let setupAvatar="⚔";
+function showProfileSetup(){
+  const modal=$("profile-setup");if(!modal)return;
+  $("setup-name").value=profile.name==="RiftRunner"?"":profile.name;
+  setupAvatar=profile.avatar||"⚔";
+  $("setup-avatar-picker").querySelectorAll("[data-avatar]").forEach(button=>button.classList.toggle("selected",button.dataset.avatar===setupAvatar));
+  modal.classList.remove("hidden");
+}
+function finishProfileSetup(){
+  const name=sanitizeName($("setup-name").value).slice(0,16);
+  const age=$("setup-age").value;
+  if(!name){$("setup-status").textContent="Bir oyuncu adı yaz.";return;}
+  if(!age){$("setup-status").textContent="Devam etmek için yaş aralığını seç.";return;}
+  if(age==="under13"){$("setup-status").textContent="Çevrimiçi özellikler için ebeveyn/vasinin onayı gerekir. Tek oyunculu modu kullanabilirsin.";return;}
+  profile.name=name;profile.avatar=setupAvatar;profile.ageBand=age;profile.onboardingComplete=true;
+  saveProfile();$("player-name").value=name;$("account-name").value=name;
+  $("profile-setup").classList.add("hidden");playSound("reward");
 }
 function claimDailyGift() {
   const today=new Date().toLocaleDateString("en-CA");
@@ -1778,6 +1799,10 @@ function bindInterface() {
   $("confirm-skin-equip")?.addEventListener("click",confirmSkinEquip);
   $("cancel-skin-equip")?.addEventListener("click",()=>{$("skin-equip-panel").classList.add("hidden");state.pendingSkinId=null;});
   $("daily-gift-button")?.addEventListener("click",claimDailyGift);
+  $("shop-daily-gift-button")?.addEventListener("click",claimDailyGift);
+  $("setup-avatar-picker")?.querySelectorAll("[data-avatar]").forEach(button=>button.addEventListener("click",()=>{setupAvatar=button.dataset.avatar;$("setup-avatar-picker").querySelectorAll("button").forEach(item=>item.classList.toggle("selected",item===button));}));
+  $("setup-finish")?.addEventListener("click",finishProfileSetup);
+  $("setup-google-btn")?.addEventListener("click",()=>{$("setup-google-note").textContent="Google ile giriş için oyunun yayıncı Google OAuth istemci kimliği ve güvenli sunucu ayarı gerekiyor. Bunlar henüz projeye eklenmedi; e-posta/şifre bilgisi istemiyoruz.";});
   $("crate-reveal-close")?.addEventListener("click",()=>{$("crate-reveal").classList.add("hidden");$("crate-reveal").classList.remove("revealing","revealed");});
   $("emote-toggle-btn")?.addEventListener("click",()=>{
     const picker=$("emote-picker"),open=picker.classList.toggle("hidden")===false;
