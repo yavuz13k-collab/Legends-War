@@ -390,13 +390,14 @@ function renderMaps() {
   const icons={reef:"🌊",ember:"🔥",neon:"⚡",grove:"🌿",crystal:"❄"};
   MAPS.forEach(map=>{
     const button=document.createElement("button");
-    button.type="button";button.className="map-card"+(profile.selectedMap===map.id?" selected":"");
+    button.type="button";button.className="map-card map-"+map.id+(profile.selectedMap===map.id?" selected":"");
     button.style.setProperty("--map-sky",map.sky);button.style.setProperty("--map-accent",map.accent);
+    const preview=document.createElement("span");preview.className="map-preview";preview.setAttribute("aria-hidden","true");
     const icon=document.createElement("span");icon.className="map-card-icon";icon.textContent=icons[map.id]||"✦";
     const name=document.createElement("b");name.textContent=map.name;
     const subtitle=document.createElement("small");subtitle.textContent=map.subtitle;
     const status=document.createElement("em");status.textContent=profile.selectedMap===map.id?"SEÇİLİ":"ARENAYI SEÇ";
-    button.append(icon,name,subtitle,status);
+    button.append(preview,icon,name,subtitle,status);
     button.addEventListener("click",()=>{profile.selectedMap=map.id;saveProfile();renderMaps();renderHomeHero();playSound("select");});
     grid.append(button);
   });
