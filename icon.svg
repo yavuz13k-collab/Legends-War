@@ -1,12 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-  <defs>
-    <linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#183d5b"/><stop offset="1" stop-color="#0a1020"/></linearGradient>
-    <linearGradient id="c" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#e5fbff"/><stop offset="1" stop-color="#66cfe5"/></linearGradient>
-    <filter id="g"><feGaussianBlur stdDeviation="3"/></filter>
-  </defs>
-  <rect x="5" y="5" width="118" height="118" rx="28" fill="url(#b)" stroke="#82ddec" stroke-width="3"/>
-  <circle cx="64" cy="62" r="39" fill="#66d8ef" opacity=".16" filter="url(#g)"/>
-  <path d="M64 18 73 45 101 50 79 68 85 96 64 81 43 96 49 68 27 50 55 45Z" fill="url(#c)" stroke="#eaffff" stroke-width="2" stroke-linejoin="round"/>
-  <circle cx="64" cy="60" r="11" fill="#10243a" stroke="#dffcff" stroke-width="3"/>
-  <path d="M64 72 64 93 M64 77 43 88 M64 77 85 88 M64 93 49 111 M64 93 79 111" fill="none" stroke="#edfbff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#102b46"/><stop offset=".52" stop-color="#17223e"/><stop offset="1" stop-color="#351a3a"/></linearGradient>
+ <linearGradient id="steel" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffffff"/><stop offset=".42" stop-color="#8ceeff"/><stop offset="1" stop-color="#3b91d0"/></linearGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="5"/></filter>
+</defs>
+<rect x="3" y="3" width="122" height="122" rx="27" fill="url(#bg)" stroke="#8deaff" stroke-width="3"/>
+<circle cx="64" cy="64" r="48" fill="#56dfff" opacity=".18" filter="url(#glow)"/>
+<circle cx="64" cy="64" r="43" fill="none" stroke="#83dff2" stroke-opacity=".5" stroke-width="2"/>
+<path d="M28 95 79 24 88 31 45 105 35 108Z" fill="url(#steel)" stroke="#f2ffff" stroke-width="2"/>
+<path d="m76 25 20 17-9 8-19-17Z" fill="#d8fbff" stroke="#75dff5" stroke-width="2"/>
+<path d="m29 94 17 11-13 5-10-7Z" fill="#e8bb7e"/>
+<path d="M99 95 48 24 39 31 82 105 92 108Z" fill="url(#steel)" stroke="#f2ffff" stroke-width="2"/>
+<path d="m52 25-20 17 9 8 19-17Z" fill="#d8fbff" stroke="#75dff5" stroke-width="2"/>
+<path d="m99 94-17 11 13 5 10-7Z" fill="#e8bb7e"/>
+<circle cx="64" cy="64" r="10" fill="#15243d" stroke="#f3ffff" stroke-width="3"/>
+<path d="M64 52v24M52 64h24" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
 </svg>

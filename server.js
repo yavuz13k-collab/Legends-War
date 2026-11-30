@@ -18,7 +18,7 @@ const io = new Server(httpServer, {
 // Publish the game shell and explicitly approved browser modules only.
  // Never expose server source, package files, tests or deployment configuration.
 app.get("/", (_req, res) => res.sendFile(path.join(__dirname, "index.html")));
-for (const asset of ["style.css", "game.js", "shared.js", "icon.svg"]) {
+for (const asset of ["style.css", "game.js", "shared.js", "icon.svg", "runtime-config.js"]) {
   app.get("/" + asset, (_req, res) => res.sendFile(path.join(__dirname, asset)));
 }
 const browserModules = new Set(["game.js","config.js","player.js","enemy.js","ui.js"]);
@@ -186,7 +186,7 @@ function tickRoom(room, dt, now = Date.now()) {
     const dz = Math.abs(attacker.z - target.z);
     if (attacker.input.attack && now - attacker.nextAttackAt >= 430) {
       attacker.nextAttackAt = now;
-      if (dx < 1.55 && dz < 1.05 && Math.abs(attacker.y - target.y) < 1.4) {
+      if (dx < (getCharacter(attacker.characterId).basicRange || 1.55) && dz < 1.05 && Math.abs(attacker.y - target.y) < 1.4) {
         applyDamage(room, attacker, target, getCharacter(attacker.characterId).damage, "basic", now);
       } else {
         io.to(room.code).emit("combat:fx", { attackerId: attacker.id, targetId: target.id, action: "swing", damage: 0, at: now });

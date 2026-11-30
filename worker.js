@@ -38,6 +38,41 @@ export class GameRooms extends DurableObject {
     super(ctx, env);
     this.rooms = new Map();
     this.sessions = new Map();
+    this.ctx.storage.sql.exec(`
+      CREATE TABLE IF NOT EXISTS players (
+        user_id TEXT PRIMARY KEY,
+        auth_token_hash TEXT UNIQUE,
+        username TEXT NOT NULL,
+        avatar TEXT NOT NULL DEFAULT '⚔',
+        created_at INTEGER NOT NULL,
+        last_seen INTEGER NOT NULL
+      );
+      CREATE UNIQUE INDEX IF NOT EXISTS players_username_ci ON players(lower(username));
+      CREATE TABLE IF NOT EXISTS friend_requests (
+        from_id TEXT NOT NULL,
+        to_id TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        PRIMARY KEY(from_id,to_id)
+      );
+      CREATE TABLE IF NOT EXISTS friendships (
+        user_a TEXT NOT NULL,
+        user_b TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        PRIMARY KEY(user_a,user_b)
+      );
+      CREATE TABLE IF NOT EXISTS blocks (
+        blocker_id TEXT NOT NULL,
+        blocked_id TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        PRIMARY KEY(blocker_id,blocked_id)
+      );
+`);
+
+    const playerColumns = this.ctx.storage.sql.exec("PRAGMA table_info(players)").toArray();
+    if (!playerColumns.some(column => column.name === "auth_token_hash")) {
+      this.ctx.storage.sql.exec("ALTER TABLE players ADD COLUMN auth_token_hash TEXT");
+    }
+    this.ctx.storage.sql.exec("CREATE UNIQUE INDEX IF NOT EXISTS players_auth_token_hash ON players(auth_token_hash)");
 
     // Rebuild the in-memory room index after a hibernated object wakes up.
     for (const ws of this.ctx.getWebSockets()) {
@@ -193,7 +228,7 @@ export class GameRooms extends DurableObject {
     return session;
   }
 
-  webSocketMessage(ws, message) {
+  async webSocketMessage(ws, message) {
     let packet;
     try {
       const raw = typeof message === "string"
@@ -207,6 +242,34 @@ export class GameRooms extends DurableObject {
 
     const session = this.findSession(ws);
     const data = packet?.data && typeof packet.data === "object" ? packet.data : {};
+
+    const socialEvents = new Set(["profile:register","profile:heartbeat","friends:list","friends:search","friends:request","friends:respond","friends:remove","friends:block"]);
+    if (socialEvents.has(packet.event)) {
+      await this.handleSocialEvent(ws, session, packet.event, data);
+      return;
+    }
+
+    if (packet.event === "match:quick") {
+      this.leaveRoom(ws);
+      let room=[...this.rooms.values()].filter(item=>item.status==="waiting"&&item.players.size===1&&Date.now()-item.createdAt<90000).sort((a,b)=>a.createdAt-b.createdAt)[0];
+      if(room){
+        const player=this.makePlayer(session.id,data,1);
+        room.players.set(player.id,player);room.sockets.set(player.id,ws);room.status="playing";room.startedAt=Date.now();room.lastTick=room.startedAt;
+        session.roomCode=room.code;
+        this.send(ws,"room:joined",{code:room.code,quick:true});
+        this.broadcast(room,"match:start",{code:room.code,seconds:MATCH_SECONDS,quick:true});
+        this.persistRoom(room);this.sendRoomState(room);
+      }else{
+        const code=createRoomCode(this.rooms,()=>{
+          const random=new Uint32Array(1);crypto.getRandomValues(random);return random[0]/4294967296;
+        });
+        room={code,status:"waiting",createdAt:Date.now(),startedAt:0,lastTick:Date.now(),lastStateAt:0,players:new Map(),sockets:new Map()};
+        const player=this.makePlayer(session.id,data,0);
+        room.players.set(player.id,player);room.sockets.set(player.id,ws);this.rooms.set(code,room);
+        session.roomCode=code;this.send(ws,"room:created",{code,quick:true});this.persistRoom(room);this.sendRoomState(room);
+      }
+      return;
+    }
 
     if (packet.event === "room:create") {
       this.leaveRoom(ws);
@@ -306,6 +369,106 @@ export class GameRooms extends DurableObject {
       this.tickRoom(room, now);
       this.persistRoom(room);
     }
+  }
+
+  socialUserId(value) {
+    const id=String(value||"");
+    return /^[a-f0-9-]{36}$/i.test(id)?id:null;
+  }
+
+  socialReply(ws,event,data={}) { this.send(ws,event,data); }
+
+  async handleSocialEvent(ws,session,event,data) {
+    const now=Date.now();
+    if(now-(session.lastSocialActionAt||0)<250 && event!=="friends:list") {
+      this.socialReply(ws,"social:error",{message:"Biraz bekleyip tekrar dene."});return;
+    }
+    session.lastSocialActionAt=now;
+    const sql=this.ctx.storage.sql;
+    if(event==="profile:heartbeat") {
+      const heartbeatId=this.socialUserId(session.userId);
+      if(heartbeatId)sql.exec("UPDATE players SET last_seen=? WHERE user_id=?",now,heartbeatId);
+      return;
+    }
+    if(event==="profile:register") {
+      const token=String(data.token||"").toLowerCase();
+      const username=sanitizeName(data.name).slice(0,16);
+      const avatar=["⚔","🔥","❄","👑","☄","🐉","◈","✦","⬟","♜"].includes(data.avatar)?data.avatar:"⚔";
+      if(!/^[a-f0-9]{64}$/.test(token)||username.length<3){this.socialReply(ws,"social:error",{message:"Oyuncu profili geçersiz."});return;}
+      try{
+        const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token));
+        const tokenHash=[...new Uint8Array(digest)].map(value=>value.toString(16).padStart(2,"0")).join("");
+        let existing=sql.exec("SELECT user_id FROM players WHERE auth_token_hash=?",tokenHash).toArray()[0];
+        let userId=existing?.user_id;
+        if(userId)sql.exec("UPDATE players SET username=?,avatar=?,last_seen=? WHERE user_id=?",username,avatar,now,userId);
+        else{
+          userId=crypto.randomUUID();
+          sql.exec("INSERT INTO players(user_id,auth_token_hash,username,avatar,created_at,last_seen) VALUES(?,?,?,?,?,?)",userId,tokenHash,username,avatar,now,now);
+        }
+        session.userId=userId;ws.serializeAttachment(session);
+        this.socialReply(ws,"profile:ready",{userId,username,avatar});
+        this.sendFriendList(ws,userId);
+      }catch(error){this.socialReply(ws,"social:error",{message:"Bu oyuncu adı kullanımda. Başka bir ad dene."});}
+      return;
+    }
+    const userId=this.socialUserId(session.userId);
+    if(!userId){this.socialReply(ws,"social:error",{message:"Önce oyuncu profilini sunucuya kaydet."});return;}
+    sql.exec("UPDATE players SET last_seen=? WHERE user_id=?",now,userId);
+    if(event==="friends:list"){this.sendFriendList(ws,userId);return;}
+    if(event==="friends:search"){
+      const query=sanitizeName(data.query).slice(0,16);
+      if(query.length<3){this.socialReply(ws,"friends:search:results",{players:[]});return;}
+      const players=sql.exec(`SELECT p.user_id AS id,p.username AS name,p.avatar
+        FROM players p WHERE lower(p.username) LIKE lower(?) AND p.user_id<>?
+        AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=? AND b.blocked_id=p.user_id) OR (b.blocker_id=p.user_id AND b.blocked_id=?))
+        ORDER BY p.last_seen DESC LIMIT 8`,query+"%",userId,userId,userId).toArray();
+      this.socialReply(ws,"friends:search:results",{players});return;
+    }
+    const target=this.socialUserId(data.userId);
+    if(!target||target===userId){this.socialReply(ws,"social:error",{message:"Oyuncu bulunamadı."});return;}
+    const targetExists=sql.exec("SELECT user_id FROM players WHERE user_id=?",target).toArray()[0];
+    if(!targetExists){this.socialReply(ws,"social:error",{message:"Oyuncu bulunamadı."});return;}
+    const blocked=sql.exec("SELECT 1 AS yes FROM blocks WHERE (blocker_id=? AND blocked_id=?) OR (blocker_id=? AND blocked_id=?)",userId,target,target,userId).toArray()[0];
+    if(event==="friends:block"){
+      sql.exec("INSERT OR IGNORE INTO blocks(blocker_id,blocked_id,created_at) VALUES(?,?,?)",userId,target,now);
+      sql.exec("DELETE FROM friend_requests WHERE (from_id=? AND to_id=?) OR (from_id=? AND to_id=?)",userId,target,target,userId);
+      sql.exec("DELETE FROM friendships WHERE (user_a=? AND user_b=?) OR (user_a=? AND user_b=?)",userId,target,target,userId);
+      this.socialReply(ws,"friends:updated",{ok:true});this.sendFriendList(ws,userId);return;
+    }
+    if(blocked){this.socialReply(ws,"social:error",{message:"Bu oyuncuyla etkileşim kurulamıyor."});return;}
+    if(event==="friends:request"){
+      const already=sql.exec("SELECT 1 AS yes FROM friendships WHERE (user_a=? AND user_b=?) OR (user_a=? AND user_b=?)",userId,target,target,userId).toArray()[0];
+      if(already){this.socialReply(ws,"social:error",{message:"Bu oyuncu zaten arkadaşın."});return;}
+      const reverse=sql.exec("SELECT 1 AS yes FROM friend_requests WHERE from_id=? AND to_id=?",target,userId).toArray()[0];
+      if(reverse){sql.exec("DELETE FROM friend_requests WHERE from_id=? AND to_id=?",target,userId);sql.exec("INSERT OR IGNORE INTO friendships(user_a,user_b,created_at) VALUES(?,?,?)",userId,target,now);}
+      else sql.exec("INSERT OR IGNORE INTO friend_requests(from_id,to_id,created_at) VALUES(?,?,?)",userId,target,now);
+      this.socialReply(ws,"friends:updated",{ok:true,message:reverse?"Arkadaşlık kabul edildi.":"İstek gönderildi."});this.sendFriendList(ws,userId);return;
+    }
+    if(event==="friends:respond"){
+      const accept=data.accept===true;
+      const request=sql.exec("SELECT 1 AS yes FROM friend_requests WHERE from_id=? AND to_id=?",target,userId).toArray()[0];
+      if(!request){this.socialReply(ws,"social:error",{message:"Bekleyen istek bulunamadı."});return;}
+      sql.exec("DELETE FROM friend_requests WHERE from_id=? AND to_id=?",target,userId);
+      if(accept)sql.exec("INSERT OR IGNORE INTO friendships(user_a,user_b,created_at) VALUES(?,?,?)",userId,target,now);
+      this.socialReply(ws,"friends:updated",{ok:true,message:accept?"Arkadaşlık kabul edildi.":"İstek reddedildi."});this.sendFriendList(ws,userId);return;
+    }
+    if(event==="friends:remove"){
+      sql.exec("DELETE FROM friendships WHERE (user_a=? AND user_b=?) OR (user_a=? AND user_b=?)",userId,target,target,userId);
+      this.socialReply(ws,"friends:updated",{ok:true,message:"Arkadaş kaldırıldı."});this.sendFriendList(ws,userId);
+    }
+  }
+
+  sendFriendList(ws,userId) {
+    const sql=this.ctx.storage.sql;
+    const friends=sql.exec(`SELECT p.user_id AS id,p.username AS name,p.avatar,p.last_seen
+      FROM friendships f JOIN players p ON p.user_id=CASE WHEN f.user_a=? THEN f.user_b ELSE f.user_a END
+      WHERE f.user_a=? OR f.user_b=? ORDER BY p.username COLLATE NOCASE`,userId,userId,userId).toArray()
+      .map(player=>({...player,online:Date.now()-player.last_seen<120000}));
+    const incoming=sql.exec(`SELECT p.user_id AS id,p.username AS name,p.avatar
+      FROM friend_requests r JOIN players p ON p.user_id=r.from_id WHERE r.to_id=? ORDER BY r.created_at DESC`,userId).toArray();
+    const outgoing=sql.exec(`SELECT p.user_id AS id,p.username AS name,p.avatar
+      FROM friend_requests r JOIN players p ON p.user_id=r.to_id WHERE r.from_id=? ORDER BY r.created_at DESC`,userId).toArray();
+    this.socialReply(ws,"friends:list:result",{friends,incoming,outgoing});
   }
 
   leaveRoom(ws) {
@@ -455,7 +618,7 @@ export class GameRooms extends DurableObject {
 
       if (attacker.input.attack && now - attacker.nextAttackAt >= 430) {
         attacker.nextAttackAt = now;
-        if (dx < 1.55 && dz < 1.05 && Math.abs(attacker.y - target.y) < 1.4) {
+        if (dx < (getCharacter(attacker.characterId).basicRange || 1.55) && dz < 1.05 && Math.abs(attacker.y - target.y) < 1.4) {
           this.applyDamage(room, attacker, target, getCharacter(attacker.characterId).damage, "basic", now);
         } else {
           this.broadcast(room, "combat:fx", {

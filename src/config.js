@@ -82,7 +82,7 @@ export function normalizeSettings(value = {}) {
     graphics: graphics.has(source.graphics) ? source.graphics : "medium",
     effects: graphics.has(source.effects) ? source.effects : "medium",
     sound: source.sound !== false,
-    music: source.music === true,
+    music: source.music !== false,
     shake: source.shake !== false,
     language: languages.has(source.language) ? source.language : "tr",
     bindings

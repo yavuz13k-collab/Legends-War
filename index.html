@@ -34,6 +34,23 @@
     <div class="splash-version">ORIGINAL CREATURE COMBAT · PREVIEW 0.2</div>
   </section>
 
+  <section id="profile-setup" class="profile-setup hidden" role="dialog" aria-modal="true" aria-labelledby="setup-title">
+    <div class="setup-card">
+      <div class="setup-emblem">✦</div><p class="eyebrow">LEGEND WARS · OYUNCU KİMLİĞİ</p>
+      <h2 id="setup-title">SAVAŞÇINI TANIYALIM</h2><p class="muted">Profilini oluştur. Bu bilgiler şu an yalnızca bu cihazda saklanır.</p>
+      <label class="field-label">PROFİL SİMGESİNİ SEÇ</label>
+      <div id="setup-avatar-picker" class="setup-avatars">
+        <button type="button" data-avatar="⚔" aria-label="Kılıç">⚔</button><button type="button" data-avatar="🔥" aria-label="Alev">🔥</button><button type="button" data-avatar="❄" aria-label="Buz">❄</button><button type="button" data-avatar="👑" aria-label="Taç">👑</button><button type="button" data-avatar="☄" aria-label="Kuyruklu yıldız">☄</button><button type="button" data-avatar="🐉" aria-label="Ejderha">🐉</button>
+      </div>
+      <label class="field-label" for="setup-name">OYUNCU ADINI YAZ</label><input id="setup-name" maxlength="16" autocomplete="nickname" placeholder="Örn. ShadowX">
+      <label class="field-label" for="setup-age">YAŞ ARALIĞI</label><select id="setup-age"><option value="">Seç...</option><option value="under13">13 yaşından küçük</option><option value="13-17">13–17</option><option value="18plus">18 ve üzeri</option></select>
+      <div class="setup-google"><div><b>Google hesabını bağla</b><small>İlerlemeyi cihazlar arasında eşitlemek için (isteğe bağlı).</small></div><button id="setup-google-btn" type="button" class="secondary-btn">G GOOGLE</button></div>
+      <p id="setup-google-note" class="muted setup-note">Google ile giriş henüz yapılandırılmadı. Şimdilik profilin cihazında kalır.</p>
+      <button id="setup-finish" class="primary-btn setup-finish" type="button">PROFİLİ OLUŞTUR <span>→</span></button><p id="setup-status" class="status-message" role="status"></p>
+      <small class="setup-privacy">Gerçek doğum tarihi veya e-posta adresi istemiyoruz. Yaş aralığı yalnızca güvenli deneyim ayarları içindir.</small>
+    </div>
+  </section>
+
   <div id="app-root" class="app-root hidden">
     <header class="topbar">
       <a class="brand" href="#" aria-label="Legend Wars home">
@@ -79,10 +96,10 @@
             <button class="home-trophy-card" data-screen="trophies-screen">
               <span class="home-trophy-icon">🏆</span><span class="home-trophy-copy"><small>KUPA YOLU</small><b><span id="home-trophy-count">0</span> KUPA</b><i class="home-trophy-track"><i id="home-trophy-progress"></i></i><em id="home-trophy-next">İlk ödüle doğru</em></span><i id="home-trophy-alert" class="reward-alert hidden">!</i><strong>›</strong>
             </button>
-            <button class="daily-gift-card" id="daily-gift-button">GÜNLÜK HEDİYEYİ AL</button><p id="daily-gift-status" class="daily-gift-status">Her gün farklı bir oyun içi hediye.</p><div class="home-resource-card"><div><small>TOPLAM İLERLEME</small><b id="home-level">SEVİYE 1</b></div><div class="home-xp-track"><i id="home-xp-progress"></i></div><p><span id="home-xp-label">0 / 100 XP</span><span id="home-match-count">0 MAÇ</span></p></div>
+            <div class="home-resource-card"><div><small>TOPLAM İLERLEME</small><b id="home-level">SEVİYE 1</b></div><div class="home-xp-track"><i id="home-xp-progress"></i></div><p><span id="home-xp-label">0 / 100 XP</span><span id="home-match-count">0 MAÇ</span></p></div>
             <div class="home-shortcut-grid">
               <button class="home-shortcut" data-screen="characters-screen"><span>⚔</span><b>SAVAŞÇILAR</b><small>Karakter seç</small></button>
-              <button class="home-shortcut" data-screen="shop-screen"><span>✨</span><b>KOSTÜM DÜKKÂNI</b><small>Görünüşleri aç</small></button>
+              <button class="home-shortcut" data-screen="shop-screen"><span>✨</span><b>DÜKKÂN</b><small>Kostüm ve ödüller</small></button>
               <button class="home-shortcut" data-screen="crates-screen"><span>🎁</span><b>KASALAR</b><small>Ödüllerini aç</small><i id="crate-shortcut-alert" class="reward-alert hidden">!</i></button>
               <button class="home-shortcut" data-screen="pass-screen"><span>⭐</span><b>XP ÖDÜLLERİ</b><small>İlerlemeni gör</small><i id="pass-shortcut-alert" class="reward-alert hidden">!</i></button>
             </div>
@@ -118,9 +135,10 @@
           <input id="player-name" maxlength="16" autocomplete="nickname">
           <label class="field-label" for="room-code" data-i18n="room_code">ROOM CODE</label>
           <input id="room-code" inputmode="numeric" maxlength="6" placeholder="000000">
+          <button class="primary-btn quick-match-btn" id="quick-match-btn" type="button"><span>⚡</span> HIZLI EŞLEŞTİRME</button>
           <div class="stack-buttons">
-            <button class="primary-btn" id="create-room-btn" data-i18n="create_room">CREATE ROOM</button>
-            <button class="secondary-btn" id="join-room-btn" data-i18n="join_room">JOIN ROOM</button>
+            <button class="secondary-btn" id="create-room-btn" data-i18n="create_room">CREATE PRIVATE ROOM</button>
+            <button class="secondary-btn" id="join-room-btn" data-i18n="join_room">JOIN WITH CODE</button>
           </div>
           <p class="status-message" id="online-status" role="status">Connecting to arena server…</p>
           <div class="room-code-box hidden" id="room-code-box"><small data-i18n="share_code">SHARE THIS CODE</small><strong id="created-code">------</strong><button class="copy-btn" id="copy-code-btn" data-i18n="copy_code">COPY CODE</button></div>
@@ -165,8 +183,9 @@
 
       <section class="screen panel-screen" id="shop-screen">
         <button class="back-btn" data-screen="menu-screen">← GERİ</button>
-        <div class="section-heading"><div><p class="eyebrow">GÖRÜNÜŞ ATÖLYESİ</p><h2>KOSTÜM DÜKKÂNI</h2></div><span class="count-pill">SADECE OYUN İÇİ ÖDÜL</span></div>
-        <p class="muted">Altın ve maçlardan kazandığın elmaslarla savaşçının görünüşünü değiştir. Gerçek para veya ödeme yok.</p>
+        <div class="section-heading"><div><p class="eyebrow">SAVAŞÇI PAZARI</p><h2>DÜKKÂN</h2></div><span class="count-pill">SADECE OYUN İÇİ ÖDÜL</span></div>
+        <p class="muted">Kostümlerini, özel görünümleri ve günlük ödüllerini burada bul. Alışveriş yalnızca oyun içi parayla yapılır.</p>
+        <div class="shop-daily-gift"><span>🎁</span><div><b>GÜNLÜK HEDİYE</b><small>Her gün ücretsiz altın ve ödül kazan.</small></div><button id="shop-daily-gift-button" class="secondary-btn" type="button">HEDİYEYİ AL</button></div><button id="daily-gift-button" class="hidden" type="button" aria-hidden="true" tabindex="-1"></button><p id="daily-gift-status" class="hidden" aria-hidden="true"></p>
         <div id="shop-grid" class="shop-grid"></div>
         <div id="skin-equip-panel" class="skin-equip-panel hidden"><b id="skin-equip-title">Bu kostümü hangi savaşçıya giydirmek istiyorsun?</b><select id="skin-equip-character"></select><div><button id="confirm-skin-equip" class="primary-btn">BU SAVAŞÇIYA GİYDİR</button><button id="cancel-skin-equip" class="secondary-btn">VAZGEÇ</button></div></div>
         <p id="shop-status" class="status-message" role="status"></p>
@@ -175,10 +194,16 @@
       <section class="screen panel-screen" id="friends-screen">
         <button class="back-btn" data-screen="menu-screen">← <span data-i18n="back">BACK</span></button>
         <div class="panel-card"><p class="eyebrow">SOCIAL GATE</p><h2 data-i18n="friends">FRIENDS</h2>
-          <p class="muted" data-i18n="friends_note">Friend search, requests, block and report tools need persistent online player accounts. They are not active in this preview yet.</p>
-          <label class="field-label" for="friend-name" data-i18n="friend_name">FRIEND USERNAME</label>
-          <input id="friend-name" maxlength="16" placeholder="Player name" disabled>
-          <button class="secondary-btn" disabled data-i18n="friends_coming">ONLINE FRIENDS — COMING NEXT</button>
+          <p class="muted">Oyuncu adını ara, arkadaşlık isteği gönder ve gelen istekleri yönet. Gerçek adını veya e-postanı paylaşma.</p>
+          <div class="friend-search-row"><input id="friend-name" maxlength="16" placeholder="Oyuncu adını ara (en az 3 harf)" autocomplete="off"><button id="friend-search-btn" class="secondary-btn" type="button">ARA</button></div>
+          <p id="friends-status" class="status-message" role="status">Arkadaş listesi sunucuya bağlanınca yüklenir.</p>
+          <div class="friends-columns">
+            <section><h3>ARKADAŞLAR <span id="friends-count">0</span></h3><div id="friends-list" class="social-list"></div></section>
+            <section><h3>GELEN İSTEKLER <span id="friends-incoming-count">0</span></h3><div id="friends-incoming" class="social-list"></div></section>
+            <section><h3>GÖNDERİLEN İSTEKLER</h3><div id="friends-outgoing" class="social-list"></div></section>
+            <section><h3>OYUNCU ARAMA SONUÇLARI</h3><div id="friends-search-results" class="social-list"></div></section>
+          </div>
+          <small class="setup-privacy">Arkadaşlık sistemi oyun içi takma ad ve rastgele oyuncu kimliği kullanır. Sohbet veya kişisel bilgi paylaşımı bulunmaz. İstemediğin oyuncuları engelleyebilirsin.</small>
         </div>
       </section>
 
@@ -280,6 +305,7 @@
     <footer class="site-footer"><span>LEGEND WARS</span><span>ORIGINAL MACHINE-BEAST COMBAT</span><button data-screen="how-screen" data-i18n="controls_title">CONTROLS</button></footer>
   </div>
 
+  <script src="/runtime-config.js"></script>
   <script src="/socket.io/socket.io.js"></script>
   <script type="module" src="/src/game.js"></script>
 </body>

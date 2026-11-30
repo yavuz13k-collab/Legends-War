@@ -53,7 +53,7 @@ const settings=normalizeSettings(loadJson(SETTINGS_KEY,{}));
 
 const state={
   profile,settings,screen:"menu-screen",keys:new Set(),held:new Set(),stick:{x:0,z:0},pendingSkill:-1,pendingHeal:false,pendingJump:false,
-  socket:null,roomCode:"",onlineRoom:null,mode:"solo",localGame:null,resultShown:false,lastFrame:performance.now(),
+  socket:null,roomCode:"",onlineRoom:null,mode:"solo",localGame:null,resultShown:false,lastFrame:performance.now(),socialHeartbeat:null,
   cameraShake:0,hitStopUntil:0,vfx:[],floatingTexts:[],animations:Object.create(null),audio:null,ambient:null,lastNetworkSend:0,matchIntroUntil:0,
   joystickPointer:null,buttonPointers:new Map(),renderPositions:Object.create(null),currentMap:MAPS[0],lastRender:0,onlineAttackCd:0,onlineSuperCharge:null,voiceCooldowns:Object.create(null),voiceLineTimes:Object.create(null),superOwnerId:null,pendingSkinId:null,rebindAction:null,emoteBubbles:[]
 };
@@ -65,7 +65,8 @@ class BrowserRoomSocket {
     this.connected = false;
     this.handlers = new Map();
     this.pending = [];
-    const endpoint = new URL("/ws", window.location.href);
+    const serverOrigin = window.LEGEND_WARS_SERVER_URL || window.location.href;
+    const endpoint = new URL("/ws", serverOrigin);
     endpoint.protocol = endpoint.protocol === "https:" ? "wss:" : "ws:";
     this.ws = new WebSocket(endpoint.href);
     this.ws.addEventListener("open", () => {
@@ -270,6 +271,60 @@ function addProgress(xp,coins=0,gems=0) {
   renderCharacters();
   if(levelled) playSound("level");
 }
+function ensureSocialIdentity(){
+  if(!/^[a-f0-9]{64}$/i.test(String(profile.socialToken||""))){
+    const bytes=new Uint8Array(32);crypto.getRandomValues(bytes);
+    profile.socialToken=[...bytes].map(v=>v.toString(16).padStart(2,"0")).join("");
+    saveProfile();
+  }
+  return profile.socialToken;
+}
+function registerSocialProfile(){
+  const socket=connectSocket();if(!socket)return;
+  if(!socket.connected)return;
+  socket.emit("profile:register",{token:ensureSocialIdentity(),name:profile.name,avatar:profile.avatar});
+}
+function renderSocialRows(hostId,items,type){
+  const host=$(hostId);if(!host)return;host.replaceChildren();
+  if(!items?.length){const empty=document.createElement("p");empty.className="social-empty";empty.textContent="Henüz oyuncu yok.";host.append(empty);return;}
+  for(const player of items){
+    const row=document.createElement("div");row.className="social-row";
+    const avatar=document.createElement("span");avatar.className="social-avatar";avatar.textContent=player.avatar||"⚔";
+    const copy=document.createElement("span");copy.className="social-copy";
+    const name=document.createElement("b");name.textContent=player.name;
+    const status=document.createElement("small");status.textContent=type==="friend"?(player.online?"● Çevrimiçi":"○ Çevrimdışı"):type==="outgoing"?"İstek gönderildi":"Arkadaşlık isteği";
+    copy.append(name,status);row.append(avatar,copy);
+    const actions=document.createElement("span");actions.className="social-actions";
+    const add=(label,action,extra={})=>{const button=document.createElement("button");button.type="button";button.className="secondary-btn";button.textContent=label;button.dataset.socialAction=action;button.dataset.userId=player.id;Object.entries(extra).forEach(([key,value])=>button.dataset[key]=String(value));actions.append(button);};
+    if(type==="incoming"){add("KABUL","respond",{accept:"true"});add("REDDET","respond",{accept:"false"});}
+    if(type==="search")add("EKLE","+");
+    if(type==="friend"){add("KALDIR","remove");add("ENGELLE","block");}
+    if(type==="outgoing")add("İPTAL","remove");
+    row.append(actions);host.append(row);
+  }
+}
+function renderFriends(data){
+  const friends=data?.friends||[],incoming=data?.incoming||[],outgoing=data?.outgoing||[];
+  renderSocialRows("friends-list",friends,"friend");
+  renderSocialRows("friends-incoming",incoming,"incoming");
+  renderSocialRows("friends-outgoing",outgoing,"outgoing");
+  $("friends-count").textContent=String(friends.length);
+  $("friends-incoming-count").textContent=String(incoming.length);
+}
+function requestFriendsList(){if(state.socket?.connected)state.socket.emit("friends:list",{});}
+function searchFriends(){
+  const query=sanitizeName($("friend-name").value).slice(0,16);
+  if(query.length<3){$("friends-status").textContent="En az 3 harf yaz.";return;}
+  if(!state.socket?.connected){$("friends-status").textContent="Sunucuya bağlanılıyor…";connectSocket();return;}
+  state.socket.emit("friends:search",{query});$("friends-status").textContent="Oyuncular aranıyor…";
+}
+function handleSocialAction(event){
+  const button=event.target.closest("[data-social-action]");if(!button)return;
+  const action=button.dataset.socialAction,userId=button.dataset.userId;
+  if(action==="+")state.socket?.emit("friends:request",{userId});
+  else if(action==="respond")state.socket?.emit("friends:respond",{userId,accept:button.dataset.accept==="true"});
+  else state.socket?.emit(action==="block"?"friends:block":"friends:remove",{userId});
+}
 function showScreen(id) {
   state.screen=id;
   document.querySelectorAll(".screen").forEach((screen)=>screen.classList.toggle("active",screen.id===id));
@@ -280,6 +335,7 @@ function showScreen(id) {
   if(id==="maps-screen") renderMaps();
   if(id==="shop-screen") renderShop();
   if(id==="profile-screen") $("account-name").value=profile.name;
+  if(id==="friends-screen"){connectSocket();registerSocialProfile();requestFriendsList();}
 }
 function initSplash() {
   const intro=$("splash-intro");
@@ -326,15 +382,22 @@ function initSplash() {
     intro.classList.remove("is-visible");
     intro.classList.add("is-leaving");
     window.setTimeout(startLoading,520);
-  },3000);
+  },5000);
 }
 async function enterGame() {
   $("splash-screen").classList.add("hidden");
   $("app-root").classList.remove("hidden");
-  try { if(document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen(); } catch {}
+  const nativeApp=!!(window.Capacitor?.isNativePlatform?.()||window.Capacitor?.getPlatform?.()==="android");
+  document.body.classList.toggle("capacitor-native",nativeApp);
+  try {
+    if(screen.orientation?.lock) await screen.orientation.lock("landscape");
+  } catch(error) { console.info("Landscape lock is controlled by the device.",error); }
+  try { if(!nativeApp&&document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen(); } catch {}
   applyLanguage();
   saveSettings();
+  setAmbient(settings.music);
   updateProfileUI();
+  if(!profile.onboardingComplete) showProfileSetup();
   configureCanvasQuality();
   renderCharacters();
   renderPass();
@@ -382,13 +445,14 @@ function renderMaps() {
   const icons={reef:"🌊",ember:"🔥",neon:"⚡",grove:"🌿",crystal:"❄"};
   MAPS.forEach(map=>{
     const button=document.createElement("button");
-    button.type="button";button.className="map-card"+(profile.selectedMap===map.id?" selected":"");
+    button.type="button";button.className="map-card map-"+map.id+(profile.selectedMap===map.id?" selected":"");
     button.style.setProperty("--map-sky",map.sky);button.style.setProperty("--map-accent",map.accent);
+    const preview=document.createElement("span");preview.className="map-preview";preview.setAttribute("aria-hidden","true");
     const icon=document.createElement("span");icon.className="map-card-icon";icon.textContent=icons[map.id]||"✦";
     const name=document.createElement("b");name.textContent=map.name;
     const subtitle=document.createElement("small");subtitle.textContent=map.subtitle;
     const status=document.createElement("em");status.textContent=profile.selectedMap===map.id?"SEÇİLİ":"ARENAYI SEÇ";
-    button.append(icon,name,subtitle,status);
+    button.append(preview,icon,name,subtitle,status);
     button.addEventListener("click",()=>{profile.selectedMap=map.id;saveProfile();renderMaps();renderHomeHero();playSound("select");});
     grid.append(button);
   });
@@ -445,6 +509,8 @@ function renderShop() {
     card.append(swatch,title,description,button);grid.append(card);
   });
   $("shop-status").textContent="ALTIN: "+profile.coins+" · ELMAS: "+profile.gems+" · Seçili savaşçı: "+selectedCharacter().name;
+  const giftReady=profile.dailyGiftDate!==new Date().toLocaleDateString("en-CA");
+  const giftButton=$("shop-daily-gift-button");if(giftButton){giftButton.disabled=!giftReady;giftButton.textContent=giftReady?"HEDİYEYİ AL":"BUGÜN ALINDI";}
 }
 
 function renderCharacters() {
@@ -626,6 +692,24 @@ function openCrate(crateId) {
   }
   saveProfile();renderCharacters();renderCrates();playSound("crate");
 }
+let setupAvatar="⚔";
+function showProfileSetup(){
+  const modal=$("profile-setup");if(!modal)return;
+  $("setup-name").value=profile.name==="RiftRunner"?"":profile.name;
+  setupAvatar=profile.avatar||"⚔";
+  $("setup-avatar-picker").querySelectorAll("[data-avatar]").forEach(button=>button.classList.toggle("selected",button.dataset.avatar===setupAvatar));
+  modal.classList.remove("hidden");
+}
+function finishProfileSetup(){
+  const name=sanitizeName($("setup-name").value).slice(0,16);
+  const age=$("setup-age").value;
+  if(!name){$("setup-status").textContent="Bir oyuncu adı yaz.";return;}
+  if(!age){$("setup-status").textContent="Devam etmek için yaş aralığını seç.";return;}
+  if(age==="under13"){$("setup-status").textContent="Çevrimiçi özellikler için ebeveyn/vasinin onayı gerekir. Tek oyunculu modu kullanabilirsin.";return;}
+  profile.name=name;profile.avatar=setupAvatar;profile.ageBand=age;profile.onboardingComplete=true;
+  saveProfile();$("player-name").value=name;$("account-name").value=name;
+  $("profile-setup").classList.add("hidden");playSound("reward");
+}
 function claimDailyGift() {
   const today=new Date().toLocaleDateString("en-CA");
   if(profile.dailyGiftDate===today)return;
@@ -638,7 +722,8 @@ function claimDailyGift() {
   if(gift.type==="gems")profile.gems+=gift.amount;
   if(gift.type==="crate")profile.crates.scrap=(profile.crates.scrap||0)+gift.amount;
   profile.dailyGiftDate=today;saveProfile();renderCrates();
-  $("daily-gift-status").textContent="Bugünkü rastgele hediyen: "+gift.label;
+  if($("daily-gift-status"))$("daily-gift-status").textContent="Bugünkü rastgele hediyen: "+gift.label;
+  if($("shop-status"))$("shop-status").textContent="Günlük ödül alındı: "+gift.label+" · Altın: "+profile.coins+" · Elmas: "+profile.gems;
   playSound("reward");
 }
 function claimTrophiesAfterMatch(won) {
@@ -660,93 +745,79 @@ function ensureAudio() {
 function playSound(kind,character=selectedCharacter()) {
   if(!settings.sound)return;
   const audio=ensureAudio();if(!audio)return;
-  const tones={hit:[105,.14,"sawtooth"],swing:[210,.1,"triangle"],skill:[260,.22,"triangle"],super:[72,.55,"sawtooth"],hazard:[90,.24,"square"],guard:[180,.1,"square"],heal:[560,.32,"sine"],reward:[720,.4,"triangle"],level:[440,.5,"sine"],select:[330,.08,"triangle"],crate:[180,.38,"sawtooth"]};
-  const cfg=tones[kind]||tones.hit;
+  const now=audio.currentTime;
+  const pitch=Math.max(.78,Math.min(1.3,(character?.voicePitch||110)/110));
+  const presets={
+    hit:{start:260,end:118,duration:.16,volume:.15,wave:"triangle"},
+    swing:{start:520,end:210,duration:.12,volume:.085,wave:"sawtooth"},
+    skill:{start:520,end:980,duration:.28,volume:.12,wave:"sawtooth"},
+    super:{start:760,end:1420,duration:.72,volume:.19,wave:"sawtooth"},
+    hazard:{start:145,end:55,duration:.28,volume:.12,wave:"square"},
+    guard:{start:520,end:240,duration:.2,volume:.11,wave:"sine"},
+    heal:{start:460,end:920,duration:.38,volume:.10,wave:"sine"},
+    reward:{start:640,end:1120,duration:.42,volume:.11,wave:"triangle"},
+    level:{start:440,end:880,duration:.5,volume:.12,wave:"sine"},
+    select:{start:420,end:330,duration:.08,volume:.045,wave:"sine"},
+    crate:{start:170,end:520,duration:.4,volume:.13,wave:"triangle"}
+  };
+  const p=presets[kind]||presets.hit,duration=p.duration;
   const osc=audio.createOscillator(),gain=audio.createGain(),filter=audio.createBiquadFilter();
-  const pitch=kind==="hit"||kind==="swing"?Math.max(.7,(character.voicePitch||110)/110):1;
-  osc.type=cfg[2];filter.type="lowpass";filter.frequency.value=kind==="super"?520:1800;
-  osc.frequency.setValueAtTime(cfg[0]*pitch,audio.currentTime);
-  osc.frequency.exponentialRampToValueAtTime(Math.max(42,cfg[0]*pitch*.42),audio.currentTime+cfg[1]);
-  gain.gain.setValueAtTime(.0001,audio.currentTime);gain.gain.exponentialRampToValueAtTime(.075,audio.currentTime+.012);gain.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+cfg[1]);
-  osc.connect(filter);filter.connect(gain);gain.connect(audio.destination);osc.start();osc.stop(audio.currentTime+cfg[1]+.025);
-}
-function playVoice(kind,character) {
-  if(!settings.sound)return;
-  const audio=ensureAudio();if(!audio)return;
-  const now=audio.currentTime,duration=kind==="super"?2.25:.34,base=character?.voicePitch||110;
-  const osc=audio.createOscillator(),sub=audio.createOscillator(),vibrato=audio.createOscillator(),vibratoGain=audio.createGain();
-  const filter=audio.createBiquadFilter(),gain=audio.createGain();
-  osc.type="sawtooth";sub.type="triangle";filter.type="lowpass";
-  filter.frequency.setValueAtTime(kind==="super"?1050:1500,now);
-  const start=kind==="super"?base*.72:base*1.25;
-  osc.frequency.setValueAtTime(start,now);
-  osc.frequency.exponentialRampToValueAtTime(Math.max(54,base*(kind==="super"?1.72:.82)),now+duration*.38);
-  osc.frequency.exponentialRampToValueAtTime(Math.max(46,base*.7),now+duration);
-  sub.frequency.setValueAtTime(start*.5,now);
-  sub.frequency.exponentialRampToValueAtTime(Math.max(38,base*.38),now+duration);
-  vibrato.type="sine";vibrato.frequency.value=kind==="super"?7.5:5.2;vibratoGain.gain.value=kind==="super"?7:3.2;
-  vibrato.connect(vibratoGain);vibratoGain.connect(osc.frequency);
-  gain.gain.setValueAtTime(.0001,now);gain.gain.linearRampToValueAtTime(kind==="super"?.105:.06,now+.09);
-  gain.gain.setValueAtTime(kind==="super"?.085:.045,now+duration*.62);
+  osc.type=p.wave;filter.type="lowpass";filter.frequency.setValueAtTime(kind==="super"?2600:1900,now);
+  osc.frequency.setValueAtTime(p.start*pitch,now);
+  osc.frequency.exponentialRampToValueAtTime(Math.max(45,p.end*pitch),now+duration);
+  gain.gain.setValueAtTime(.0001,now);
+  gain.gain.exponentialRampToValueAtTime(p.volume,now+.018);
   gain.gain.exponentialRampToValueAtTime(.0001,now+duration);
-  osc.connect(filter);sub.connect(filter);filter.connect(gain);gain.connect(audio.destination);
-  osc.start(now);sub.start(now);vibrato.start(now);
-  osc.stop(now+duration+.03);sub.stop(now+duration+.03);vibrato.stop(now+duration+.03);
+  osc.connect(filter);filter.connect(gain);gain.connect(audio.destination);
+  osc.start(now);osc.stop(now+duration+.03);
+  if(kind==="super"||kind==="skill"||kind==="hit"){
+    const sub=audio.createOscillator(),subGain=audio.createGain();
+    sub.type="sine";sub.frequency.setValueAtTime(kind==="super"?310:kind==="skill"?240:125,now);
+    sub.frequency.exponentialRampToValueAtTime(kind==="super"?175:kind==="skill"?105:65,now+duration*.72);
+    subGain.gain.setValueAtTime(.0001,now);subGain.gain.linearRampToValueAtTime(kind==="super"?.075:kind==="skill"?.055:.05,now+.025);
+    subGain.gain.exponentialRampToValueAtTime(.0001,now+duration*.82);
+    sub.connect(subGain);subGain.connect(audio.destination);sub.start(now);sub.stop(now+duration);
+  }
+  if(kind==="super"||kind==="skill"){
+    const length=Math.max(1,Math.floor(audio.sampleRate*(kind==="super"?.48:.22)));
+    const buffer=audio.createBuffer(1,length,audio.sampleRate),data=buffer.getChannelData(0);
+    for(let i=0;i<length;i++)data[i]=(Math.random()*2-1)*(1-i/length);
+    const noise=audio.createBufferSource(),noiseFilter=audio.createBiquadFilter(),noiseGain=audio.createGain();
+    noise.buffer=buffer;noiseFilter.type="highpass";noiseFilter.frequency.setValueAtTime(kind==="super"?1050:780,now);
+    noiseFilter.frequency.exponentialRampToValueAtTime(kind==="super"?520:360,now+(kind==="super"?.48:.22));noiseFilter.Q.value=.45;
+    noiseGain.gain.setValueAtTime(.0001,now);noiseGain.gain.linearRampToValueAtTime(kind==="super"?.12:.065,now+.025);
+    noiseGain.gain.exponentialRampToValueAtTime(.0001,now+(kind==="super"?.48:.22));
+    noise.connect(noiseFilter);noiseFilter.connect(noiseGain);noiseGain.connect(audio.destination);noise.start(now);
+  }
 }
-function playAnimeShout(character,playerId="you") {
-  if(!settings.sound||!window.speechSynthesis||!window.SpeechSynthesisUtterance)return;
-  const now=performance.now(),last=state.voiceLineTimes[playerId]||0;
-  if(now-last<1400)return;
-  state.voiceLineTimes[playerId]=now;
-  try{
-    window.speechSynthesis.cancel();
-    const utterance=new SpeechSynthesisUtterance(character?.superShout||"YAAAA!");
-    const voices=window.speechSynthesis.getVoices();
-    const voice=voices.find(item=>/^tr(?:-|_)/i.test(item.lang))||voices.find(item=>item.lang?.toLowerCase().startsWith("tr"));
-    if(voice)utterance.voice=voice;
-    utterance.lang="tr-TR";
-    utterance.rate=.72+Math.max(0,Math.min(1,(character?.voicePitch||110)-80))/360;
-    utterance.pitch=Math.max(.72,Math.min(1.42,(character?.voicePitch||110)/112));
-    utterance.volume=.94;
-    window.speechSynthesis.speak(utterance);
-  }catch(error){console.warn("Anime-style shout unavailable",error);}
-}
-function playHurtVoice(player) {
-  if(!player)return;
-  const now=performance.now(),last=state.voiceCooldowns[player.id]||0;
-  if(now-last<650)return;
-  state.voiceCooldowns[player.id]=now;
-  playVoice("hurt",getCharacter(player.characterId));
-}
-function playBattleLine(character,playerId="you",force=false) {
-  if(!settings.sound||!character?.voiceLines?.length||!window.speechSynthesis||!window.SpeechSynthesisUtterance)return;
-  const now=performance.now(),last=state.voiceLineTimes?.[playerId]||0;
-  if(!force&&now-last<9500)return;
-  state.voiceLineTimes=state.voiceLineTimes||Object.create(null);
-  state.voiceLineTimes[playerId]=now;
-  if(!force&&Math.random()>.24)return;
-  const line=character.voiceLines[Math.floor(Math.random()*character.voiceLines.length)];
-  try{
-    window.speechSynthesis.cancel();
-    const utterance=new SpeechSynthesisUtterance(line);
-    const voices=window.speechSynthesis.getVoices();
-    const voice=voices.find(item=>/^tr(?:-|_)/i.test(item.lang))||voices.find(item=>item.lang?.toLowerCase().startsWith("tr"));
-    if(voice)utterance.voice=voice;
-    utterance.lang="tr-TR";
-    utterance.rate=Math.max(.78,Math.min(1.16,.9+(character.voicePitch-110)/420));
-    utterance.pitch=Math.max(.72,Math.min(1.42,character.voicePitch/112));
-    utterance.volume=.84;
-    window.speechSynthesis.speak(utterance);
-  }catch(error){console.warn("Character voice playback unavailable",error);}
-}
+function playVoice(kind,character) { playSound(kind==="super"?"super":"skill",character); }
+function playAnimeShout() { /* Shouts intentionally replaced by designed combat SFX. */ }
+function playHurtVoice() { /* Character voice synthesis disabled; hit SFX are used instead. */ }
+function playBattleLine() { /* No speech synthesis: combat audio comes from action-specific sound effects. */ }
 function setAmbient(enabled) {
   if(!enabled){
-    if(state.ambient){try{state.ambient.gain.gain.setTargetAtTime(.0001,state.audio.currentTime,.15);state.ambient.osc.stop(state.audio.currentTime+.5);}catch{}state.ambient=null;}
+    if(state.ambient){try{window.clearInterval(state.ambient.timer);state.ambient.gain.gain.setTargetAtTime(.0001,state.audio.currentTime,.15);for(const osc of state.ambient.oscs||[state.ambient.osc])osc.stop(state.audio.currentTime+.5);}catch{}state.ambient=null;}
     return;
   }
   const audio=ensureAudio();if(!audio||state.ambient)return;
-  const osc=audio.createOscillator();const gain=audio.createGain();
-  osc.type="sine";osc.frequency.value=48;gain.gain.value=.018;osc.connect(gain);gain.connect(audio.destination);osc.start();state.ambient={osc,gain};
+  const master=audio.createGain(),filter=audio.createBiquadFilter();
+  master.gain.value=.012;filter.type="lowpass";filter.frequency.value=720;
+  filter.connect(master);master.connect(audio.destination);
+  const notes=[55,82.41,110,164.81];
+  const oscs=notes.map((frequency,index)=>{
+    const osc=audio.createOscillator(),gain=audio.createGain();
+    osc.type=index===3?"triangle":"sine";osc.frequency.value=frequency;gain.gain.value=index===3?.12:.22;
+    osc.connect(gain);gain.connect(filter);osc.start();return osc;
+  });
+  const lead=audio.createOscillator(),leadGain=audio.createGain();
+  lead.type="sine";lead.frequency.value=220;leadGain.gain.value=.0001;lead.connect(leadGain);leadGain.connect(filter);lead.start();
+  const melody=[220,246.94,196,164.81,220,293.66,246.94,196];let note=0;
+  const timer=window.setInterval(()=>{
+    if(!state.ambient)return;
+    const time=audio.currentTime;lead.frequency.setTargetAtTime(melody[note++%melody.length],time,.08);
+    leadGain.gain.setTargetAtTime(.045,time,.12);leadGain.gain.setTargetAtTime(.0001,time+.48,.18);
+  },650);
+  state.ambient={osc:oscs[0],oscs:[...oscs,lead],gain:master,timer};
 }
 function applySettingsFromUI() {
   settings.language=normalizeSettings({...settings,language:$("language-select").value}).language;
@@ -760,19 +831,20 @@ function applySettingsFromUI() {
 }
 function addVfx(x,y,color,type,damage=0) {
   const touch=window.matchMedia?.("(pointer: coarse)").matches||navigator.maxTouchPoints>0;
-  const count=settings.effects==="low"?0:settings.effects==="high"?(touch?18:32):(touch?10:18);
-  const limit=settings.graphics==="low"?70:settings.graphics==="medium"?145:220;
-  state.vfx.push({x,y,color,type,life:0,maxLife:type==="skill4"?1.05:type.startsWith("skill")?.82:type==="heavy"?.8:.58,damage});
+  const count=settings.effects==="low"?5:settings.effects==="high"?(touch?42:64):(touch?25:38);
+  const limit=settings.graphics==="low"?130:settings.graphics==="medium"?230:340;
+  const ultimate=type==="skill4";
+  state.vfx.push({x,y,color,type,life:0,maxLife:ultimate?1.42:type.startsWith("skill")?1.02:type==="heavy"?.9:.68,damage});
   if(settings.effects!=="low"){
-    for(let i=0;i<count;i++){
+    for(let i=0;i<count*(ultimate?2:1);i++){
       const angle=Math.random()*Math.PI*2;
-      const speed=75+Math.random()*205;
-      state.vfx.push({particle:true,x,y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,life:0,maxLife:.28+Math.random()*.38,color,size:2+Math.random()*4});
+      const speed=(ultimate?125:85)+Math.random()*(ultimate?310:225);
+      state.vfx.push({particle:true,x,y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,life:0,maxLife:.34+Math.random()*.52,color,size:(ultimate?3:2)+Math.random()*(ultimate?5:4)});
     }
   }
   if(state.vfx.length>limit)state.vfx.splice(0,state.vfx.length-limit);
   if(damage>0)state.floatingTexts.push({x,y:y-28,text:"-"+Math.round(damage),life:0,maxLife:.7,color:"#fff1ca"});
-  if(settings.shake)state.cameraShake=Math.max(state.cameraShake,Math.min(20,4+damage*.09));
+  if(settings.shake)state.cameraShake=Math.max(state.cameraShake,Math.min(27,6+damage*.12));
 }
 function screenPoint(player, cameraX=0) {
   const depth=Number(player.z)||0;
@@ -795,7 +867,7 @@ function onCombatFx(event) {
   const attacker=players.find(p=>p.id===event.attackerId);
   if(!target)return;
   const point=screenPoint(target,state.cameraX||0);
-  const color=event.action==="heal"?"#8ce3a8":event.action==="shield"?"#9adbe8":event.action==="basic"?"#ffd3a0":event.action==="skill1"?"#7be5f2":event.action==="skill2"?"#ffc07a":event.action==="skill3"?"#c9a1ff":"#f49c86";
+  const color=event.action==="heal"?"#8ce3a8":event.action==="shield"?"#9adbe8":event.action==="basic"?"#ffd3a0":event.action==="skill1"?"#7be5f2":event.action==="skill2"?"#ffc07a":event.action==="skill3"?"#c9a1ff":event.action==="skill4"?"#4bdcff":"#f49c86";
   if(attacker&&event.action!=="shield"&&event.action!=="heal")addAttackTravel(attacker,target,event.action,event.damage||0);
   addVfx(point.x,point.y-52,color,event.action,event.damage>0?event.damage:0);
   if(event.damage>0){playSound("hit",getCharacter(target.characterId));playHurtVoice(target);}
@@ -923,7 +995,7 @@ function soloSkill(attacker,target,slot,charged=false) {
       state.superOwnerId=attacker.id;
       attacker.superCharge={slot,elapsed:0,duration:2};
       state.animations[attacker.id]={kind:"charge",until:performance.now()+2100};
-      playVoice("super",character);playAnimeShout(character,attacker.id);playSound("super",character);
+      playAnimeShout(character,attacker.id);playSound("super",character);
     }
     return;
   }
@@ -973,8 +1045,15 @@ function soloBasic(attacker,target) {
   state.animations[attacker.id]={kind:"basic",until:performance.now()+300};
   playSound("swing",getCharacter(attacker.characterId));
   playBattleLine(getCharacter(attacker.characterId),attacker.id);
-  const close=Math.abs(attacker.x-target.x)<1.6&&Math.abs(attacker.z-target.z)<1.05&&Math.abs(attacker.y-target.y)<1.4;
-  if(close)applySoloDamage(attacker,target,getCharacter(attacker.characterId).damage*(attacker.powerScale||1),"basic");
+  const range=getCharacter(attacker.characterId).basicRange||1.6;
+  const close=Math.abs(attacker.x-target.x)<range&&Math.abs(attacker.z-target.z)<1.05&&Math.abs(attacker.y-target.y)<1.4;
+  if(close){
+    applySoloDamage(attacker,target,getCharacter(attacker.characterId).damage*(attacker.powerScale||1),"basic");
+    if(Math.abs(attacker.x-target.x)>1.75){
+      const point=screenPoint(target,state.cameraX||0);
+      addVfx(point.x,point.y-68,getCharacter(attacker.characterId).accent,"basic-range",0);
+    }
+  }
 }
 function doHeal(player) {
   if(player.healCharges<=0||player.healCd>0||performance.now()<(player.stunnedUntil||0))return;
@@ -1062,7 +1141,12 @@ function connectSocket() {
     state.socket = window.io
       ? window.io({reconnection:true,timeout:8000})
       : new BrowserRoomSocket();
-    state.socket.on("connect",()=>{$("online-status").textContent=t("connected");});
+    state.socket.on("connect",()=>{$("online-status").textContent=t("connected");registerSocialProfile();if(state.socialHeartbeat)clearInterval(state.socialHeartbeat);state.socialHeartbeat=setInterval(()=>{if(state.socket?.connected)state.socket.emit("profile:heartbeat",{});},30000);});
+    state.socket.on("profile:ready",({userId})=>{if(userId){profile.socialId=userId;saveProfile();}$("friends-status").textContent="Oyuncu profili sunucuya bağlandı.";requestFriendsList();});
+    state.socket.on("friends:list:result",renderFriends);
+    state.socket.on("friends:search:results",({players})=>{renderSocialRows("friends-search-results",players,"search");$("friends-status").textContent=(players?.length||0)+" oyuncu bulundu.";});
+    state.socket.on("friends:updated",({message})=>{$("friends-status").textContent=message||"Arkadaş listen güncellendi.";requestFriendsList();});
+    state.socket.on("social:error",({message})=>{$("friends-status").textContent=message||"Sosyal özellik hatası.";});
     state.socket.on("connect_error",()=>{$("online-status").textContent=t("not_connected");});
     state.socket.on("room:created",({code})=>{
       state.roomCode=code;$("created-code").textContent=code;$("room-code-box").classList.remove("hidden");$("online-status").textContent=t("room_created");
@@ -1090,6 +1174,14 @@ function connectSocket() {
   }
   return state.socket;
 }
+function quickMatch(){
+  const socket=connectSocket();if(!socket)return;
+  $("online-status").textContent="Rakip aranıyor…";
+  $("room-code-box").classList.add("hidden");
+  const send=()=>socket.emit("match:quick",{name:profile.name,characterId:profile.selected});
+  if(socket.connected)send();
+  else socket.on("connect",send);
+}
 function createRoom() {
   const socket=connectSocket();if(!socket)return;
   $("room-code-box").classList.add("hidden");
@@ -1110,7 +1202,7 @@ function sendOnlineInput(now) {
   const move=readMovementInput(state);
   if(state.pendingSkill===3&&!state.onlineSuperCharge){
     state.onlineSuperCharge={started:now,elapsed:0};
-    playVoice("super",selectedCharacter());playAnimeShout(selectedCharacter(),state.socket?.id||"you");playSound("super",selectedCharacter());
+    playAnimeShout(selectedCharacter(),state.socket?.id||"you");playSound("super",selectedCharacter());
   }
   let skillToSend=state.pendingSkill;
   if(state.onlineSuperCharge){
@@ -1375,6 +1467,66 @@ function drawFunHazards() {
     ctx.restore();
   });
 }
+function drawSpeciesArmor(character,color,accent,now,breath=0) {
+  ctx.save();
+  ctx.shadowColor=accent;ctx.shadowBlur=settings.graphics==="low"?0:7;
+  if(character.shape==="abyss"){
+    polygon([[-12,-91],[-27,-81],[-19,-67],[-5,-73]],"#16465a",accent,2);
+    polygon([[12,-91],[27,-81],[19,-67],[5,-73]],"#16465a",accent,2);
+    polygon([[-4,-70],[-16,-48],[0,-54],[16,-48],[4,-70]],"#17627a",accent,2);
+    for(let i=0;i<3;i++){ctx.strokeStyle=accent;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-9-i*2,-95+i*7);ctx.lineTo(-20-i*3,-92+i*8);ctx.stroke();}
+  }else if(character.shape==="bastion"){
+    polygon([[-18,-103],[-35,-110],[-43,-96],[-31,-78],[-13,-84]],"#606b82",accent,2.5);
+    polygon([[18,-103],[35,-110],[43,-96],[31,-78],[13,-84]],"#606b82",accent,2.5);
+    polygon([[-15,-92],[0,-101],[15,-92],[13,-67],[0,-61],[-13,-67]],"#343e57","#e5e5ff",2);
+    ctx.fillStyle=accent;ctx.fillRect(-3,-88,6,18);
+  }else if(character.shape==="cinder"){
+    polygon([[-12,-110],[-30,-139],[-25,-105],[-12,-96]],"#7e302b",accent,2);
+    polygon([[10,-109],[31,-133],[25,-99],[12,-94]],"#7e302b",accent,2);
+    polygon([[-15,-93],[-2,-103],[17,-91],[11,-65],[-10,-67]],"#632c32",accent,2);
+    ctx.strokeStyle="#ffb05f";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-13,-78);ctx.lineTo(-2,-87);ctx.lineTo(7,-76);ctx.lineTo(15,-86);ctx.stroke();
+  }else if(character.shape==="thorn"){
+    polygon([[-13,-99],[-33,-116],[-31,-89],[-18,-76],[0,-81]],"#315d3e",accent,2);
+    polygon([[13,-99],[33,-116],[31,-89],[18,-76],[0,-81]],"#315d3e",accent,2);
+    for(let i=0;i<5;i++){const x=-18+i*9;polygon([[x,-94],[x-5,-110-(i%2)*8],[x+4,-99]],"#79a94f",accent,1);}
+    ctx.strokeStyle="#9de18a";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-13,-65);ctx.quadraticCurveTo(0,-80,13,-65);ctx.stroke();
+  }else if(character.shape==="mantis"){
+    polygon([[-8,-96],[-40,-123],[-32,-88],[-10,-74]],"#a08a3d",accent,2);
+    polygon([[8,-96],[40,-123],[32,-88],[10,-74]],"#a08a3d",accent,2);
+    polygon([[-12,-83],[0,-96],[12,-83],[6,-61],[-6,-61]],"#76652f",accent,2);
+    line([[-10,-98],[-30,-117],[-44,-121]],accent,3,6);
+    line([[10,-98],[30,-117],[44,-121]],accent,3,6);
+  }else{
+    ctx.globalAlpha=.82;
+    polygon([[-14,-99],[-34,-113],[-30,-78],[-13,-62],[0,-74]],"#443a73",accent,2);
+    polygon([[14,-99],[34,-113],[30,-78],[13,-62],[0,-74]],"#443a73",accent,2);
+    for(let i=0;i<3;i++){const a=now*.001+i*Math.PI*2/3;ctx.fillStyle=accent;ctx.beginPath();ctx.arc(Math.cos(a)*34,-91+Math.sin(a)*20,3,0,Math.PI*2);ctx.fill();}
+  }
+  ctx.restore();
+}
+function drawSpeciesHead(character,color,accent,now) {
+  ctx.save();ctx.translate(0,-132);ctx.shadowColor=accent;ctx.shadowBlur=settings.graphics==="low"?0:8;
+  if(character.shape==="abyss"){
+    polygon([[-13,-8],[-17,-25],[-5,-17],[0,-28],[7,-17],[17,-24],[13,-5],[8,9],[-8,9]],"#12506a",accent,2);
+    polygon([[-7,5],[0,13],[7,5]],"#0b273a",accent,1);
+  }else if(character.shape==="bastion"){
+    polygon([[-15,-12],[-18,-19],[18,-19],[15,11],[0,17],[-15,11]],"#68748a",accent,3);
+    polygon([[-8,-3],[0,-8],[8,-3],[6,7],[-6,7]],"#242d43","#e8e7ff",1.5);
+  }else if(character.shape==="cinder"){
+    polygon([[-13,-8],[-22,-30],[-6,-20],[0,-34],[7,-19],[22,-29],[13,-5],[7,10],[-7,10]],"#9c3e32",accent,2);
+    ctx.strokeStyle="#ffb45e";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-9,9);ctx.lineTo(0,13);ctx.lineTo(9,9);ctx.stroke();
+  }else if(character.shape==="thorn"){
+    polygon([[-14,-8],[-23,-22],[-9,-17],[0,-29],[9,-17],[23,-22],[14,-5],[9,12],[-9,12]],"#3c7049",accent,2);
+    for(let i=-1;i<=1;i++){ctx.beginPath();ctx.moveTo(i*9,-14);ctx.lineTo(i*11,-26);ctx.lineTo(i*5,-19);ctx.fillStyle=accent;ctx.fill();}
+  }else if(character.shape==="mantis"){
+    polygon([[-11,-8],[-28,-21],[-8,-18],[0,-32],[8,-18],[28,-21],[11,-8],[7,12],[-7,12]],"#76632f",accent,2);
+    line([[-5,-15],[-13,-32],[-22,-39]],accent,2,5);line([[5,-15],[13,-32],[22,-39]],accent,2,5);
+  }else{
+    polygon([[-14,-10],[-23,-22],[-7,-19],[0,-31],[7,-19],[23,-22],[14,-10],[8,13],[-8,13]],"#51427d",accent,2);
+    ctx.globalAlpha=.75;ctx.strokeStyle=accent;ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,19,0,Math.PI*2);ctx.stroke();
+  }
+  ctx.restore();
+}
 function drawCharacterFace(character,color,accent,now) {
   ctx.save();ctx.translate(0,-132);ctx.lineCap="round";ctx.lineJoin="round";
   const eye=(x,y,angle=0,width=5)=>{
@@ -1465,12 +1617,13 @@ function drawStickman(player,now) {
   limb([[0,-111+breath*.6],[0,-57]],7.5);
   limb([[-8,-104],[8,-104]],4.5);
   drawHybridDetails(character,color,accent);
+  drawSpeciesArmor(character,color,accent,now,breath);
 
   let leadElbowX=34,leadElbowY=-112,leadHandX=46,leadHandY=-105;
   let rearElbowX=-34,rearElbowY=-112,rearHandX=-46,rearHandY=-105;
   if(kind==="basic"){
     leadElbowX=24+15*punch;leadElbowY=-95;
-    leadHandX=34+48*punch;leadHandY=-91-3*punch;
+    leadHandX=34+68*punch;leadHandY=-91-3*punch;
   }else if(kind==="skill1"){
     leadElbowX=28;leadElbowY=-112-9*punch;
     leadHandX=19+15*punch;leadHandY=-142-8*punch;
@@ -1490,6 +1643,10 @@ function drawStickman(player,now) {
     rearElbowX=-34;rearElbowY=-76;rearHandX=-54;rearHandY=-56;
   }
 
+  if(kind==="basic"&&progress>.08&&settings.effects!=="low"){
+    ctx.save();ctx.globalAlpha=.25+.45*Math.sin(progress*Math.PI);ctx.strokeStyle=accent;ctx.shadowColor=accent;ctx.shadowBlur=settings.graphics==="low"?0:14;ctx.lineWidth=3;
+    ctx.beginPath();ctx.ellipse(leadHandX+9,leadHandY,10+progress*8,7+progress*3,0,0,Math.PI*2);ctx.stroke();ctx.restore();
+  }
   limb([[8,-103],[leadElbowX,leadElbowY],[leadHandX,leadHandY]],6.5);
   limb([[-8,-103],[rearElbowX,rearElbowY],[rearHandX,rearHandY]],6.5);
   joint(leadElbowX,leadElbowY);joint(rearElbowX,rearElbowY);
@@ -1511,6 +1668,7 @@ function drawStickman(player,now) {
   ctx.beginPath();ctx.arc(0,-132,14.5,0,Math.PI*2);ctx.stroke();
   ctx.strokeStyle="#ffffff55";ctx.lineWidth=1.5;
   ctx.beginPath();ctx.arc(-3,-136,7,-2.5,-1.2);ctx.stroke();
+  drawSpeciesHead(character,color,accent,now);
   drawCharacterFace(character,color,accent,now);
 
   if(player.guard||player.shieldUntil>performance.now()){
@@ -1551,9 +1709,9 @@ function drawVfx(dt) {
       const x=fx.x+(fx.endX-fx.x)*eased,y=fx.y+(fx.endY-fx.y)*eased-Math.sin(progress*Math.PI)*24;
       ctx.lineCap="round";ctx.strokeStyle=fx.color;ctx.shadowColor=fx.color;ctx.shadowBlur=settings.graphics==="low"?0:24;
       ctx.globalAlpha=(1-progress)*.9;
-      ctx.lineWidth=fx.action==="skill4"?18:fx.action?.startsWith("skill")?12:fx.action==="basic"?7:9;
+      ctx.lineWidth=fx.action==="skill4"?32:fx.action?.startsWith("skill")?20:fx.action==="basic"?9:12;
       ctx.beginPath();ctx.moveTo(fx.x,fx.y);ctx.quadraticCurveTo((fx.x+x)/2,(fx.y+y)/2-24,x,y);ctx.stroke();
-      ctx.strokeStyle="#ffffff";ctx.shadowBlur=0;ctx.globalAlpha=(1-progress)*.76;ctx.lineWidth=fx.action==="skill4"?5:2.5;
+      ctx.strokeStyle="#ffffff";ctx.shadowBlur=0;ctx.globalAlpha=(1-progress)*.76;ctx.lineWidth=fx.action==="skill4"?8:3.5;
       ctx.beginPath();ctx.moveTo(fx.x,fx.y);ctx.quadraticCurveTo((fx.x+x)/2,(fx.y+y)/2-24,x,y);ctx.stroke();
       ctx.fillStyle=fx.color;ctx.globalAlpha=(1-progress)*.95;ctx.beginPath();ctx.ellipse(x,y,fx.action==="skill4"?18:11,fx.action==="skill4"?13:8,0,0,Math.PI*2);ctx.fill();
       ctx.strokeStyle="#ffffff";ctx.lineWidth=2;ctx.globalAlpha=1-progress;ctx.beginPath();ctx.ellipse(x,y,fx.action==="skill4"?18:11,fx.action==="skill4"?13:8,0,0,Math.PI*2);ctx.stroke();
@@ -1576,18 +1734,24 @@ function drawVfx(dt) {
       polygon([[fx.x,fx.y-40],[fx.x+22,fx.y-8],[fx.x+12,fx.y+23],[fx.x,fx.y+32],[fx.x-12,fx.y+23],[fx.x-22,fx.y-8]],"#9adbe822",fx.color,2);
     }else{
       const isSkill=fx.type.startsWith("skill");
-      const radius=12+progress*(fx.type==="skill4"?112:isSkill?88:62);
+      const radius=12+progress*(fx.type==="skill4"?188:isSkill?128:76);
       ctx.strokeStyle=fx.color;
-      ctx.lineWidth=Math.max(1,(fx.type==="skill4"?10:7)*(1-progress));
+      ctx.lineWidth=Math.max(1,(fx.type==="skill4"?15:9)*(1-progress));
       ctx.shadowColor=fx.color;ctx.shadowBlur=settings.graphics==="low"?0:22;
       ctx.beginPath();ctx.ellipse(fx.x,fx.y,radius,radius*.5,0,0,Math.PI*2);ctx.stroke();
       ctx.beginPath();ctx.ellipse(fx.x,fx.y,radius*.62,radius*.31,0,0,Math.PI*2);ctx.stroke();
       if(!fx.type.includes("swing")){
         ctx.beginPath();ctx.arc(fx.x,fx.y,radius*.72,progress*Math.PI,Math.PI*1.8+progress*Math.PI);ctx.stroke();
       }
+      if(fx.type==="basic-range"){
+        ctx.save();ctx.globalAlpha=(1-progress)*.9;ctx.strokeStyle=fx.color;ctx.shadowColor=fx.color;ctx.shadowBlur=settings.graphics==="low"?0:17;ctx.lineWidth=5*(1-progress*.55);
+        ctx.beginPath();ctx.moveTo(fx.x-46,fx.y+5);ctx.quadraticCurveTo(fx.x,fx.y-25,fx.x+46,fx.y+5);ctx.stroke();
+        ctx.strokeStyle="#fff";ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(fx.x-34,fx.y+5);ctx.lineTo(fx.x+34,fx.y+5);ctx.stroke();
+        ctx.restore();
+      }
       if(isSkill){
-        const rays=fx.type==="skill4"?18:12;
-        ctx.lineWidth=Math.max(1,(fx.type==="skill4"?4.2:3.2)*(1-progress));
+        const rays=fx.type==="skill4"?44:16;
+        ctx.lineWidth=Math.max(1,(fx.type==="skill4"?6:4.2)*(1-progress));
         for(let ray=0;ray<rays;ray++){
           const angle=ray*Math.PI*2/rays+progress*.42;
           const inner=radius*(fx.type==="skill4"?.22:.3);
@@ -1597,8 +1761,16 @@ function drawVfx(dt) {
           ctx.lineTo(fx.x+Math.cos(angle)*outer,fx.y+Math.sin(angle)*outer);
           ctx.stroke();
         }
-        ctx.fillStyle="#fff";ctx.globalAlpha=(1-progress)*.48;
-        ctx.beginPath();ctx.arc(fx.x,fx.y,Math.max(2,18*(1-progress)),0,Math.PI*2);ctx.fill();
+        ctx.fillStyle="#fff";ctx.globalAlpha=(1-progress)*.72;
+        ctx.beginPath();ctx.arc(fx.x,fx.y,Math.max(2,fx.type==="skill4"?30*(1-progress):18*(1-progress)),0,Math.PI*2);ctx.fill();
+        if(fx.type==="skill4"){
+          ctx.save();ctx.globalAlpha=(1-progress)*.82;ctx.translate(fx.x,fx.y);ctx.rotate(progress*.7);
+          ctx.shadowColor="#55dfff";ctx.shadowBlur=settings.graphics==="low"?0:30;
+          ctx.strokeStyle="#bdf8ff";ctx.lineWidth=5*(1-progress);
+          ctx.beginPath();ctx.moveTo(0,-radius*1.2);ctx.lineTo(radius*.18,-radius*.18);ctx.lineTo(radius*1.2,0);ctx.lineTo(radius*.18,radius*.18);ctx.lineTo(0,radius*1.2);ctx.lineTo(-radius*.18,radius*.18);ctx.lineTo(-radius*1.2,0);ctx.lineTo(-radius*.18,-radius*.18);ctx.closePath();ctx.stroke();
+          ctx.strokeStyle="#fff";ctx.lineWidth=2.2*(1-progress);ctx.beginPath();ctx.moveTo(-radius*.82,0);ctx.lineTo(radius*.82,0);ctx.moveTo(0,-radius*.82);ctx.lineTo(0,radius*.82);ctx.stroke();
+          ctx.restore();
+        }
       }
       ctx.shadowBlur=0;
     }
@@ -1705,6 +1877,10 @@ function bindInterface() {
   $("confirm-skin-equip")?.addEventListener("click",confirmSkinEquip);
   $("cancel-skin-equip")?.addEventListener("click",()=>{$("skin-equip-panel").classList.add("hidden");state.pendingSkinId=null;});
   $("daily-gift-button")?.addEventListener("click",claimDailyGift);
+  $("shop-daily-gift-button")?.addEventListener("click",claimDailyGift);
+  $("setup-avatar-picker")?.querySelectorAll("[data-avatar]").forEach(button=>button.addEventListener("click",()=>{setupAvatar=button.dataset.avatar;$("setup-avatar-picker").querySelectorAll("button").forEach(item=>item.classList.toggle("selected",item===button));}));
+  $("setup-finish")?.addEventListener("click",finishProfileSetup);
+  $("setup-google-btn")?.addEventListener("click",()=>{$("setup-google-note").textContent="Google ile giriş için oyunun yayıncı Google OAuth istemci kimliği ve güvenli sunucu ayarı gerekiyor. Bunlar henüz projeye eklenmedi; e-posta/şifre bilgisi istemiyoruz.";});
   $("crate-reveal-close")?.addEventListener("click",()=>{$("crate-reveal").classList.add("hidden");$("crate-reveal").classList.remove("revealing","revealed");});
   $("emote-toggle-btn")?.addEventListener("click",()=>{
     const picker=$("emote-picker"),open=picker.classList.toggle("hidden")===false;
@@ -1727,7 +1903,11 @@ function bindInterface() {
   }));
   $("solo-btn").addEventListener("click",()=>{startArena("solo");playSound("select");});
   $("online-btn").addEventListener("click",()=>{connectSocket();showScreen("online-screen");playSound("select");});
+  $("quick-match-btn")?.addEventListener("click",quickMatch);
   $("create-room-btn").addEventListener("click",createRoom);
+  $("friend-search-btn")?.addEventListener("click",searchFriends);
+  $("friend-name")?.addEventListener("keydown",event=>{if(event.key==="Enter")searchFriends();});
+  ["friends-list","friends-incoming","friends-outgoing","friends-search-results"].forEach(id=>$(id)?.addEventListener("click",handleSocialAction));
   $("join-room-btn").addEventListener("click",joinRoom);
   $("leave-arena-btn").addEventListener("click",leaveArena);
   $("result-menu-btn").addEventListener("click",leaveArena);
@@ -1754,8 +1934,15 @@ function bindInterface() {
   ["language-select","graphics-select","effects-select","sound-toggle","music-toggle","shake-toggle"].forEach(id=>$(id).addEventListener("change",applySettingsFromUI));
   $("fun-mode-toggle").addEventListener("change",()=>{profile.funMode=$("fun-mode-toggle").checked;saveProfile();$("fun-mode-status").textContent=profile.funMode?"AÇIK":"KAPALI";playSound("select");});
   $("fullscreen-btn").addEventListener("click",async()=>{
-    try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen();}
-    catch{$("settings-status").textContent="Fullscreen is not available in this browser.";}
+    try{
+      if(screen.orientation?.lock)await screen.orientation.lock("landscape");
+      if(!window.Capacitor?.isNativePlatform?.()){
+        if(!document.fullscreenElement&&document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();
+        else if(document.fullscreenElement)await document.exitFullscreen();
+      }
+      $("settings-status").textContent="Tam ekran ve yatay görünüm etkin.";
+    }catch{$("settings-status").textContent="Cihaz tam ekran/yatay kilide izin vermiyor; otomatik döndürmeyi aç.";
+    }
   });
   bindActions();
   window.addEventListener("keydown",handleKeyDown);
