@@ -455,7 +455,7 @@ export class GameRooms extends DurableObject {
 
       if (attacker.input.attack && now - attacker.nextAttackAt >= 430) {
         attacker.nextAttackAt = now;
-        if (dx < 1.55 && dz < 1.05 && Math.abs(attacker.y - target.y) < 1.4) {
+        if (dx < (getCharacter(attacker.characterId).basicRange || 1.55) && dz < 1.05 && Math.abs(attacker.y - target.y) < 1.4) {
           this.applyDamage(room, attacker, target, getCharacter(attacker.characterId).damage, "basic", now);
         } else {
           this.broadcast(room, "combat:fx", {
