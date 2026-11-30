@@ -1,13 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
 <defs>
- <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#102d48"/><stop offset=".55" stop-color="#171a37"/><stop offset="1" stop-color="#391d39"/></linearGradient>
- <linearGradient id="blade" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".45" stop-color="#7cecff"/><stop offset="1" stop-color="#338bc9"/></linearGradient>
- <filter id="glow"><feGaussianBlur stdDeviation="4"/></filter>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#102b46"/><stop offset=".52" stop-color="#17223e"/><stop offset="1" stop-color="#351a3a"/></linearGradient>
+ <linearGradient id="steel" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffffff"/><stop offset=".42" stop-color="#8ceeff"/><stop offset="1" stop-color="#3b91d0"/></linearGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="5"/></filter>
 </defs>
-<rect x="4" y="4" width="120" height="120" rx="27" fill="url(#bg)" stroke="#8deaff" stroke-width="3"/>
-<circle cx="64" cy="62" r="44" fill="#56d9ff" opacity=".22" filter="url(#glow)"/>
-<path d="M64 13 75 43 108 52 81 72 88 108 64 87 40 108 47 72 20 52 53 43Z" fill="url(#blade)" stroke="#e9ffff" stroke-width="2.5" stroke-linejoin="round"/>
-<path d="M64 32 70 54 91 61 72 72 64 96 56 72 37 61 58 54Z" fill="#14243c" stroke="#d9fbff" stroke-width="2"/>
-<path d="M64 50 64 82 M64 59 48 72 M64 59 80 72 M64 82 52 101 M64 82 76 101" fill="none" stroke="#f4ffff" stroke-width="5.5" stroke-linecap="round"/>
-<circle cx="64" cy="47" r="7" fill="#fff" stroke="#6adff5" stroke-width="3"/>
+<rect x="3" y="3" width="122" height="122" rx="27" fill="url(#bg)" stroke="#8deaff" stroke-width="3"/>
+<circle cx="64" cy="64" r="48" fill="#56dfff" opacity=".18" filter="url(#glow)"/>
+<circle cx="64" cy="64" r="43" fill="none" stroke="#83dff2" stroke-opacity=".5" stroke-width="2"/>
+<path d="M28 95 79 24 88 31 45 105 35 108Z" fill="url(#steel)" stroke="#f2ffff" stroke-width="2"/>
+<path d="m76 25 20 17-9 8-19-17Z" fill="#d8fbff" stroke="#75dff5" stroke-width="2"/>
+<path d="m29 94 17 11-13 5-10-7Z" fill="#e8bb7e"/>
+<path d="M99 95 48 24 39 31 82 105 92 108Z" fill="url(#steel)" stroke="#f2ffff" stroke-width="2"/>
+<path d="m52 25-20 17 9 8 19-17Z" fill="#d8fbff" stroke="#75dff5" stroke-width="2"/>
+<path d="m99 94-17 11 13 5 10-7Z" fill="#e8bb7e"/>
+<circle cx="64" cy="64" r="10" fill="#15243d" stroke="#f3ffff" stroke-width="3"/>
+<path d="M64 52v24M52 64h24" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
 </svg>
