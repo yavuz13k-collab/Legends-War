@@ -22,7 +22,7 @@ function loadProfile() {
     const number=Number(raw);
     return Number.isFinite(number)?Math.max(0,Math.floor(number)):0;
   };
-  const unlocked=Array.from(new Set(["mizu",...(Array.isArray(value.unlocked)?value.unlocked.filter(isCharacter):[])]));
+  const unlocked=Array.from(new Set(["mizu","aydinlatici",...(Array.isArray(value.unlocked)?value.unlocked.filter(isCharacter):[])]));
   const ownedSkins=Array.from(new Set(["classic",...(Array.isArray(value.ownedSkins)?value.ownedSkins.filter(id=>SKINS.some(skin=>skin.id===id)):[])]));
   const selectedId=isCharacter(value.selected)?value.selected:"mizu";
   const rawTrophies=value.characterTrophies&&typeof value.characterTrophies==="object"&&!Array.isArray(value.characterTrophies)
