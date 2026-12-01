@@ -33,7 +33,7 @@ async function startLocalServer() {
     }
 
     if (pathname === "/") pathname = "/index.html";
-    const relative = pathname.replace(/^\\/+/, "");
+    const relative = pathname.replace(/^\/+/, "");
     const target = path.resolve(webRoot, relative);
     if (target !== webRoot && !target.startsWith(webRoot + path.sep)) {
       response.writeHead(403).end("Forbidden");
