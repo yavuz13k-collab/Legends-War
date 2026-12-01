@@ -192,7 +192,7 @@ function configureCanvasQuality() {
   state.renderPositions=Object.create(null);
 }
 function saveSettings() {
-  localStorage.setItem(SETTINGS_KEY,JSON.stringify(settings));
+  try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(settings));}catch(error){console.warn("Settings could not be saved on this device.",error);}
   document.body.classList.toggle("quality-low",settings.graphics==="low");
   document.body.classList.toggle("quality-high",settings.graphics==="high");
   document.body.classList.toggle("effects-low",settings.effects==="low");
@@ -336,8 +336,8 @@ function ensureSocialIdentity(){
   return profile.socialToken;
 }
 function registerSocialProfile(){
-  const socket=connectSocket();if(!socket)return;
-  if(!socket.connected)return;
+  const socket=state.socket;
+  if(!socket?.connected)return;
   socket.emit("profile:register",{token:ensureSocialIdentity(),name:profile.name,avatar:profile.avatar});
 }
 function renderSocialRows(hostId,items,type){
@@ -412,87 +412,145 @@ function showScreen(id) {
   if(id==="leaderboard-screen"){connectSocket();loadLeaderboard(document.querySelector("[data-board].active")?.dataset.board||"country");}
 }
 function initSplash() {
+  const splash=$("splash-screen");
   const intro=$("splash-intro");
   const content=document.querySelector(".splash-content");
   const progressBar=$("load-progress");
   const progressLabel=$("load-label");
   const enterButton=$("splash-enter");
-  if(!content||!progressBar||!progressLabel||!enterButton){
-    console.error("Splash screen is missing required loading elements.");
-    $("splash-screen")?.classList.add("hidden");
-    $("app-root")?.classList.remove("hidden");
+  const appRoot=$("app-root");
+  if(!splash||!appRoot){
+    console.error("Legend Wars boot screen is missing.");
+    appRoot?.classList.remove("hidden");
     return;
   }
-  let finished=false;
-  const finishLoading=()=>{
-    if(finished)return;
-    finished=true;
+  if(!content||!progressBar||!progressLabel||!enterButton){
+    console.error("Splash loading controls are incomplete; opening the main menu.");
+    splash.classList.add("hidden");
+    appRoot.classList.remove("hidden");
+    return;
+  }
+
+  let ready=false;
+  let loadingStarted=false;
+  const makeReady=()=>{
+    if(ready)return;
+    ready=true;
+    content.classList.remove("hidden");
+    if(intro)intro.classList.add("hidden");
     progressBar.style.width="100%";
     progressLabel.textContent="ARENA HAZIR";
+    enterButton.disabled=false;
     enterButton.classList.remove("hidden");
-    enterButton.focus({preventScroll:true});
+    enterButton.setAttribute("aria-label","Oyuna gir");
+  };
+  const safeTimer=(callback,delay)=>{
+    return window.setTimeout(()=>{
+      try{callback();}
+      catch(error){
+        console.error("Splash screen error:",error);
+        makeReady();
+      }
+    },delay);
   };
   const startLoading=()=>{
+    if(ready||loadingStarted)return;
+    loadingStarted=true;
     if(intro)intro.classList.add("hidden");
     content.classList.remove("hidden");
     progressBar.style.width="0%";
     enterButton.classList.add("hidden");
+    enterButton.disabled=true;
+    progressLabel.textContent="Oyun hazırlanıyor · 0%";
     const checkpoints=[12,25,39,54,70,86,100];
     let index=0;
     const advance=()=>{
-      if(finished)return;
-      const value=checkpoints[index++];
+      if(ready)return;
+      const value=checkpoints[index]??100;
+      index+=1;
       progressBar.style.width=value+"%";
       progressLabel.textContent="Oyun hazırlanıyor · "+value+"%";
-      if(value===100){finishLoading();return;}
-      window.setTimeout(advance,150);
+      if(value>=100){makeReady();return;}
+      safeTimer(advance,170);
     };
-    window.setTimeout(advance,120);
+    safeTimer(advance,100);
   };
+
   progressBar.style.width="0%";
+  enterButton.disabled=true;
   enterButton.classList.add("hidden");
   content.classList.add("hidden");
-  if(!intro){startLoading();return;}
-  intro.classList.remove("hidden","is-leaving","is-visible");
-  intro.classList.add("is-visible");
-  window.setTimeout(()=>{
-    intro.classList.remove("is-visible");
-    intro.classList.add("is-leaving");
-    window.setTimeout(startLoading,520);
-  },2200);
+  if(intro){
+    intro.classList.remove("hidden","is-leaving","is-visible");
+    intro.classList.add("is-visible");
+    safeTimer(()=>{
+      intro.classList.remove("is-visible");
+      intro.classList.add("is-leaving");
+      safeTimer(startLoading,420);
+    },1700);
+  }else startLoading();
+
+  // Never leave the player on the intro/progress screen if a WebView timer stalls.
+  safeTimer(()=>{
+    if(ready)return;
+    console.warn("Splash watchdog recovered the loading screen.");
+    startLoading();
+    safeTimer(makeReady,1600);
+  },5200);
 }
+
 async function enterGame() {
-  $("splash-screen").classList.add("hidden");
-  $("app-root").classList.remove("hidden");
-  const nativeApp=!!(window.Capacitor?.isNativePlatform?.()||window.Capacitor?.getPlatform?.()==="android");
-  document.body.classList.toggle("capacitor-native",nativeApp);
-  try {
-    if(screen.orientation?.lock) await screen.orientation.lock("landscape");
-  } catch(error) { console.info("Landscape lock is controlled by the device.",error); }
-  try { if(!nativeApp&&document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen(); } catch {}
-  applyLanguage();
-  saveSettings();
-  setAmbient(settings.music);
-  updateProfileUI();
-  if(!profile.onboardingComplete) showProfileSetup();
-  configureCanvasQuality();
-  renderCharacters();
-  renderPass();
-  renderTrophies();
-  renderCrates();
-  renderMaps();
-  renderShop();
-  $("player-name").value=profile.name;
-  $("account-name").value=profile.name;
-  $("language-select").value=settings.language;
-  $("graphics-select").value=settings.graphics;
-  $("render-resolution-select").value=settings.renderResolution;
-  $("performance-toggle").checked=settings.performanceMode;
-  $("effects-select").value=settings.effects;
-  $("sound-toggle").checked=settings.sound;
-  $("music-toggle").checked=settings.music;
-  $("shake-toggle").checked=settings.shake;
+  const splash=$("splash-screen");
+  const appRoot=$("app-root");
+  if(!appRoot){
+    console.error("Main game container is missing.");
+    return;
+  }
+  splash?.classList.add("hidden");
+  appRoot.classList.remove("hidden");
+  const safe=(label,action)=>{
+    try{return action();}
+    catch(error){console.error("Game startup step failed:",label,error);return undefined;}
+  };
+  try{
+    const nativeApp=!!(window.Capacitor?.isNativePlatform?.()||window.Capacitor?.getPlatform?.()==="android");
+    document.body.classList.toggle("capacitor-native",nativeApp);
+    try{if(screen.orientation?.lock)await screen.orientation.lock("landscape");}catch(error){console.info("Landscape lock is controlled by the device.",error);}
+    try{if(!nativeApp&&document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();}catch{}
+    safe("show main menu",()=>showScreen("menu-screen"));
+    safe("language",applyLanguage);
+    safe("settings",saveSettings);
+    safe("ambient audio",()=>setAmbient(settings.music));
+    safe("profile display",updateProfileUI);
+    if(!profile.onboardingComplete)safe("profile setup",showProfileSetup);
+    safe("canvas quality",configureCanvasQuality);
+    safe("characters",renderCharacters);
+    safe("pass",renderPass);
+    safe("trophies",renderTrophies);
+    safe("crates",renderCrates);
+    safe("maps",renderMaps);
+    safe("shop",renderShop);
+    safe("player name",()=>{$("player-name").value=profile.name;$("account-name").value=profile.name;});
+    safe("settings controls",()=>{
+      $("language-select").value=settings.language;
+      $("graphics-select").value=settings.graphics;
+      $("render-resolution-select").value=settings.renderResolution;
+      $("performance-toggle").checked=settings.performanceMode;
+      $("effects-select").value=settings.effects;
+      $("sound-toggle").checked=settings.sound;
+      $("music-toggle").checked=settings.music;
+      $("shake-toggle").checked=settings.shake;
+    });
+  }catch(error){
+    console.error("Legend Wars could not finish startup:",error);
+    safe("recover main menu",()=>showScreen("menu-screen"));
+    $("profile-setup")?.classList.add("hidden");
+  }finally{
+    splash?.classList.add("hidden");
+    appRoot.classList.remove("hidden");
+  }
 }
+
 
 const TROPHY_STEPS=[
   {at:250,title:"First Forge",reward:"Unlock BRIK",character:"brik"},
@@ -1245,6 +1303,13 @@ function finishMatch(won,reason) {
   if(won)playSound("reward");
 }
 function connectSocket() {
+  const nativeApp=!!(window.Capacitor?.isNativePlatform?.()||window.Capacitor?.getPlatform?.()==="android");
+  const configuredServer=String(window.LEGEND_WARS_SERVER_URL||"").trim();
+  if(nativeApp&&!configuredServer){
+    const status=$("online-status");
+    if(status)status.textContent="Çevrimiçi sunucu adresi ayarlanmamış. Tek oyunculu mod kullanılabilir.";
+    return null;
+  }
   if(!state.socket) {
     state.socket = window.io
       ? window.io({reconnection:true,timeout:8000})
@@ -2072,7 +2137,6 @@ function renderControlBindings() {
   });
 }
 function bindInterface() {
-  $("splash-enter").addEventListener("click",enterGame);
   $("confirm-skin-equip")?.addEventListener("click",confirmSkinEquip);
   $("cancel-skin-equip")?.addEventListener("click",()=>{$("skin-equip-panel").classList.add("hidden");state.pendingSkinId=null;});
   $("daily-gift-button")?.addEventListener("click",claimDailyGift);
@@ -2155,24 +2219,39 @@ function bindInterface() {
   window.addEventListener("blur",()=>{state.keys.clear();state.held.clear();state.stick={x:0,z:0};});
 }
 function initialize() {
-  $("player-name").value=profile.name;
-  configureCanvasQuality();
-  window.addEventListener("resize",configureCanvasQuality,{passive:true});
-  $("account-name").value=profile.name;
-  $("language-select").value=settings.language;
-  $("graphics-select").value=settings.graphics;
-  $("render-resolution-select").value=settings.renderResolution;
-  $("performance-toggle").checked=settings.performanceMode;
-  $("effects-select").value=settings.effects;
-  $("sound-toggle").checked=settings.sound;
-  $("music-toggle").checked=settings.music;
-  $("shake-toggle").checked=settings.shake;
-  $("avatar-picker").querySelectorAll("button").forEach(button=>button.classList.toggle("selected",button.dataset.avatar===profile.avatar));
-  applyLanguage();saveSettings();updateProfileUI();
-  bindInterface();
-  renderCharacters();renderPass();renderTrophies();renderCrates();renderMaps();renderShop();renderControlBindings();
-  requestAnimationFrame(frame);
-  connectSocket();
-  initSplash();
+  const safe=(label,action)=>{
+    try{return action();}
+    catch(error){console.error("Legend Wars initialization step failed:",label,error);return undefined;}
+  };
+  safe("splash button",()=>{
+    $("splash-enter")?.addEventListener("click",()=>{void enterGame();});
+  });
+  // Start the splash clock before rendering cards or attempting any network work.
+  safe("splash screen",initSplash);
+  safe("interface bindings",bindInterface);
+  safe("canvas quality",configureCanvasQuality);
+  window.addEventListener("resize",()=>safe("canvas resize",configureCanvasQuality),{passive:true});
+  safe("player name",()=>{$("player-name").value=profile.name;$("account-name").value=profile.name;});
+  safe("settings controls",()=>{
+    $("language-select").value=settings.language;
+    $("graphics-select").value=settings.graphics;
+    $("render-resolution-select").value=settings.renderResolution;
+    $("performance-toggle").checked=settings.performanceMode;
+    $("effects-select").value=settings.effects;
+    $("sound-toggle").checked=settings.sound;
+    $("music-toggle").checked=settings.music;
+    $("shake-toggle").checked=settings.shake;
+    $("avatar-picker").querySelectorAll("button").forEach(button=>button.classList.toggle("selected",button.dataset.avatar===profile.avatar));
+  });
+  safe("initial profile and settings",()=>{applyLanguage();saveSettings();updateProfileUI();});
+  safe("characters",renderCharacters);
+  safe("pass",renderPass);
+  safe("trophies",renderTrophies);
+  safe("crates",renderCrates);
+  safe("maps",renderMaps);
+  safe("shop",renderShop);
+  safe("control bindings",renderControlBindings);
+  safe("animation loop",()=>requestAnimationFrame(frame));
+  // Network connection is intentionally lazy: the local solo game must not wait for it.
 }
 initialize();
