@@ -50,3 +50,5 @@ jobs:
           path: dist-win/*.exe
           if-no-files-found: error
           retention-days: 14
+
+# Rebuild the portable desktop package after the viewport and low-power rendering fixes.
