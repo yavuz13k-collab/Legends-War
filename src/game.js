@@ -295,11 +295,8 @@ function renderHomeHero() {
   const visual=$("home-hero-visual");
   if(!visual)return;
   setSafeSvg(visual,fighterSvg(character,characterSkin(character.id)));
-  $("home-hero-name").textContent=character.name;
-  $("home-hero-role").textContent=character.role.toUpperCase();
-  $("home-hero-hp").textContent=character.hp;
-  $("home-hero-damage").textContent=character.damage;
-  $("home-hero-speed").textContent=character.speed.toFixed(2);
+  const trophyNode=$("home-selected-trophies");
+  if(trophyNode)trophyNode.textContent=String(profile.characterTrophies?.[character.id]||0);
   const map=MAPS.find(m=>m.id===profile.selectedMap)||MAPS[0];
   $("home-map-name").textContent=map.name;
 }
@@ -871,7 +868,7 @@ function claimDailyGift() {
 function claimTrophiesAfterMatch(won) {
   const characterId=profile.selected;
   const current=Math.max(0,Number(profile.characterTrophies[characterId])||0);
-  profile.characterTrophies[characterId]=Math.max(0,current+(won?20:-4));
+  profile.characterTrophies[characterId]=Math.max(0,current+(won?30:-3));
   profile.trophies=Object.values(profile.characterTrophies).reduce((sum,n)=>sum+n,0);
   profile.matches+=1;
 }
@@ -993,12 +990,12 @@ function applySettingsFromUI() {
 }
 function addVfx(x,y,color,type,damage=0) {
   const touch=window.matchMedia?.("(pointer: coarse)").matches||navigator.maxTouchPoints>0;
-  const count=settings.performanceMode?(touch?3:6):settings.effects==="low"?5:settings.effects==="high"?(touch?32:48):(touch?18:28);
-  const limit=settings.performanceMode?82:settings.graphics==="low"?130:settings.graphics==="medium"?230:340;
+  const count=settings.performanceMode?(touch?2:4):settings.effects==="low"?4:settings.effects==="high"?(touch?10:24):(touch?8:16);
+  const limit=settings.performanceMode?48:settings.graphics==="low"?72:settings.graphics==="medium"?120:180;
   const ultimate=type==="skill4";
   state.vfx.push({x,y,color,type,life:0,maxLife:ultimate?1.42:type.startsWith("skill")?1.02:type==="heavy"?.9:.68,damage});
   if(settings.effects!=="low"||settings.performanceMode){
-    for(let i=0;i<count*(ultimate&&!settings.performanceMode?2:1);i++){
+    for(let i=0;i<Math.min(ultimate?12:count, count*(ultimate&&!settings.performanceMode?1.35:1));i++){
       const angle=Math.random()*Math.PI*2;
       const speed=(ultimate?125:85)+Math.random()*(ultimate?310:225);
       state.vfx.push({particle:true,x,y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,life:0,maxLife:.34+Math.random()*.52,color,size:(ultimate?3:2)+Math.random()*(ultimate?5:4)});
