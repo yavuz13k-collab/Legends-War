@@ -7,16 +7,56 @@
   "scripts": {
     "start": "node server.js",
     "test": "node --test",
-    "check": "node --check server.js && node --check game.js && node --check src/game.js && node --check src/config.js && node --check src/player.js && node --check src/enemy.js && node --check src/ui.js && node --check shared.js && node --check worker.js && node --check scripts/sync-cloudflare-assets.js",
+    "check": "node --check server.js && node --check game.js && node --check src/game.js && node --check src/config.js && node --check src/player.js && node --check src/enemy.js && node --check src/ui.js && node --check shared.js && node --check worker.js && node --check scripts/sync-cloudflare-assets.js && node --check scripts/build-android.mjs && node --check scripts/build-desktop.mjs && node --check electron/main.cjs",
     "sync:cloudflare": "node scripts/sync-cloudflare-assets.js",
     "dev:cloudflare": "npm run sync:cloudflare && npx --yes wrangler@latest dev",
-    "deploy:cloudflare": "npm run sync:cloudflare && npx --yes wrangler@latest deploy"
+    "deploy:cloudflare": "npm run sync:cloudflare && npx --yes wrangler@latest deploy",
+    "build:android:web": "node scripts/build-android.mjs",
+    "build:desktop:web": "node scripts/build-desktop.mjs",
+    "build:windows": "electron-builder --win nsis --x64"
   },
   "engines": {
     "node": ">=20"
   },
   "dependencies": {
     "express": "^4.21.2",
-    "socket.io": "^4.8.1"
+    "socket.io": "^4.8.1",
+    "@capacitor/core": "^8.0.0",
+    "@capacitor/android": "^8.0.0"
+  },
+  "main": "electron/main.cjs",
+  "devDependencies": {
+    "@capacitor/cli": "^8.0.0",
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.legendwars.desktop",
+    "productName": "Legend Wars",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "electron/**/*",
+      "desktop-dist/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "Legend-Wars-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
   }
 }
