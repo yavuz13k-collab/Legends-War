@@ -1,56 +1,21 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-
-const manifestPath = path.resolve("android/app/src/main/AndroidManifest.xml");
-let manifest = await readFile(manifestPath, "utf8");
-if (!manifest.includes("android:allowBackup=")) {
-  manifest = manifest.replace("<application", '<application android:allowBackup="false"');
-}
-if (!manifest.includes("android:usesCleartextTraffic=")) {
-  manifest = manifest.replace("<application", '<application android:usesCleartextTraffic="false"');
-}
-if (!manifest.includes("android:networkSecurityConfig=")) {
-  manifest = manifest.replace("<application", '<application android:networkSecurityConfig="@xml/network_security_config"');
-}
-const activityStart = manifest.indexOf("<activity");
-if (activityStart < 0) throw new Error("Capacitor MainActivity tag not found.");
-const activityEnd = manifest.indexOf(">", activityStart);
-if (activityEnd < 0) throw new Error("Capacitor MainActivity tag is malformed.");
-let activityTag = manifest.slice(activityStart, activityEnd + 1);
-if (!activityTag.includes("android:screenOrientation=")) {
-  activityTag = activityTag.replace("<activity", '<activity android:screenOrientation="landscape"');
-}
-manifest = manifest.slice(0, activityStart) + activityTag + manifest.slice(activityEnd + 1);
-await writeFile(manifestPath, manifest, "utf8");
-
-const valuesDir = path.resolve("android/app/src/main/res/values");
-await mkdir(valuesDir, { recursive: true });
-const stylesPath = path.join(valuesDir, "styles.xml");
-let styles = await readFile(stylesPath, "utf8");
-let searchFrom = 0;
-while (true) {
-  const styleStart = styles.indexOf('<style name="AppTheme', searchFrom);
-  if (styleStart < 0) break;
-  const openEnd = styles.indexOf(">", styleStart);
-  const closeStart = styles.indexOf("</style>", openEnd);
-  if (openEnd < 0 || closeStart < 0) break;
-  const styleBlock = styles.slice(styleStart, closeStart + 8);
-  if (!styleBlock.includes("android:windowFullscreen")) {
-    const updatedBlock = styleBlock.replace(">", '>\n        <item name="android:windowFullscreen">true</item>');
-    styles = styles.slice(0, styleStart) + updatedBlock + styles.slice(closeStart + 8);
-    searchFrom = styleStart + updatedBlock.length;
-  } else {
-    searchFrom = closeStart + 8;
-  }
-}
-await writeFile(stylesPath, styles, "utf8");
-const xmlDir = path.resolve("android/app/src/main/res/xml");
-await mkdir(xmlDir, { recursive: true });
-await writeFile(path.join(xmlDir, "network_security_config.xml"), `<?xml version="1.0" encoding="utf-8"?>
-<network-security-config>
-  <base-config cleartextTrafficPermitted="false">
-    <trust-anchors><certificates src="system" /></trust-anchors>
-  </base-config>
-</network-security-config>
-`, "utf8");
-console.log("Android security enabled; app forced to landscape and immersive fullscreen.");
+const manifestPath=path.resolve("android/app/src/main/AndroidManifest.xml");
+let manifest=await readFile(manifestPath,"utf8");
+if(!manifest.includes("android:allowBackup="))manifest=manifest.replace("<application",'<application android:allowBackup="false"');
+if(!manifest.includes("android:usesCleartextTraffic="))manifest=manifest.replace("<application",'<application android:usesCleartextTraffic="false"');
+if(!manifest.includes("android:networkSecurityConfig="))manifest=manifest.replace("<application",'<application android:networkSecurityConfig="@xml/network_security_config"');
+manifest=manifest.replace(/android:icon="@mipmap\/ic_launcher_round"/g,'android:icon="@mipmap/ic_launcher"');
+const a=manifest.indexOf("<activity"),e=manifest.indexOf(">",a);if(a<0||e<0)throw new Error("MainActivity missing");
+let tag=manifest.slice(a,e+1);if(!tag.includes("android:screenOrientation="))tag=tag.replace("<activity",'<activity android:screenOrientation="landscape"');
+manifest=manifest.slice(0,a)+tag+manifest.slice(e+1);await writeFile(manifestPath,manifest,"utf8");
+const values=path.resolve("android/app/src/main/res/values");await mkdir(values,{recursive:true});
+const stylesPath=path.join(values,"styles.xml");let styles=await readFile(stylesPath,"utf8");let pos=0;
+while(true){const s=styles.indexOf('<style name="AppTheme',pos);if(s<0)break;const oe=styles.indexOf(">",s),ce=styles.indexOf("</style>",oe);if(oe<0||ce<0)break;const block=styles.slice(s,ce+8);if(!block.includes("android:windowFullscreen")){const n=block.replace(">",'>\n        <item name="android:windowFullscreen">true</item>');styles=styles.slice(0,s)+n+styles.slice(ce+8);pos=s+n.length;}else pos=ce+8;}
+await writeFile(stylesPath,styles,"utf8");
+const xml=path.resolve("android/app/src/main/res/xml");await mkdir(xml,{recursive:true});await writeFile(path.join(xml,"network_security_config.xml"),'<?xml version="1.0" encoding="utf-8"?>\n<network-security-config><base-config cleartextTrafficPermitted="false"><trust-anchors><certificates src="system"/></trust-anchors></base-config></network-security-config>\n',"utf8");
+const res=path.resolve("android/app/src/main/res"),drawable=path.join(res,"drawable"),adaptive=path.join(res,"mipmap-anydpi-v26");await mkdir(drawable,{recursive:true});await mkdir(adaptive,{recursive:true});
+await writeFile(path.join(drawable,"ic_launcher_foreground.xml"),'<?xml version="1.0" encoding="utf-8"?>\n<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108"><path android:fillColor="#F4EAFF" android:pathData="M54,10 C36,10 24,22 24,39 C24,51 30,60 38,67 L34,89 L51,80 L67,90 L69,68 C80,60 87,50 85,37 C83,21 70,10 54,10Z"/><path android:fillColor="#21133E" android:strokeColor="#E9D5FF" android:strokeWidth="2" android:pathData="M34,39 L45,29 L54,35 L65,28 L76,41 L70,58 L55,67 L39,57Z"/><path android:fillColor="#BD8CFF" android:pathData="M42,42 L50,38 L55,44 L62,38 L70,43 L66,54 L55,60 L45,54Z"/><path android:fillColor="#FFFFFF" android:pathData="M45,44 L51,42 L54,47 L49,48Z M60,47 L65,42 L69,44 L65,49Z"/><path android:fillColor="#8C55DF" android:strokeColor="#F3EAFF" android:strokeWidth="2" android:pathData="M54,68 C64,74 68,82 65,91 L58,98 L54,91 L46,95 L48,83Z"/><path android:fillColor="#E8D4FF" android:pathData="M37,62 L24,76 L30,83 L44,70Z M70,63 L84,75 L78,83 L64,71Z"/></vector>',"utf8");
+for(const n of ["ic_launcher.xml","ic_launcher_round.xml"])await writeFile(path.join(adaptive,n),'<?xml version="1.0" encoding="utf-8"?>\n<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@color/ic_launcher_background"/><foreground android:drawable="@drawable/ic_launcher_foreground"/></adaptive-icon>\n',"utf8");
+const cp=path.join(values,"colors.xml");let colors=await readFile(cp,"utf8").catch(()=>'<?xml version="1.0" encoding="utf-8"?>\n<resources/>');if(!colors.includes('name="ic_launcher_background"'))colors=colors.replace("</resources>",'<color name="ic_launcher_background">#100D2B</color></resources>');await writeFile(cp,colors,"utf8");
+console.log("Android WISP adaptive launcher icon generated.");
