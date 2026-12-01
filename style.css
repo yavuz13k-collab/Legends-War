@@ -682,3 +682,55 @@ body{
   .home-shortcut>span{font-size:17px}.home-shortcut b,.home-shortcut small{font-size:7px}
   .daily-gift-card{min-height:32px}.daily-gift-status{font-size:7px}
 }
+
+/* Battle Royale top-down arena controls and HUD */
+.arena-screen{width:min(1320px,calc(100% - 18px));}
+.arena-hud{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px}
+.arena-hud .fighter-hud{min-width:0}
+.arena-hud .versus{font-size:11px;color:#ffe16b}
+.arena-hud .enemy-hud{text-align:right}
+.canvas-wrap{position:relative;overflow:hidden;aspect-ratio:16/9;max-height:calc(100dvh - 225px);min-height:260px;background:#1b3b32}
+#game-canvas{display:block;width:100%;height:100%;object-fit:contain;touch-action:none}
+.br-player-list{position:absolute;left:10px;top:10px;z-index:4;width:132px;max-height:66%;overflow:hidden;display:grid;gap:3px;pointer-events:none}
+.br-player-list>div{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:4px;align-items:center;padding:4px 6px;border:1px solid #ffffff35;border-radius:6px;background:#101a2dcc;color:#f4f6ed;font-size:9px;font-weight:900;text-shadow:0 1px #000}
+.br-player-list>div i{font-size:8px;font-style:normal;color:#9fe9a8}
+.br-player-list>div.out{opacity:.46;color:#c4c4c4}
+.br-player-list>div.out i{color:#ff9a9a}
+.br-player-list>div.me{border-color:#ffe16b;background:#4d3e1ddc;color:#ffe16b}
+.arena-hint{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);z-index:4;white-space:nowrap;background:#101a2dcc;color:#fff;border:1px solid #ffffff44}
+.arena-screen .fighter-hud .fighter-info{gap:8px}
+.arena-screen .fighter-hud .fighter-portrait{display:none}
+.arena-screen .fighter-hud .fighter-info b{font-size:10px}
+.arena-screen .fighter-hud .fighter-info small{font-size:9px}
+.arena-screen .combat-controls{display:flex;justify-content:space-between;align-items:flex-end;padding:5px 12px;pointer-events:none}
+.arena-screen .movement-controls,.arena-screen .action-pad{pointer-events:auto}
+.arena-screen .movement-controls{display:flex;align-items:flex-end}
+.arena-screen .movement-controls [data-action="jump"]{display:none!important}
+.arena-screen .action-pad{display:flex;gap:12px;align-items:center}
+.arena-screen .action-pad [data-action="skill-0"],
+.arena-screen .action-pad [data-action="skill-1"],
+.arena-screen .action-pad [data-action="skill-2"],
+.arena-screen .action-pad [data-action="guard"],
+.arena-screen .action-pad [data-action="heal"]{display:none!important}
+.arena-screen .action-pad [data-action="attack"]{width:76px;height:76px;border-radius:50%;background:radial-gradient(circle at 35% 25%,#ffeb8b,#f08c39 70%);border:3px solid #fff1a5;color:#47254b;box-shadow:0 5px #a84c39}
+.arena-screen .action-pad [data-action="skill-3"]{width:66px;height:66px;border-radius:50%;background:radial-gradient(circle at 35% 25%,#b9a4ff,#6244ca 72%);border:3px solid #e4d9ff;color:white;box-shadow:0 5px #30206f}
+.arena-screen .action-btn span{font-size:25px}
+.arena-screen .action-btn small{font-size:8px}
+.arena-screen .action-btn kbd{display:none}
+.arena-screen .arena-footnote{font-size:9px;text-align:center;margin:2px 0}
+.arena-screen .arena-map-label{font-size:9px;text-align:center;margin:0 0 3px}
+@media(max-width:650px){
+ .arena-screen{width:calc(100% - 8px)}
+ .arena-hud{gap:5px;margin:4px 0}
+ .arena-hud .fighter-hud{padding:5px 7px}
+ .canvas-wrap{max-height:calc(100dvh - 180px);min-height:220px}
+ .br-player-list{width:104px;gap:2px;left:5px;top:5px}
+ .br-player-list>div{font-size:7px;padding:3px 4px;grid-template-columns:14px minmax(0,1fr) auto}
+ .br-player-list>div i{font-size:7px}
+ .arena-screen .combat-controls{padding:3px 5px}
+ .arena-screen .action-pad{gap:8px}
+ .arena-screen .action-pad [data-action="attack"]{width:66px;height:66px}
+ .arena-screen .action-pad [data-action="skill-3"]{width:58px;height:58px}
+ .arena-screen .joystick{width:112px;height:112px}
+ .arena-hint{font-size:7px;bottom:3px}
+}
