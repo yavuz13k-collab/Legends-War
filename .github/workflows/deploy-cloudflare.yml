@@ -6,6 +6,10 @@ on:
     branches:
       - feature/pro-menu-24-7-online
 
+concurrency:
+  group: cloudflare-deploy-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
