@@ -5,6 +5,10 @@ on:
   push:
     branches: [main]
 
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -41,7 +45,7 @@ jobs:
       - name: Prepare Android web app
         run: npm run build:android:web
         env:
-          LEGEND_WARS_SERVER_URL: ${{ vars.LEGEND_WARS_SERVER_URL }}
+          LEGEND_WARS_SERVER_URL: https://legend-wars.yavuz-1-3k.workers.dev
       - name: Generate Android project
         run: npx cap add android
       - name: Sync Capacitor
