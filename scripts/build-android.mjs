@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const webDir = path.join(root, "www");
-const defaultServer = "https://legends-war.yavuz-1-3k.workers.dev";
+const defaultServer = "https://legend-wars.yavuz-1-3k.workers.dev";
 const serverUrl = (process.env.LEGEND_WARS_SERVER_URL || defaultServer).trim();
 
 function validateServerUrl(value) {
