@@ -737,3 +737,10 @@ body{
 
 /* Battle Royale timer is intentionally hidden: the match ends only when one fighter remains. */
 .arena-topline .match-timer{display:none!important}
+
+/* Ten-player room lobby */
+.online-card .start-room-btn{width:100%;margin-top:12px;min-height:52px;font-size:12px;box-shadow:0 7px 0 #9d4c3a,0 12px 24px #0005}
+.online-card .start-room-btn:not(.hidden){animation:lobby-start-pulse 1.8s ease-in-out infinite}
+@keyframes lobby-start-pulse{50%{filter:brightness(1.14);transform:translateY(-2px);box-shadow:0 9px 0 #9d4c3a,0 16px 30px #ffb05c35}}
+.online-card .room-code-box{margin-top:14px}
+@media(prefers-reduced-motion:reduce){.online-card .start-room-btn{animation:none!important}}
