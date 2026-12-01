@@ -23,9 +23,9 @@ jobs:
     runs-on: windows-latest
     steps:
       - name: Check out source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: 22
       - name: Install game dependencies
@@ -44,7 +44,7 @@ jobs:
       - name: Package portable Windows EXE
         run: npx electron-builder --win portable --x64 --config.directories.output=dist-win --config.extraMetadata.main=electron/main.cjs
       - name: Upload Windows EXE
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: legend-wars-windows-portable
           path: dist-win/*.exe
