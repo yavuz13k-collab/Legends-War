@@ -5,6 +5,10 @@ on:
   push:
     branches: [main]
 
+concurrency:
+  group: windows-exe-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -26,7 +30,7 @@ jobs:
       - name: Prepare desktop app
         run: npm run build:desktop:web
         env:
-          LEGEND_WARS_SERVER_URL: ${{ vars.LEGEND_WARS_SERVER_URL }}
+          LEGEND_WARS_SERVER_URL: https://legend-wars.yavuz-1-3k.workers.dev
       - name: Package Windows installer
         run: npm run build:windows
       - name: Upload Windows EXE
