@@ -23,7 +23,7 @@ if (serverUrl) {
 }
 await writeFile(
   path.join(webDir, "runtime-config.js"),
-  `window.LEGEND_WARS_SERVER_URL = ${JSON.stringify(serverUrl)};\n`,
+  `window.LEGEND_WARS_NATIVE_BUILD = true;\nwindow.LEGEND_WARS_SERVER_URL = ${JSON.stringify(serverUrl)};\n`,
   "utf8"
 );
 console.log("Android web assets prepared. Online endpoint:", serverUrl || "not configured (solo mode remains available)");
