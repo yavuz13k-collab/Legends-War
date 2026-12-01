@@ -128,3 +128,29 @@ test("low-power devices use a lighter canvas and stable frame cap",async()=>{
   assert.match(game,/lowPower\?30/);
   assert.match(game,/lowPower\?\.86/);
 });
+
+
+test("startup splash always reaches an enter button and has a recovery watchdog",async()=>{
+  const game=await read("../src/game.js");
+  assert.match(game,/function initSplash\(\)[\s\S]*?const makeReady=\(\)=>/);
+  assert.match(game,/progressLabel\.textContent="ARENA HAZIR"/);
+  assert.match(game,/Splash watchdog recovered the loading screen/);
+  assert.match(game,/safeTimer\(makeReady,1600\)/);
+});
+
+test("solo startup does not wait for an online socket connection",async()=>{
+  const game=await read("../src/game.js");
+  const init=game.slice(game.indexOf("function initialize()"),game.indexOf("initialize();",game.indexOf("function initialize()")));
+  assert.ok(init.indexOf("initSplash")<init.indexOf("bindInterface"));
+  assert.doesNotMatch(init,/connectSocket\(\)/);
+  const register=game.slice(game.indexOf("function registerSocialProfile"),game.indexOf("function renderSocialRows"));
+  assert.match(register,/const socket=state\.socket/);
+  assert.doesNotMatch(register,/connectSocket\(\)/);
+});
+
+test("Android without a configured online endpoint keeps solo mode available",async()=>{
+  const game=await read("../src/game.js");
+  const socket=game.slice(game.indexOf("function connectSocket()"),game.indexOf("function afterProfileReady"));
+  assert.match(socket,/nativeApp&&!configuredServer/);
+  assert.match(socket,/Tek oyunculu mod kullanılabilir/);
+});
