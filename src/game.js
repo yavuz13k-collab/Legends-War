@@ -841,7 +841,7 @@ function startArena(mode) {
     for(let i=0;i<16;i++){const x=170+(i%4)*480,y=170+Math.floor(i/4)*480;if(Math.abs(x-900)<240&&Math.abs(y-900)<240)continue;add(x,y,95+(i%3)*22,75+(i%2)*25,i%4===0?"crate":"wall");}
     for(const [x,y,w,h] of [[360,470,210,130],[1230,470,210,130],[360,1200,210,130],[1230,1200,210,130],[790,360,220,120],[790,1320,220,120]])add(x,y,w,h,"bush");
     for(const [x,y] of [[550,900],[1250,900],[900,550],[900,1250],[430,430],[1370,1370]])add(x,y,55,55,"crate");
-    const spawn=i=>({x:i%2===0?120:mapW-120,y:i<2?120:i<4?mapH-120:i%2===0?mapH/2:mapH/2});
+    const spawn=i=>{const t=i/10*4,side=Math.floor(t),f=t-side;if(side===0)return{x:120+f*(mapW-240),y:120};if(side===1)return{x:mapW-120,y:120+f*(mapH-240)};if(side===2)return{x:mapW-120-f*(mapW-240),y:mapH-120};return{x:120,y:mapH-120-f*(mapH-240)};};
     const names=["Sen","Kara Şimşek","ZehirDiş","Gece Pençesi","Çelik Kanat","Alev Kuyruk","FırtınaX","Kristal Kabuk","Gölge Avcı","Son Böcek"];
     const players=Array.from({length:10},(_,i)=>{const p=spawn(i),character=i===0?selectedCharacter():selectBotCharacter(CHARACTERS,profile.selected,profile.trophies,profile.level);const f=createFighter(i===0?"you":"bot-"+i,character,p.x/110-10,p.y/110-6,names[i]);f.worldX=p.x;f.worldY=p.y;f.hp=character.hp;f.maxHp=character.hp;f.alive=true;f.kills=0;f.bot=i!==0;f.aiThink=Math.random()*.7;f.angle=Math.random()*Math.PI*2;f.super=0;f.attackCd=.2+Math.random();return f;});
     state.localGame={battleRoyale:true,mapW,mapH,players,obstacles,projectiles:[],end:false,elapsed:0,alive:10,kills:0,zone:{x:mapW/2,y:mapH/2,half:mapW/2,initial:mapW/2,started:false,startAt:60,duration:90},lastHud:0,planes:[],bombs:[]};
@@ -1039,7 +1039,7 @@ function brShoot(game,attacker,target,superShot=false){
   if(special&&superShot){
     for(let i=0;i<5;i++){const spread=(i-2)*.095,ang=Math.atan2(dy,dx)+spread;game.projectiles.push({x:attacker.worldX,y:attacker.worldY,vx:Math.cos(ang)*760,vy:Math.sin(ang)*760,owner:attacker.id,damage:Math.round(getCharacter(attacker.characterId).damage*2.6),life:1.9,r:17,color:"#ffb52e",super:true,kind:"missile",explosive:100});}
   }else if(special){
-    const ang=Math.atan2(dy,dx);game.projectiles.push({x:attacker.worldX,y:attacker.worldY,vx:Math.cos(ang)*610,vy:Math.sin(ang)*610,owner:attacker.id,damage:attacker===game.players[0]?44:38,life:1.5,r:13,color:"#ffc84b",super:false,kind:"bomb",explosive:72});
+    const ang=Math.atan2(dy,dx);game.projectiles.push({x:target.worldX,y:target.worldY,vx:0,vy:0,owner:attacker.id,damage:attacker===game.players[0]?44:38,life:1.1,delay:.55,r:13,color:"#ffc84b",super:false,kind:"bomb",explosive:78});
   }else game.projectiles.push({x:attacker.worldX,y:attacker.worldY,vx:dx/len*(superShot?620:520),vy:dy/len*(superShot?620:520),owner:attacker.id,damage:superShot?Math.round(getCharacter(attacker.characterId).damage*3.1):getCharacter(attacker.characterId).damage,life:1.5,r:superShot?13:8,color:getCharacter(attacker.characterId).accent,super:superShot});
   attacker.angle=Math.atan2(dy,dx);
 }
@@ -1084,15 +1084,11 @@ function updateBattleRoyale(dt){
     if(Math.random()<dt*.025)bot.super=Math.min(100,(bot.super||0)+2);
   }
   for(const shot of g.projectiles){
-    shot.x+=shot.vx*dt;shot.y+=shot.vy*dt;shot.life-=dt;
-    const victim=g.players.find(p=>p.alive&&p.id!==shot.owner&&Math.hypot(p.worldX-shot.x,p.worldY-shot.y)<27);
-    if(victim){
-      victim.hp=Math.max(0,victim.hp-shot.damage);
-      const owner=g.players.find(p=>p.id===shot.owner);
-      if(owner?.id==="you")me.super=Math.min(100,(me.super||0)+(shot.super?0:18));
-      if(victim.hp<=0){victim.alive=false;if(owner){owner.kills=(owner.kills||0)+1;if(owner.id==="you")g.kills++;}}
-      shot.life=0;
-    }
+    shot.life-=dt;
+    if(shot.kind==="bomb"){shot.delay-=dt;if(shot.delay<=0){for(const victim of g.players.filter(p=>p.alive&&p.id!==shot.owner&&Math.hypot(p.worldX-shot.x,p.worldY-shot.y)<shot.explosive)){victim.hp=Math.max(0,victim.hp-shot.damage);if(victim.hp<=0){victim.alive=false;const owner=g.players.find(p=>p.id===shot.owner);if(owner){owner.kills=(owner.kills||0)+1;if(owner.id==="you")g.kills++;}}}shot.life=0;}continue;}
+    shot.x+=shot.vx*dt;shot.y+=shot.vy*dt;
+    const victim=g.players.find(p=>p.alive&&p.id!==shot.owner&&Math.hypot(p.worldX-shot.x,p.worldY-shot.y)<(shot.explosive||27));
+    if(victim){victim.hp=Math.max(0,victim.hp-shot.damage);const owner=g.players.find(p=>p.id===shot.owner);if(owner?.id==="you")me.super=Math.min(100,(me.super||0)+(shot.super?0:18));if(victim.hp<=0){victim.alive=false;if(owner){owner.kills=(owner.kills||0)+1;if(owner.id==="you")g.kills++;}}shot.life=0;}
     const crate=g.obstacles.find(o=>o.type==="crate"&&shot.x>o.x-8&&shot.x<o.x+o.w+8&&shot.y>o.y-8&&shot.y<o.y+o.h+8);
     if(crate){crate.hp--;shot.life=0;if(crate.hp<=0){crate.type="broken";me.super=Math.min(100,(me.super||0)+12);me.hp=Math.min(me.maxHp,me.hp+75);}}
   }
@@ -1136,12 +1132,12 @@ function drawBattleRoyale(now){
     if(o.type==="bush"){ctx.fillStyle="#267a43";ctx.beginPath();ctx.roundRect(o.x,o.y,o.w,o.h,24);ctx.fill();for(let i=0;i<9;i++){ctx.fillStyle="#48a85c";ctx.beginPath();ctx.arc(o.x+10+(i*37)%Math.max(20,o.w-15),o.y+15+(i*23)%Math.max(20,o.h-20),17,0,Math.PI*2);ctx.fill();}}
     else{ctx.fillStyle=o.type==="crate"?"#a66a3b":"#687b87";ctx.fillRect(o.x,o.y,o.w,o.h);ctx.strokeStyle=o.type==="crate"?"#e3b76a":"#a8c1c9";ctx.lineWidth=5;ctx.strokeRect(o.x+3,o.y+3,o.w-6,o.h-6);if(o.type==="crate"){ctx.beginPath();ctx.moveTo(o.x+8,o.y+8);ctx.lineTo(o.x+o.w-8,o.y+o.h-8);ctx.moveTo(o.x+o.w-8,o.y+8);ctx.lineTo(o.x+8,o.y+o.h-8);ctx.stroke();}}
   }
-  for(const shot of g.projectiles){ctx.save();ctx.translate(shot.x,shot.y);ctx.rotate(Math.atan2(shot.vy,shot.vx));ctx.fillStyle=shot.color;if(shot.kind==="missile"){ctx.beginPath();ctx.moveTo(20,0);ctx.lineTo(-12,-8);ctx.lineTo(-7,0);ctx.lineTo(-12,8);ctx.closePath();ctx.fill();ctx.fillStyle="#fff2c1";ctx.fillRect(-18,-3,8,6);}else if(shot.kind==="bomb"){ctx.beginPath();ctx.ellipse(0,0,8,14,0,0,Math.PI*2);ctx.fill();ctx.fillStyle="#fff0b0";ctx.fillRect(-3,-19,6,7);}else{ctx.beginPath();ctx.arc(0,0,shot.r,0,Math.PI*2);ctx.fill();}ctx.restore();}
+  for(const shot of g.projectiles){ctx.save();ctx.translate(shot.x,shot.y);ctx.rotate(Math.atan2(shot.vy,shot.vx));ctx.fillStyle=shot.color;if(shot.kind==="bomb"){const fall=Math.max(0,Math.min(1,1-shot.delay/.55));ctx.globalAlpha=.45+fall*.55;ctx.beginPath();ctx.ellipse(0,0,8+fall*3,13+fall*5,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#fff1ae";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,-20);ctx.lineTo(0,-12);ctx.stroke();}else if(shot.kind==="missile"){ctx.beginPath();ctx.moveTo(20,0);ctx.lineTo(-12,-8);ctx.lineTo(-7,0);ctx.lineTo(-12,8);ctx.closePath();ctx.fill();ctx.fillStyle="#fff2c1";ctx.fillRect(-18,-3,8,6);}else if(shot.kind==="bomb"){ctx.beginPath();ctx.ellipse(0,0,8,14,0,0,Math.PI*2);ctx.fill();ctx.fillStyle="#fff0b0";ctx.fillRect(-3,-19,6,7);}else{ctx.beginPath();ctx.arc(0,0,shot.r,0,Math.PI*2);ctx.fill();}ctx.restore();}
   for(const p of g.players){if(!p.alive)continue;ctx.save();ctx.translate(p.worldX,p.worldY);ctx.rotate(p.angle||0);
     ctx.fillStyle="#07131c88";ctx.beginPath();ctx.ellipse(0,17,25,11,0,0,Math.PI*2);ctx.fill();
     ctx.fillStyle=getCharacter(p.characterId).color;if(p.characterId==="aydinlatici"){ctx.beginPath();ctx.ellipse(0,0,24,18,0,0,Math.PI*2);ctx.fill();ctx.fillStyle="#5b4520";ctx.beginPath();ctx.arc(0,-16,12,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#fff2a3";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-9,-22);ctx.quadraticCurveTo(-25,-39,-32,-26);ctx.moveTo(9,-22);ctx.quadraticCurveTo(25,-39,32,-26);ctx.stroke();ctx.fillStyle="#fff";ctx.fillRect(-13,-4,7,5);ctx.fillRect(6,-4,7,5);}else{ctx.beginPath();ctx.arc(0,0,p.id==="you"?24:20,0,Math.PI*2);ctx.fill();}
     ctx.strokeStyle=p.id==="you"?"#ffe26b":"#e8f2e9";ctx.lineWidth=p.id==="you"?6:3;ctx.stroke();
-    ctx.fillStyle="#101a25";ctx.beginPath();ctx.arc(0,0,8,0,Math.PI*2);ctx.fill();
+    if(p.characterId==="aydinlatici"){ctx.save();ctx.translate(0,-43+Math.sin(now/180)*3);ctx.fillStyle="#d8e4ed";ctx.strokeStyle="#344a61";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(28,0);ctx.lineTo(7,-5);ctx.lineTo(2,-19);ctx.lineTo(-3,-19);ctx.lineTo(-2,-5);ctx.lineTo(-24,-8);ctx.lineTo(-29,-4);ctx.lineTo(-7,2);ctx.lineTo(-12,8);ctx.lineTo(-6,9);ctx.lineTo(2,5);ctx.lineTo(18,6);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle="#ffcc58";ctx.beginPath();ctx.arc(-27,-4,3,0,Math.PI*2);ctx.fill();ctx.restore();}\n    ctx.fillStyle="#101a25";ctx.beginPath();ctx.arc(0,0,8,0,Math.PI*2);ctx.fill();
     ctx.fillStyle="#fff";ctx.font="bold 14px Arial";ctx.textAlign="center";ctx.fillText(p.name,0,-34);
     ctx.fillStyle="#10131a";ctx.fillRect(-23,-29,46,6);ctx.fillStyle="#69e28b";ctx.fillRect(-23,-29,46*Math.max(0,p.hp/p.maxHp),6);
     ctx.restore();
