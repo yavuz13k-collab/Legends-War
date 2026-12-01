@@ -734,3 +734,6 @@ body{
  .arena-screen .joystick{width:112px;height:112px}
  .arena-hint{font-size:7px;bottom:3px}
 }
+
+/* Battle Royale timer is intentionally hidden: the match ends only when one fighter remains. */
+.arena-topline .match-timer{display:none!important}
