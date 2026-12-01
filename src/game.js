@@ -1042,6 +1042,9 @@ function updateBattleRoyaleHud(){
   $("arena-mode").textContent="HAYATTA KALMA · "+alive+" / 10";
   $("arena-room").textContent="ELEME: "+game.kills;
   $("power-label").textContent="SÜPER "+Math.floor(game.players[0].super||0)+"% · KUTULARI KIR, GÜÇLEN";
+  let board=document.getElementById("br-player-list");
+  if(!board){board=document.createElement("div");board.id="br-player-list";board.className="br-player-list";document.querySelector(".canvas-wrap").appendChild(board);}
+  board.innerHTML=game.players.map((p,i)=>'<div class="'+(p.alive?"alive":"out")+(i===0?" me":"")+'"><b>'+(i+1)+'.</b><span>'+p.name+'</span><i>'+(p.alive?Math.ceil(p.hp):"ELENDİ")+'</i></div>').join("");
 }
 function brDistance(a,b){return Math.hypot(a.worldX-b.worldX,a.worldY-b.worldY);}
 function brShoot(game,attacker,target,superShot=false){
