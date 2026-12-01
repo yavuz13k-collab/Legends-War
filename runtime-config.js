@@ -1,1 +1,2 @@
+window.LEGEND_WARS_NATIVE_BUILD = false;
 window.LEGEND_WARS_SERVER_URL = "";
