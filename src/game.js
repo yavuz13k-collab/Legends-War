@@ -1102,7 +1102,6 @@ function updateBattleRoyale(dt){
   g.alive=g.players.filter(p=>p.alive).length;
   if(me.hp<=0||!me.alive){g.end=true;finishBattleRoyale(false);}
   else if(g.alive<=1){g.end=true;finishBattleRoyale(true);}
-  else if(g.remaining<=0){g.end=true;finishBattleRoyale(me.alive&&me.hp>0);}
   if(performance.now()-g.lastHud>160){updateBattleRoyaleHud();g.lastHud=performance.now();}
 }
 function finishBattleRoyale(won){
