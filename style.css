@@ -1077,3 +1077,68 @@ body{position:fixed;inset:0}
  .splash-runes,.emblem-core{animation:none!important}
  .splash-intro.is-visible{animation:none;opacity:1;transform:translate(-50%,0)}
 }
+
+
+/* Brawl-like home screen: hero first, clear play controls, no cramped text panel. */
+#menu-screen .home-dashboard{grid-template-columns:minmax(0,1fr) minmax(220px,.34fr);gap:12px}
+#menu-screen .home-main-stage{display:flex;flex-direction:column;justify-content:space-between;padding:clamp(10px,2vw,22px)}
+#menu-screen .home-stage-heading{flex:0 0 auto}
+#menu-screen .home-stage-heading h2{font-size:clamp(24px,3vw,38px)}
+#menu-screen .home-hero-display{flex:1 1 auto;min-height:0;height:auto;display:block;margin:8px 0 12px;background:radial-gradient(ellipse at 50% 65%,#395a8b 0%,#18294b 45%,#0b1428 100%)}
+#menu-screen .hero-backdrop{width:100%;height:100%;min-height:180px}
+#menu-screen .home-hero-visual{width:min(54%,330px);height:100%;max-height:390px;min-height:180px;filter:drop-shadow(0 8px 18px #9b83ff55);animation:hero-float 3.8s ease-in-out infinite}
+#menu-screen .home-hero-trophy{position:absolute;z-index:4;left:50%;bottom:12px;transform:translateX(-50%);display:flex;align-items:center;gap:7px;padding:7px 15px;border:1px solid #e9c66d;border-radius:22px;background:#151a2ddd;color:#ffe18b;font-size:clamp(13px,2vw,19px);box-shadow:0 5px 18px #0008}
+#menu-screen .home-hero-trophy span{font-size:1.2em}
+#menu-screen .home-play-row{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(100px,.65fr);gap:8px}
+#menu-screen .home-play-btn,#menu-screen .home-online-btn,#menu-screen .map-open-btn{min-height:clamp(44px,8vh,64px);font-size:clamp(9px,1.2vw,13px)}
+#menu-screen .home-play-btn{font-size:clamp(11px,1.5vw,15px);box-shadow:0 5px 0 #a75b35,0 9px 18px #0005}
+#menu-screen .home-side-panel{padding:10px;gap:9px}
+#menu-screen .home-shortcut-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#menu-screen .home-shortcut{min-height:64px}
+#menu-screen .home-bottom-links{display:grid;grid-template-columns:1fr;gap:5px}
+#menu-screen .home-bottom-links button{justify-content:flex-start;min-height:30px}
+#menu-screen .home-hero-info{display:none!important}
+#app-root #characters-screen.active{overflow-y:auto!important;overscroll-behavior:contain;scrollbar-width:thin}
+#app-root #characters-screen .character-select-layout{height:auto;min-height:0;overflow:visible;align-items:start}
+#app-root #characters-screen .character-grid{overflow:visible;min-height:0;align-content:start}
+#app-root #characters-screen .character-detail{overflow:visible;min-height:0}
+#app-root #characters-screen .section-heading{position:sticky;top:0;z-index:5;background:#0d1524;padding:5px 0}
+@media(max-width:760px){
+ #menu-screen .home-dashboard{grid-template-columns:minmax(0,1fr) minmax(170px,.36fr);gap:6px}
+ #menu-screen .home-main-stage{padding:8px}
+ #menu-screen .home-hero-display{min-height:0}
+ #menu-screen .home-hero-visual{width:72%;min-height:0}
+ #menu-screen .home-play-row{grid-template-columns:1fr 1fr;gap:5px}
+ #menu-screen .map-open-btn{grid-column:1/-1;min-height:35px;flex-direction:row;align-items:center}
+ #menu-screen .home-side-panel{padding:6px;gap:5px}
+ #menu-screen .home-trophy-card{padding:7px;gap:5px}
+ #menu-screen .home-resource-card{padding:7px}
+ #menu-screen .home-shortcut{min-height:46px;padding:5px}
+ #menu-screen .home-shortcut>span{font-size:16px}
+ #menu-screen .home-shortcut b{font-size:7px}
+ #menu-screen .home-shortcut small{display:none}
+ #menu-screen .home-bottom-links{grid-template-columns:1fr}
+}
+@media(max-height:430px) and (orientation:landscape){
+ #app-root>.topbar{flex-basis:44px;height:44px}
+ #app-root>.main-content{padding:3px 0}
+ #menu-screen .home-dashboard{height:calc(100dvh - 49px);grid-template-columns:minmax(0,1fr) 190px;gap:5px}
+ #menu-screen .home-main-stage{padding:6px}
+ #menu-screen .home-stage-heading h2{font-size:20px}
+ #menu-screen .home-hero-display{margin:4px 0 6px}
+ #menu-screen .home-hero-visual{max-height:220px}
+ #menu-screen .home-play-row{gap:4px}
+ #menu-screen .home-play-row>button{min-height:32px;padding:3px 4px;font-size:7px}
+ #menu-screen .home-side-panel{padding:5px;gap:4px}
+ #menu-screen .home-trophy-card{min-height:36px}
+ #menu-screen .home-resource-card{padding:4px}
+ #menu-screen .home-shortcut{min-height:37px}
+ #menu-screen .home-bottom-links button{min-height:23px}
+}
+@media(max-width:680px) and (orientation:portrait){
+ #menu-screen .home-dashboard{height:100%;grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto;gap:5px}
+ #menu-screen .home-side-panel{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto auto}
+ #menu-screen .home-shortcut-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #menu-screen .home-bottom-links{grid-column:1/-1;grid-template-columns:repeat(3,minmax(0,1fr))}
+ #menu-screen .home-hero-visual{width:60%}
+}
