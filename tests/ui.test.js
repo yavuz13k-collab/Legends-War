@@ -154,3 +154,14 @@ test("Android without a configured online endpoint keeps solo mode available",as
   assert.match(socket,/nativeApp&&!configuredServer/);
   assert.match(socket,/Tek oyunculu mod kullanılabilir/);
 });
+
+
+test("native Android builds bypass the browser service-worker cache",async()=>{
+  const register=await read("../pwa-register.js");
+  const worker=await read("../service-worker.js");
+  const build=await read("../scripts/build-android.mjs");
+  assert.match(register,/window\.LEGEND_WARS_NATIVE_BUILD === true/);
+  assert.match(register,/if \(!nativeShell && "serviceWorker" in navigator/);
+  assert.match(worker,/legend-wars-shell-v3/);
+  assert.match(build,/window\.LEGEND_WARS_NATIVE_BUILD = true/);
+});
