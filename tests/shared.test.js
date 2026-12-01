@@ -2,17 +2,17 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { CHARACTERS, MAPS, SKINS, MATCH_SECONDS, HEAL_CHARGES, clamp, createRoomCode, getCharacter, sanitizeName, xpForLevel } from "../shared.js";
 
-test("the roster contains six distinct original machine-beasts", () => {
-  assert.equal(CHARACTERS.length, 6);
-  assert.equal(new Set(CHARACTERS.map((entry) => entry.id)).size, 6);
+test("the roster contains seven distinct original machine-beasts", () => {
+  assert.equal(CHARACTERS.length, 7);
+  assert.equal(new Set(CHARACTERS.map((entry) => entry.id)).size, CHARACTERS.length);
   assert.ok(CHARACTERS.every((entry) => entry.hp > 0 && entry.hp <= 1700 && entry.damage > 0 && entry.speed > 0));
   assert.equal(new Set(CHARACTERS.map((entry) => entry.hp)).size, CHARACTERS.length);
   assert.equal(new Set(CHARACTERS.map((entry) => entry.damage)).size, CHARACTERS.length);
-  assert.equal(new Set(CHARACTERS.map((entry) => entry.shape)).size, 6);
-  assert.equal(new Set(CHARACTERS.map((entry) => entry.voicePitch)).size, 6);
+  assert.equal(new Set(CHARACTERS.map((entry) => entry.shape)).size, CHARACTERS.length);
+  assert.equal(new Set(CHARACTERS.map((entry) => entry.voicePitch)).size, CHARACTERS.length);
   assert.ok(CHARACTERS.every((entry) => Array.isArray(entry.voiceLines) && entry.voiceLines.length === 5));
   assert.equal(CHARACTERS.filter((entry) => entry.flight).length, 2);
-  assert.equal(new Set(CHARACTERS.map((entry) => entry.voiceLines.join("|"))).size, 6);
+  assert.equal(new Set(CHARACTERS.map((entry) => entry.voiceLines.join("|"))).size, CHARACTERS.length);
 });
 
 test("every fighter has four separately timed signature skills", () => {
