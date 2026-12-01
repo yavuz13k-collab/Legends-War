@@ -67,6 +67,17 @@ export const CHARACTERS = [
       {name:"Boşluk Yarığı",icon:"✧",damage:132,cooldown:29,range:6.8,effect:"beam"}
     ]
   }
+  ,{
+    id:"aydinlatici",name:"AYDINLATICI BÖCEK",rarity:"Efsanevi",unlockTrophies:null,hp:1360,damage:42,speed:3.55,color:"#e6bd45",accent:"#fff3a6",shape:"beetle",voicePitch:124,flight:false,
+    voiceLines:["Hedef kilitlendi!","Gökyüzü desteği geliyor!","Işıklar üzerimde!","Bombalar hazır!","Hava desteği!"],superShout:"FÜZELERİ GÖNDER!",
+    role:"Hava Desteği",description:"Başının üstündeki F-16 ile bomba bırakır; süperinde beş güçlü füze yollar.",
+    skills:[
+      {name:"F-16 Bombası",icon:"✈",damage:42,cooldown:1,range:5.7,effect:"airstrike"},
+      {name:"Kanat Desteği",icon:"➤",damage:55,cooldown:12,range:3.2,effect:"dash"},
+      {name:"Hedef İşaretle",icon:"◎",damage:70,cooldown:18,range:5.5,effect:"mark"},
+      {name:"Beşli Füze",icon:"🚀",damage:95,cooldown:27,range:7,effect:"missiles"}
+    ]
+  }
 ];
 
 
