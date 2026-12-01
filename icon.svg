@@ -1,18 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-<defs>
- <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#102b46"/><stop offset=".52" stop-color="#17223e"/><stop offset="1" stop-color="#351a3a"/></linearGradient>
- <linearGradient id="steel" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffffff"/><stop offset=".42" stop-color="#8ceeff"/><stop offset="1" stop-color="#3b91d0"/></linearGradient>
- <filter id="glow"><feGaussianBlur stdDeviation="5"/></filter>
-</defs>
-<rect x="3" y="3" width="122" height="122" rx="27" fill="url(#bg)" stroke="#8deaff" stroke-width="3"/>
-<circle cx="64" cy="64" r="48" fill="#56dfff" opacity=".18" filter="url(#glow)"/>
-<circle cx="64" cy="64" r="43" fill="none" stroke="#83dff2" stroke-opacity=".5" stroke-width="2"/>
-<path d="M28 95 79 24 88 31 45 105 35 108Z" fill="url(#steel)" stroke="#f2ffff" stroke-width="2"/>
-<path d="m76 25 20 17-9 8-19-17Z" fill="#d8fbff" stroke="#75dff5" stroke-width="2"/>
-<path d="m29 94 17 11-13 5-10-7Z" fill="#e8bb7e"/>
-<path d="M99 95 48 24 39 31 82 105 92 108Z" fill="url(#steel)" stroke="#f2ffff" stroke-width="2"/>
-<path d="m52 25-20 17 9 8 19-17Z" fill="#d8fbff" stroke="#75dff5" stroke-width="2"/>
-<path d="m99 94-17 11 13 5 10-7Z" fill="#e8bb7e"/>
-<circle cx="64" cy="64" r="10" fill="#15243d" stroke="#f3ffff" stroke-width="3"/>
-<path d="M64 52v24M52 64h24" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><defs><linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#29104b"/><stop offset=".55" stop-color="#100d2b"/><stop offset="1" stop-color="#050817"/></linearGradient><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".4" stop-color="#bd8cff"/><stop offset="1" stop-color="#6339bd"/></linearGradient><radialGradient id="c"><stop stop-color="#fff"/><stop offset=".4" stop-color="#f1c9ff"/><stop offset="1" stop-color="#9b4cff"/></radialGradient><filter id="x"><feGaussianBlur stdDeviation="4"/></filter></defs><rect width="128" height="128" rx="28" fill="url(#b)"/><circle cx="64" cy="60" r="46" fill="#a65aff" opacity=".3" filter="url(#x)"/><path d="M63 12 72 28 91 22 89 42 108 53 94 68 103 88 82 91 72 112 57 99 38 111 35 89 15 79 29 62 20 43 42 39 48 19Z" fill="none" stroke="#a77aff" stroke-width="2" opacity=".8"/><path d="M64 19c-19 0-32 13-32 31 0 13 7 22 15 29l-4 23 19-9 18 10 2-24c12-8 19-19 17-33-2-16-16-27-35-27Z" fill="url(#g)" stroke="#f6eaff" stroke-width="3"/><path d="M43 48 53 38 64 44 76 37 86 50 80 68 65 77 48 67Z" fill="#21133e" stroke="#e9d5ff" stroke-width="2"/><path d="M51 51 59 47 64 53 70 47 79 52 75 63 64 69 54 63Z" fill="url(#c)"/><path d="M54 55 60 53M69 53 75 55" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M47 76 34 89 40 96 54 85M78 77 92 88 86 96 72 86" fill="none" stroke="#e8d4ff" stroke-width="7" stroke-linecap="round"/><path d="M64 83c8 5 12 12 10 19l-7 7-4-7-8 4 2-11Z" fill="#8c55df" stroke="#f3eaff" stroke-width="2"/><path d="m64 13 5 11-5 8-5-8Z" fill="#fff"/></svg>
