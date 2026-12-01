@@ -130,12 +130,15 @@ test("low-power devices use a lighter canvas and stable frame cap",async()=>{
 });
 
 
-test("startup splash always reaches an enter button and has a recovery watchdog",async()=>{
+test("startup splash automatically enters the game without a button",async()=>{
   const game=await read("../src/game.js");
-  assert.match(game,/function initSplash\(\)[\s\S]*?const makeReady=\(\)=>/);
-  assert.match(game,/progressLabel\.textContent="ARENA HAZIR"/);
-  assert.match(game,/Splash watchdog recovered the loading screen/);
-  assert.match(game,/safeTimer\(makeReady,1600\)/);
+  const splash=game.slice(game.indexOf("function initSplash()"),game.indexOf("async function enterGame()"));
+  assert.match(splash,/progressLabel\.textContent="ARENA HAZIR"/);
+  assert.match(splash,/void enterGame\(\)/);
+  assert.match(splash,/Splash watchdog recovered the loading screen/);
+  assert.match(splash,/safeTimer\(makeReady,1600\)/);
+  assert.match(splash,/enterButton\.classList\.add\("hidden"\)/);
+  assert.doesNotMatch(splash,/enterButton\.classList\.remove\("hidden"\)/);
 });
 
 test("solo startup does not wait for an online socket connection",async()=>{
