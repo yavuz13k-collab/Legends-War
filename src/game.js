@@ -65,7 +65,8 @@ class BrowserRoomSocket {
     this.connected = false;
     this.handlers = new Map();
     this.pending = [];
-    const endpoint = new URL("/ws", window.location.href);
+    const serverOrigin = String(window.LEGEND_WARS_SERVER_URL || "").trim();
+    const endpoint = new URL("/ws", serverOrigin || window.location.href);
     endpoint.protocol = endpoint.protocol === "https:" ? "wss:" : "ws:";
     this.ws = new WebSocket(endpoint.href);
     this.ws.addEventListener("open", () => {
@@ -864,14 +865,23 @@ function getRenderedPlayers() {
 }
 function updateHud() {
   const players=getRenderedPlayers();
-  if(players.length<2)return;
   const mine=state.mode==="solo"?players[0]:players.find(p=>p.id===state.socket?.id);
-  const rival=state.mode==="solo"?players[1]:players.find(p=>p.id!==state.socket?.id);
-  if(!mine||!rival)return;
+  if(!mine)return;
+  const rivals=state.mode==="solo"
+    ?(players[1]?[players[1]]:[])
+    :players.filter(p=>p.id!==mine.id&&p.hp>0);
+  const rival=rivals.sort((a,b)=>
+    Math.hypot(mine.x-a.x,(mine.z-a.z)*1.6)-Math.hypot(mine.x-b.x,(mine.z-b.z)*1.6)
+  )[0]||null;
   const char=getCharacter(mine.characterId);
-  const enemy=getCharacter(rival.characterId);
+  const enemy=rival?getCharacter(rival.characterId):char;
+  const alive=state.mode==="online"
+    ?players.filter(player=>player.hp>0).length
+    :players.filter(player=>player.hp>0).length;
   $("player-label").textContent=profile.name.toUpperCase()+" · "+char.name;
-  $("enemy-label").textContent=(rival.name||"RIVAL").toUpperCase()+" · "+enemy.name;
+  $("enemy-label").textContent=state.mode==="online"
+    ?"KALAN: "+alive+" / "+(state.onlineRoom?.maxPlayers||10)
+    :(rival?(rival.name||"RAKİP").toUpperCase()+" · "+enemy.name:"RAKİP");
   $("player-portrait").textContent="";
   $("player-portrait").style.setProperty("--portrait-color",char.color);
   $("player-portrait").dataset.shape=char.shape;
@@ -879,14 +889,22 @@ function updateHud() {
   $("enemy-portrait").style.setProperty("--portrait-color",enemy.color);
   $("enemy-portrait").dataset.shape=enemy.shape;
   $("player-health").style.width=Math.max(0,mine.hp/mine.maxHp*100)+"%";
-  $("enemy-health").style.width=Math.max(0,rival.hp/rival.maxHp*100)+"%";
+  $("enemy-health").style.width=(state.mode==="online"
+    ?alive/Math.max(2,state.onlineRoom?.maxPlayers||10)*100
+    :rival?Math.max(0,rival.hp/rival.maxHp*100):0)+"%";
   $("player-hp-label").textContent=Math.ceil(mine.hp).toLocaleString()+" / "+mine.maxHp.toLocaleString();
-  $("enemy-hp-label").textContent=Math.ceil(rival.hp).toLocaleString()+" / "+rival.maxHp.toLocaleString();
+  $("enemy-hp-label").textContent=state.mode==="online"
+    ?(players.length+" / "+(state.onlineRoom?.maxPlayers||10)+" OYUNCU")
+    :rival?Math.ceil(rival.hp).toLocaleString()+" / "+rival.maxHp.toLocaleString():"";
   if($("match-time"))$("match-time").textContent="";
   const cooldowns=mine.cooldowns||[0,0,0,0];
-  cooldowns.forEach((value,index)=>{const node=$("cooldown-"+index);node.style.transform="scaleY("+Math.min(1,Math.max(0,value/(char.skills[index].cooldown||1)))+")";});
+  cooldowns.forEach((value,index)=>{
+    const node=$("cooldown-"+index);
+    node.style.transform="scaleY("+Math.min(1,Math.max(0,value/(char.skills[index].cooldown||1)))+")";
+  });
   $("heal-count").textContent=mine.healCharges??3;
 }
+
 function formatTime(seconds) {
   const value=Math.max(0,Math.ceil(seconds));
   return String(Math.floor(value/60)).padStart(2,"0")+":"+String(value%60).padStart(2,"0");
@@ -1206,15 +1224,32 @@ function connectSocket() {
     state.socket.on("connect",()=>{$("online-status").textContent=t("connected");});
     state.socket.on("connect_error",()=>{$("online-status").textContent=t("not_connected");});
     state.socket.on("room:created",({code})=>{
-      state.roomCode=code;$("created-code").textContent=code;$("room-code-box").classList.remove("hidden");$("online-status").textContent=t("room_created");
+      state.roomCode=code;
+      $("created-code").textContent=code;
+      $("room-code-box").classList.remove("hidden");
+      $("start-room-btn")?.classList.add("hidden");
+      $("online-status").textContent=t("room_created");
     });
-    state.socket.on("room:joined",({code})=>{state.roomCode=code;$("online-status").textContent=t("waiting");});
+    state.socket.on("room:joined",({code})=>{
+      state.roomCode=code;
+      $("online-status").textContent=t("waiting");
+    });
     state.socket.on("match:start",()=>{state.onlineMatchStarting=true;});
     state.socket.on("room:state",(room)=>{
       state.onlineRoom=room;
-      (room.players||[]).forEach((player)=>{player.guard=player.guarding===true;player.shieldUntil=player.shield?performance.now()+130:0;});
+      (room.players||[]).forEach((player)=>{
+        player.guard=player.guarding===true;
+        player.shieldUntil=player.shield?performance.now()+130:0;
+      });
+      const count=(room.players||[]).length;
+      const isHost=room.hostId===state.socket?.id;
+      const canStart=room.status==="waiting"&&isHost&&count>=2;
+      $("start-room-btn")?.classList.toggle("hidden",!canStart);
+      if($("start-room-btn"))$("start-room-btn").textContent="MAÇI BAŞLAT · "+count+"/10";
+      if(room.status==="waiting"&&state.screen!=="arena-screen"){
+        $("online-status").textContent="ODADA "+count+"/10 OYUNCU · "+(isHost?"En az 2 kişi olunca maçı başlatabilirsin.":"Oda kurucusunun maçı başlatması bekleniyor.");
+      }
       if(room.status==="playing"&&(state.screen!=="arena-screen"||state.mode!=="online"))startArena("online");
-      if(room.status==="waiting"&&state.screen!=="arena-screen")$("online-status").textContent=t("waiting");
       updateHud();
     });
     state.socket.on("combat:fx",onCombatFx);
@@ -1222,10 +1257,13 @@ function connectSocket() {
       if(!["😎","😂","👏","⚡","🔥","😈","💪"].includes(emoji))return;
       state.emoteBubbles.push({id:playerId,emoji,life:0,maxLife:1.8});
     });
-    state.socket.on("room:error",({message})=>{$("online-status").textContent=message||"Room error";if(state.screen==="arena-screen")showScreen("online-screen");});
+    state.socket.on("room:error",({message})=>{
+      $("online-status").textContent=message||"Room error";
+      if(state.screen==="arena-screen")showScreen("online-screen");
+    });
     state.socket.on("match:end",(data)=>{
       const won=data.winnerId===null?null:data.winnerId===state.socket.id;
-      finishMatch(won,data.reason||"knockout");
+      finishMatch(won,data.reason||"last-player");
     });
     state.socket.on("disconnect",()=>{$("online-status").textContent="Connection lost. Reconnecting…";});
   }
@@ -1243,6 +1281,12 @@ function joinRoom() {
   if(!/^\d{6}$/.test(code)){$("online-status").textContent=t("invalid_code");return;}
   $("online-status").textContent="Joining room…";
   socket.emit("room:join",{code,name:profile.name,characterId:profile.selected});
+}
+function startRoom() {
+  const socket=connectSocket();
+  if(!socket?.connected)return;
+  $("online-status").textContent="Maç başlatılıyor…";
+  socket.emit("room:start",{});
 }
 function sendOnlineInput(now) {
   if(!state.socket?.connected||state.onlineRoom?.status!=="playing")return;
@@ -1754,7 +1798,8 @@ function drawVfx(dt) {
 function renderGame(dt) {
   if(state.mode==="solo"&&state.localGame?.battleRoyale){drawBattleRoyale(performance.now());drawVfx(dt);return;}
   const players=getRenderedPlayers();
-  const centre=players.length===2?(players[0].x+players[1].x)/2:0;
+  const local=state.mode==="solo"?players[0]:players.find(player=>player.id===state.socket?.id);
+  const centre=state.mode==="solo"?(players.length===2?(players[0].x+players[1].x)/2:0):(local?.x||0);
   state.cameraX+=(centre-state.cameraX)*.08;
   let shakeX=0,shakeY=0;
   if(settings.shake&&state.cameraShake>.1){
@@ -1871,6 +1916,7 @@ function bindInterface() {
   $("online-btn").addEventListener("click",()=>{connectSocket();showScreen("online-screen");playSound("select");});
   $("create-room-btn").addEventListener("click",createRoom);
   $("join-room-btn").addEventListener("click",joinRoom);
+  $("start-room-btn")?.addEventListener("click",startRoom);
   $("leave-arena-btn").addEventListener("click",leaveArena);
   $("result-menu-btn").addEventListener("click",leaveArena);
   $("result-restart-btn")?.addEventListener("click",()=>{if(state.mode==="solo"){playSound("select");startArena("solo");}});
