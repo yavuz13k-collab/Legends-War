@@ -26,6 +26,16 @@ test("Cloudflare Worker supports hibernatable multiplayer WebSockets", async () 
   assert.doesNotMatch(worker, /setInterval\(/);
 });
 
+test("Cloudflare Worker supports 10-player rooms with host-controlled start and last-survivor finish", async () => {
+  const worker = await read("../worker.js");
+  assert.match(worker, /maxPlayers: 10/);
+  assert.match(worker, /room:start/);
+  assert.match(worker, /room\.players\.size >= \(room\.maxPlayers \|\| 10\)/);
+  assert.match(worker, /alive\.length <= 1/);
+  assert.match(worker, /last-player/);
+  assert.doesNotMatch(worker, /room\.players\.size !== 2/);
+});
+
 test("Cloudflare client fallback uses same-origin secure WebSockets", async () => {
   const game = await read("../src/game.js");
   assert.match(game, /class BrowserRoomSocket/);
