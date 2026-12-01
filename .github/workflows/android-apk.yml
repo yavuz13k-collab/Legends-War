@@ -60,11 +60,11 @@ jobs:
       - name: Generate Android project
         run: npx cap add android
 
-      - name: Apply Android network and backup hardening
-        run: node scripts/harden-android.mjs
-
       - name: Sync Capacitor Android project
         run: npx cap sync android
+
+      - name: Apply Android network, backup and character icon
+        run: node scripts/harden-android.mjs
 
       - name: Build debug APK
         working-directory: android
