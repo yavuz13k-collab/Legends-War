@@ -424,10 +424,9 @@ function initSplash() {
     appRoot?.classList.remove("hidden");
     return;
   }
-  if(!content||!progressBar||!progressLabel||!enterButton){
+  if(!content||!progressBar||!progressLabel){
     console.error("Splash loading controls are incomplete; opening the main menu.");
-    splash.classList.add("hidden");
-    appRoot.classList.remove("hidden");
+    void enterGame();
     return;
   }
 
@@ -440,9 +439,12 @@ function initSplash() {
     if(intro)intro.classList.add("hidden");
     progressBar.style.width="100%";
     progressLabel.textContent="ARENA HAZIR";
-    enterButton.disabled=false;
-    enterButton.classList.remove("hidden");
-    enterButton.setAttribute("aria-label","Oyuna gir");
+    if(enterButton){
+      enterButton.disabled=true;
+      enterButton.classList.add("hidden");
+    }
+    // Loading is complete: enter the game automatically without a tap.
+    void enterGame();
   };
   const safeTimer=(callback,delay)=>{
     return window.setTimeout(()=>{
@@ -459,8 +461,10 @@ function initSplash() {
     if(intro)intro.classList.add("hidden");
     content.classList.remove("hidden");
     progressBar.style.width="0%";
-    enterButton.classList.add("hidden");
-    enterButton.disabled=true;
+    if(enterButton){
+      enterButton.classList.add("hidden");
+      enterButton.disabled=true;
+    }
     progressLabel.textContent="Oyun hazırlanıyor · 0%";
     const checkpoints=[12,25,39,54,70,86,100];
     let index=0;
@@ -477,8 +481,11 @@ function initSplash() {
   };
 
   progressBar.style.width="0%";
-  enterButton.disabled=true;
-  enterButton.classList.add("hidden");
+  if(enterButton){
+    enterButton.disabled=true;
+    enterButton.classList.add("hidden");
+    enterButton.setAttribute("aria-hidden","true");
+  }
   content.classList.add("hidden");
   if(intro){
     intro.classList.remove("hidden","is-leaving","is-visible");
