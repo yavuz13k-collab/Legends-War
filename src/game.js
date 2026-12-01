@@ -395,6 +395,11 @@ function handleSocialAction(event){
   else if(action==="respond")state.socket?.emit("friends:respond",{userId,accept:button.dataset.accept==="true"});
   else state.socket?.emit(action==="block"?"friends:block":"friends:remove",{userId});
 }
+function setShopTab(tab){
+  const valid=["daily","crates","skins"].includes(tab)?tab:"daily";
+  document.querySelectorAll("[data-shop-tab]").forEach(button=>button.classList.toggle("active",button.dataset.shopTab===valid));
+  ["daily","crates","skins"].forEach(name=>$("lw-shop-"+name)?.classList.toggle("hidden",name!==valid));
+}
 function showScreen(id) {
   state.screen=id;
   document.querySelectorAll(".screen").forEach((screen)=>screen.classList.toggle("active",screen.id===id));
@@ -2161,7 +2166,13 @@ function bindInterface() {
     }
     $("emote-picker")?.classList.add("hidden");$("emote-toggle-btn")?.setAttribute("aria-expanded","false");
   }));
-  $("hamburger-btn")?.addEventListener("click",()=>$("quick-menu").classList.toggle("hidden"));
+  $("hamburger-btn")?.addEventListener("click",()=>{const menu=$("quick-menu");menu.classList.toggle("hidden");$("hamburger-btn").setAttribute("aria-expanded",String(!menu.classList.contains("hidden")));});
+  $("lw-profile-open")?.addEventListener("click",()=>showScreen("profile-screen"));
+  $("lw-shop-open")?.addEventListener("click",()=>{const modal=$("lw-shop-modal");modal?.classList.remove("hidden");setShopTab("daily");});
+  $("lw-shop-close")?.addEventListener("click",()=>$("lw-shop-modal")?.classList.add("hidden"));
+  $("lw-shop-modal")?.addEventListener("click",event=>{if(event.target===$("lw-shop-modal"))$("lw-shop-modal").classList.add("hidden");});
+  document.querySelectorAll("[data-shop-tab]").forEach(button=>button.addEventListener("click",()=>setShopTab(button.dataset.shopTab)));
+  $("lw-shop-daily-claim")?.addEventListener("click",()=>{claimDailyGift();$("lw-shop-daily-status").textContent=$("daily-gift-status")?.textContent||"Günlük ödül kontrol edildi.";});
   $("install-app-btn")?.addEventListener("click",async()=>{
     if(window.__legendWarsInstallPrompt){window.__legendWarsInstallPrompt.prompt();await window.__legendWarsInstallPrompt.userChoice;window.__legendWarsInstallPrompt=null;return;}
     const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);

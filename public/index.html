@@ -4,6 +4,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#08070d">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https: wss:; font-src 'self' data:; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icon.svg">
   <link rel="icon" type="image/svg+xml" href="/icon.svg">
   <meta name="description" content="Legend Wars - original 2.5D stick-fighter arena battles.">
   <title>Legend Wars</title>
@@ -13,7 +19,7 @@
   <section id="splash-screen" class="splash-screen" aria-label="Legend Wars loading">
     <div class="splash-runes"></div>
     <div class="splash-spotlight"></div>
-    <div id="splash-intro" class="splash-intro hidden" aria-live="polite"><span class="intro-word intro-word-main" aria-label="EĞLENCESİNE"><i>E</i><i>Ğ</i><i>L</i><i>E</i><i>N</i><i>C</i><i>E</i><i>S</i><i>İ</i><i>N</i><i>E</i></span><span class="intro-word intro-word-smile">:D</span></div>
+    <div id="splash-intro" class="splash-intro hidden" aria-live="polite"><span class="intro-word intro-word-main" aria-label="EĞLENCESİNE">EĞLENCESİNE</span><span class="intro-word intro-word-smile">:D</span></div>
     <svg class="splash-stickman splash-stickman-one" viewBox="0 0 100 240" aria-hidden="true">
       <circle cx="50" cy="25" r="15" fill="#101722" stroke="currentColor" stroke-width="4"/>
       <path d="M50 42 L50 125 M50 61 L19 94 M50 61 L82 88 M50 125 L27 207 M50 125 L76 207" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
@@ -34,65 +40,49 @@
     <div class="splash-version">ORIGINAL CREATURE COMBAT · PREVIEW 0.2</div>
   </section>
 
-  <div id="app-root" class="app-root hidden">
-    <header class="topbar">
-      <a class="brand" href="#" aria-label="Legend Wars home">
-        <span class="brand-mark">LW</span><span>LEGEND <b>WARS</b></span>
-      </a>
-      <div class="top-profile">
-        <button id="profile-button" class="profile-avatar" title="Profile"><span id="profile-avatar">◈</span></button>
-        <div class="profile-details">
-          <strong id="profile-name">RiftRunner</strong>
-          <span><b id="level-badge">LV 1</b> <i class="mini-xp"><i id="xp-fill"></i></i> <small id="xp-label">0 / 100 XP</small></span>
-        </div>
-        <div class="top-currency"><span>🪙</span><b id="coin-count">0</b><small>ALTIN</small></div>
-        <div class="top-gems"><span>◆</span><b id="gem-count">0</b><small>ELMAS</small></div>
-        <button class="top-trophies" data-screen="trophies-screen" aria-label="Kupa yolu"><span>🏆</span><b id="trophy-count">0</b><small>KUPA</small><i id="top-trophy-alert" class="reward-alert hidden">!</i></button>
-        <button id="hamburger-btn" class="hamburger-btn" aria-label="Menüyü aç" aria-expanded="false"><i></i><i></i><i></i></button>
+  <section id="profile-setup" class="profile-setup hidden" role="dialog" aria-modal="true" aria-labelledby="setup-title">
+    <div class="setup-card">
+      <div class="setup-emblem">✦</div><p class="eyebrow">LEGEND WARS · OYUNCU KİMLİĞİ</p>
+      <h2 id="setup-title">SAVAŞÇINI TANIYALIM</h2><p class="muted">Profilini oluştur. Bu bilgiler şu an yalnızca bu cihazda saklanır.</p>
+      <label class="field-label">PROFİL SİMGESİNİ SEÇ</label>
+      <div id="setup-avatar-picker" class="setup-avatars">
+        <button type="button" data-avatar="⚔" aria-label="Kılıç">⚔</button><button type="button" data-avatar="🔥" aria-label="Alev">🔥</button><button type="button" data-avatar="❄" aria-label="Buz">❄</button><button type="button" data-avatar="👑" aria-label="Taç">👑</button><button type="button" data-avatar="☄" aria-label="Kuyruklu yıldız">☄</button><button type="button" data-avatar="🐉" aria-label="Ejderha">🐉</button>
       </div>
+      <label class="field-label" for="setup-name">OYUNCU ADINI YAZ</label><input id="setup-name" maxlength="16" autocomplete="nickname" placeholder="Örn. ShadowX">
+      <div class="setup-google"><div><b>Google hesabını bağla</b><small>İlerlemeyi cihazlar arasında eşitlemek için (isteğe bağlı).</small></div><button id="setup-google-btn" type="button" class="secondary-btn">G GOOGLE</button></div>
+      <p id="setup-google-note" class="muted setup-note">Google ile giriş henüz yapılandırılmadı. Şimdilik profilin cihazında kalır.</p>
+      <button id="setup-finish" class="primary-btn setup-finish" type="button">PROFİLİ OLUŞTUR <span>→</span></button><p id="setup-status" class="status-message" role="status"></p>
+      <small class="setup-privacy">Gerçek adını, doğum tarihini veya e-posta adresini paylaşma. Takma ad kullan.</small>
+    </div>
+  </section>
+
+  <div id="app-root" class="app-root hidden">
+    <header class="topbar lw-topbar">
+      <a class="brand" href="#" aria-label="Legend Wars"><span class="brand-mark">LW</span><span>LEGEND <b>WARS</b></span></a>
+      <div class="top-profile lw-top-profile"><button id="hamburger-btn" class="hamburger-btn" aria-label="Menüyü aç" aria-expanded="false"><i></i><i></i><i></i></button></div>
       <nav id="quick-menu" class="quick-menu hidden" aria-label="Hızlı menü">
-        <button data-screen="settings-screen">⚙ AYARLAR</button>
-        <button data-screen="leaderboard-screen">🏆 LİDERLİK TABLOSU</button>
-        <button data-screen="account-status-screen">◉ HESAP DURUMU</button>
+        <button data-screen="settings-screen">⚙ AYARLAR</button><button data-screen="leaderboard-screen">🏆 LİDERLİK TABLOSU</button>
+        <button data-screen="account-status-screen">◉ HESAP DURUMU</button><button id="install-app-btn" type="button">⬇ UYGULAMAYI YÜKLE</button>
       </nav>
     </header>
 
     <main class="main-content">
       <section class="screen active" id="menu-screen">
-        <div class="home-dashboard">
-          <section class="home-main-stage">
-            <div class="home-stage-heading">
-              <div><p class="eyebrow">LEGEND WARS ARENA</p><h2>ARENA'YA <span>HAZIR MISIN?</span></h2><p class="home-subtitle">Savaşçını seç, haritanı belirle ve arenaya çık.</p></div>
-              <button class="hero-change-btn" data-screen="characters-screen">SAVAŞÇI DEĞİŞTİR ↗</button>
-            </div>
-            <div class="home-hero-display">
-              <div class="hero-backdrop"><div class="hero-halo"></div><div class="hero-floor"></div><div id="home-hero-visual" class="home-hero-visual"></div></div>
-              <div class="home-hero-info"><span class="hero-label">SEÇİLİ SAVAŞÇI</span><h3 id="home-hero-name">MIZU</h3><p id="home-hero-role">DALGIÇ</p><div class="home-hero-stats"><span>CAN <b id="home-hero-hp">1420</b></span><span>GÜÇ <b id="home-hero-damage">10</b></span><span>HIZ <b id="home-hero-speed">3.70</b></span></div></div>
-            </div>
-            <div class="home-play-row">
-              <button id="solo-btn" class="primary-btn home-play-btn"><span class="menu-button-icon" aria-hidden="true">⚔</span><span data-i18n="solo_play">TEK OYUNCULU</span><b>▶</b></button>
-              <button id="online-btn" class="secondary-btn home-online-btn"><span class="menu-button-icon" aria-hidden="true">◉</span><span data-i18n="online_play">ARKADAŞINLA OYNA</span><b>⌁</b></button>
-              <button class="map-open-btn" data-screen="maps-screen"><span class="menu-button-icon" aria-hidden="true">⌖</span><b id="home-map-name">ABYSS REEF</b><small>HARİTA SEÇ</small></button>
-            </div>
-          </section>
-          <aside class="home-side-panel">
-            <button class="home-trophy-card" data-screen="trophies-screen">
-              <span class="home-trophy-icon">🏆</span><span class="home-trophy-copy"><small>KUPA YOLU</small><b><span id="home-trophy-count">0</span> KUPA</b><i class="home-trophy-track"><i id="home-trophy-progress"></i></i><em id="home-trophy-next">İlk ödüle doğru</em></span><i id="home-trophy-alert" class="reward-alert hidden">!</i><strong>›</strong>
-            </button>
-            <button class="daily-gift-card" id="daily-gift-button">GÜNLÜK HEDİYEYİ AL</button><p id="daily-gift-status" class="daily-gift-status">Her gün farklı bir oyun içi hediye.</p><div class="home-resource-card"><div><small>TOPLAM İLERLEME</small><b id="home-level">SEVİYE 1</b></div><div class="home-xp-track"><i id="home-xp-progress"></i></div><p><span id="home-xp-label">0 / 100 XP</span><span id="home-match-count">0 MAÇ</span></p></div>
-            <div class="home-shortcut-grid">
-              <button class="home-shortcut" data-screen="characters-screen"><span>⚔</span><b>SAVAŞÇILAR</b><small>Karakter seç</small></button>
-              <button class="home-shortcut" data-screen="shop-screen"><span>✨</span><b>KOSTÜM DÜKKÂNI</b><small>Görünüşleri aç</small></button>
-              <button class="home-shortcut" data-screen="crates-screen"><span>🎁</span><b>KASALAR</b><small>Ödüllerini aç</small><i id="crate-shortcut-alert" class="reward-alert hidden">!</i></button>
-              <button class="home-shortcut" data-screen="pass-screen"><span>⭐</span><b>XP ÖDÜLLERİ</b><small>İlerlemeni gör</small><i id="pass-shortcut-alert" class="reward-alert hidden">!</i></button>
-            </div>
-            <div class="home-bottom-links">
-              <button data-screen="friends-screen"><span aria-hidden="true">♧</span> ARKADAŞLAR</button><button data-screen="settings-screen"><span aria-hidden="true">⚙</span> AYARLAR</button><button data-screen="how-screen"><span aria-hidden="true">⌘</span> KONTROLLER</button>
-            </div>
-          </aside>
-        </div>
+        <div class="lw-home-controls"><button class="lw-fighter-select" data-screen="characters-screen">⚔ LEGEND SAVAŞÇI SEÇ</button><button id="lw-shop-open" class="lw-shop-open">🛒 DÜKKÂN</button></div>
+        <div class="home-dashboard"><section class="home-main-stage">
+          <div class="home-hero-display"><div class="hero-backdrop"><div class="hero-halo"></div><div class="hero-floor"></div><div id="home-hero-visual" class="home-hero-visual"></div></div><div class="home-hero-trophy"><span>🏆</span><b id="home-selected-trophies">0</b></div></div>
+          <div class="home-play-row"><button id="solo-btn" class="primary-btn home-play-btn"><span class="menu-button-icon">⚔</span><span data-i18n="solo_play">TEK OYUNCULU</span><b>▶</b></button><button id="online-btn" class="secondary-btn home-online-btn"><span class="menu-button-icon">◉</span><span data-i18n="online_play">ARKADAŞINLA OYNA</span><b>⌁</b></button><button class="map-open-btn" data-screen="maps-screen"><span class="menu-button-icon">⌖</span><b id="home-map-name">ABYSS REEF</b><small>HARİTA SEÇ</small></button></div>
+        </section></div>
+        <div class="lw-home-profile"><button id="lw-profile-open" aria-label="Profil"><span id="profile-avatar">◈</span><b id="profile-name">RiftRunner</b></button><button class="lw-home-trophies" data-screen="trophies-screen">🏆 <b id="trophy-count">0</b> KUPA</button><span class="lw-home-level"><b id="level-badge">LV 1</b> · <span id="xp-label">0 / 100 XP</span></span><span class="lw-home-coins">🪙 <b id="coin-count">0</b>　◆ <b id="gem-count">0</b></span></div>
+        <section id="lw-shop-modal" class="lw-shop-modal hidden" role="dialog" aria-modal="true" aria-labelledby="lw-shop-title">
+          <div class="lw-shop-card"><div class="lw-shop-heading"><h2 id="lw-shop-title">DÜKKÂN</h2><button id="lw-shop-close" aria-label="Kapat">✕</button></div>
+            <div class="lw-shop-tabs"><button class="active" data-shop-tab="daily">🎁 GÜNLÜK HEDİYELER</button><button data-shop-tab="crates">📦 KASALAR</button><button data-shop-tab="skins">🎭 KOSTÜMLER</button></div>
+            <div id="lw-shop-daily" class="lw-shop-panel"><div class="lw-daily-art">🎁</div><h3>GÜNLÜK HEDİYE</h3><p>Her gün giriş yap, ücretsiz oyun içi ödülünü al.</p><button id="lw-shop-daily-claim" class="primary-btn">GÜNLÜK HEDİYEYİ AL</button><p id="lw-shop-daily-status" class="status-message" role="status"></p></div>
+            <div id="lw-shop-crates" class="lw-shop-panel hidden"><div class="lw-daily-art">📦</div><h3>KASA ODASI</h3><p>Kazandığın kasaları aç ve ödüllerini topla.</p><button class="primary-btn" data-screen="crates-screen">KASALARI AÇ</button></div>
+            <div id="lw-shop-skins" class="lw-shop-panel hidden"><div class="lw-daily-art">🎭</div><h3>KOSTÜMLER</h3><p>Savaşçılarının görünümünü değiştir.</p><button class="primary-btn" data-screen="shop-screen">KOSTÜMLERİ GÖR</button></div>
+          </div>
+        </section>
       </section>
-
       <section class="screen panel-screen" id="profile-screen">
         <button class="back-btn" data-screen="menu-screen">← <span data-i18n="back">BACK</span></button>
         <div class="panel-card">
@@ -118,9 +108,10 @@
           <input id="player-name" maxlength="16" autocomplete="nickname">
           <label class="field-label" for="room-code" data-i18n="room_code">ROOM CODE</label>
           <input id="room-code" inputmode="numeric" maxlength="6" placeholder="000000">
+          <button class="primary-btn quick-match-btn" id="quick-match-btn" type="button"><span>⚡</span> HIZLI EŞLEŞTİRME</button>
           <div class="stack-buttons">
-            <button class="primary-btn" id="create-room-btn" data-i18n="create_room">CREATE ROOM</button>
-            <button class="secondary-btn" id="join-room-btn" data-i18n="join_room">JOIN ROOM</button>
+            <button class="secondary-btn" id="create-room-btn" data-i18n="create_room">CREATE PRIVATE ROOM</button>
+            <button class="secondary-btn" id="join-room-btn" data-i18n="join_room">JOIN WITH CODE</button>
           </div>
           <p class="status-message" id="online-status" role="status">Connecting to arena server…</p>
           <div class="room-code-box hidden" id="room-code-box"><small data-i18n="share_code">SHARE THIS CODE</small><strong id="created-code">------</strong><button class="copy-btn" id="copy-code-btn" data-i18n="copy_code">COPY CODE</button></div>
@@ -165,8 +156,9 @@
 
       <section class="screen panel-screen" id="shop-screen">
         <button class="back-btn" data-screen="menu-screen">← GERİ</button>
-        <div class="section-heading"><div><p class="eyebrow">GÖRÜNÜŞ ATÖLYESİ</p><h2>KOSTÜM DÜKKÂNI</h2></div><span class="count-pill">SADECE OYUN İÇİ ÖDÜL</span></div>
-        <p class="muted">Altın ve maçlardan kazandığın elmaslarla savaşçının görünüşünü değiştir. Gerçek para veya ödeme yok.</p>
+        <div class="section-heading"><div><p class="eyebrow">SAVAŞÇI PAZARI</p><h2>DÜKKÂN</h2></div><span class="count-pill">SADECE OYUN İÇİ ÖDÜL</span></div>
+        <p class="muted">Kostümlerini, özel görünümleri ve günlük ödüllerini burada bul. Alışveriş yalnızca oyun içi parayla yapılır.</p>
+        <div class="shop-daily-gift"><span>🎁</span><div><b>GÜNLÜK HEDİYE</b><small>Her gün ücretsiz altın ve ödül kazan.</small></div><button id="shop-daily-gift-button" class="secondary-btn" type="button">HEDİYEYİ AL</button></div><button id="daily-gift-button" class="hidden" type="button" aria-hidden="true" tabindex="-1"></button><p id="daily-gift-status" class="hidden" aria-hidden="true"></p>
         <div id="shop-grid" class="shop-grid"></div>
         <div id="skin-equip-panel" class="skin-equip-panel hidden"><b id="skin-equip-title">Bu kostümü hangi savaşçıya giydirmek istiyorsun?</b><select id="skin-equip-character"></select><div><button id="confirm-skin-equip" class="primary-btn">BU SAVAŞÇIYA GİYDİR</button><button id="cancel-skin-equip" class="secondary-btn">VAZGEÇ</button></div></div>
         <p id="shop-status" class="status-message" role="status"></p>
@@ -175,10 +167,16 @@
       <section class="screen panel-screen" id="friends-screen">
         <button class="back-btn" data-screen="menu-screen">← <span data-i18n="back">BACK</span></button>
         <div class="panel-card"><p class="eyebrow">SOCIAL GATE</p><h2 data-i18n="friends">FRIENDS</h2>
-          <p class="muted" data-i18n="friends_note">Friend search, requests, block and report tools need persistent online player accounts. They are not active in this preview yet.</p>
-          <label class="field-label" for="friend-name" data-i18n="friend_name">FRIEND USERNAME</label>
-          <input id="friend-name" maxlength="16" placeholder="Player name" disabled>
-          <button class="secondary-btn" disabled data-i18n="friends_coming">ONLINE FRIENDS — COMING NEXT</button>
+          <p class="muted">Oyuncu adını ara, arkadaşlık isteği gönder ve gelen istekleri yönet. Gerçek adını veya e-postanı paylaşma.</p>
+          <div class="friend-search-row"><input id="friend-name" maxlength="16" placeholder="Oyuncu adını ara (en az 3 harf)" autocomplete="off"><button id="friend-search-btn" class="secondary-btn" type="button">ARA</button></div>
+          <p id="friends-status" class="status-message" role="status">Arkadaş listesi sunucuya bağlanınca yüklenir.</p>
+          <div class="friends-columns">
+            <section><h3>ARKADAŞLAR <span id="friends-count">0</span></h3><div id="friends-list" class="social-list"></div></section>
+            <section><h3>GELEN İSTEKLER <span id="friends-incoming-count">0</span></h3><div id="friends-incoming" class="social-list"></div></section>
+            <section><h3>GÖNDERİLEN İSTEKLER</h3><div id="friends-outgoing" class="social-list"></div></section>
+            <section><h3>OYUNCU ARAMA SONUÇLARI</h3><div id="friends-search-results" class="social-list"></div></section>
+          </div>
+          <small class="setup-privacy">Arkadaşlık sistemi oyun içi takma ad ve rastgele oyuncu kimliği kullanır. Sohbet veya kişisel bilgi paylaşımı bulunmaz. İstemediğin oyuncuları engelleyebilirsin.</small>
         </div>
       </section>
 
@@ -187,6 +185,8 @@
         <div class="panel-card settings-card"><p class="eyebrow">GAME OPTIONS</p><h2 data-i18n="settings">SETTINGS</h2>
           <label class="setting-row"><span><b data-i18n="language">LANGUAGE</b><small data-i18n="language_desc">Interface language</small></span><select id="language-select"><option value="en">English</option><option value="tr">Türkçe</option><option value="es">Español</option><option value="de">Deutsch</option><option value="fr">Français</option></select></label>
           <label class="setting-row"><span><b data-i18n="graphics">GRAPHICS QUALITY</b><small data-i18n="graphics_desc">Lower settings help older devices</small></span><select id="graphics-select"><option value="low" data-i18n="low">Low</option><option value="medium" selected data-i18n="medium">Medium</option><option value="high" data-i18n="high">High</option></select></label>
+          <label class="setting-row"><span><b data-i18n="render_resolution">OYUN İÇİ GÖRÜNTÜ ÇÖZÜNÜRLÜĞÜ</b><small data-i18n="render_resolution_desc">Otomatik önerilir; cihaz ekranını değiştirmez</small></span><select id="render-resolution-select"><option value="auto">Otomatik</option><option value="960x540">960 × 540</option><option value="1280x720">1280 × 720</option><option value="1366x768">1366 × 768</option></select></label>
+          <label class="setting-row"><span><b data-i18n="performance_mode">AKICILIK MODU</b><small data-i18n="performance_mode_desc">Efekt ve çizim yükünü azaltır</small></span><input type="checkbox" id="performance-toggle" checked></label>
           <label class="setting-row"><span><b data-i18n="effects">EFFECT INTENSITY</b><small data-i18n="effects_desc">Keep at least basic hit feedback</small></span><select id="effects-select"><option value="low" data-i18n="low">Low</option><option value="medium" selected data-i18n="medium">Medium</option><option value="high" data-i18n="high">High</option></select></label>
           <label class="setting-row"><span><b data-i18n="sound">SOUND EFFECTS</b><small data-i18n="sound_desc">Original synthesized game sounds</small></span><input type="checkbox" id="sound-toggle" checked></label>
           <label class="setting-row"><span><b data-i18n="music">AMBIENT MUSIC</b><small data-i18n="music_desc">Quiet generated arena ambience</small></span><input type="checkbox" id="music-toggle"></label>
@@ -201,7 +201,7 @@
         <button class="back-btn" data-screen="menu-screen">← GERİ</button>
         <div class="panel-card leaderboard-card"><p class="eyebrow">EN İYİ SAVAŞÇILAR</p><h2>LİDERLİK TABLOSU</h2>
           <div class="leaderboard-tabs"><button class="active" data-board="country">ÜLKE SIRALAMASI</button><button data-board="world">DÜNYA SIRALAMASI</button></div>
-          <p id="leaderboard-message" class="muted">Ülke sıralaması, oyuncu hesapları ve çevrimiçi skor veritabanı bağlandığında gösterilecek.</p>
+          <p id="leaderboard-message" class="muted">Sıralama sunucudan yüklenir.</p><div id="leaderboard-list" class="leaderboard-list" aria-live="polite"></div>
         </div>
       </section>
       <section class="screen panel-screen" id="account-status-screen">
@@ -277,8 +277,11 @@
         <p class="arena-map-label" id="arena-map-label"></p>
       </section>
     </main>
-    <footer class="site-footer"><span>LEGEND WARS</span><span>ORIGINAL MACHINE-BEAST COMBAT</span><button data-screen="how-screen" data-i18n="controls_title">CONTROLS</button></footer>
+    <footer class="site-footer"><span>LEGEND WARS</span><span>ORIGINAL MACHINE-BEAST COMBAT</span><a href="/download.html">OYUNU İNDİR</a><button data-screen="how-screen" data-i18n="controls_title">CONTROLS</button></footer>
   </div>
+
+  <script src="/runtime-config.js"></script>
   <script type="module" src="/src/game.js"></script>
+<script src="/pwa-register.js" defer></script>
 </body>
 </html>

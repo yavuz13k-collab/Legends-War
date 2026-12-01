@@ -1142,3 +1142,43 @@ body{position:fixed;inset:0}
  #menu-screen .home-bottom-links{grid-column:1/-1;grid-template-columns:repeat(3,minmax(0,1fr))}
  #menu-screen .home-hero-visual{width:60%}
 }
+
+/* Legend Wars redesigned home */
+.lw-topbar{position:relative;z-index:40;min-height:54px;display:flex;align-items:center;justify-content:space-between;padding:5px clamp(12px,3vw,34px)}
+.lw-top-profile{margin-left:auto;display:flex;align-items:center}
+.lw-top-profile .hamburger-btn{width:46px;height:42px;border:1px solid #67808c;border-radius:12px;background:linear-gradient(145deg,#263d4a,#101b26);display:flex;flex-direction:column;justify-content:center;gap:5px;padding:10px}
+.lw-top-profile .hamburger-btn i{display:block;width:100%;height:2px;background:#f3f8fa;border-radius:4px}
+.lw-home-controls{position:absolute;z-index:12;top:12px;left:clamp(10px,3vw,34px);right:clamp(10px,3vw,34px);display:flex;align-items:flex-start;justify-content:space-between;pointer-events:none}
+.lw-home-controls button{pointer-events:auto;border:1px solid #7693a3;border-radius:12px;background:linear-gradient(145deg,#304c5b,#172a38);box-shadow:0 7px 18px #0008;color:#fff;font-weight:900;padding:12px 17px;min-height:46px;font-size:clamp(12px,1.3vw,15px)}
+.lw-home-controls .lw-shop-open{position:absolute;left:50%;transform:translateX(-50%);min-width:150px;background:linear-gradient(145deg,#a56d32,#593a24);border-color:#e4b86c}
+#menu-screen .home-dashboard{height:100%;min-height:0;display:flex;align-items:stretch;justify-content:center;padding:0!important}
+#menu-screen .home-main-stage{width:min(100%,1050px);height:100%;min-height:0;display:flex;flex-direction:column;justify-content:flex-end;padding:62px 20px 78px}
+#menu-screen .home-hero-display{flex:1;min-height:0;max-height:calc(100% - 100px);width:100%;margin:0 auto}
+#menu-screen .home-hero-visual{max-height:100%;height:100%;display:flex;align-items:center;justify-content:center}
+#menu-screen .home-hero-visual svg{height:min(54vh,430px);max-width:100%;width:auto}
+#menu-screen .home-play-row{width:min(100%,820px);margin:10px auto 0;display:grid;grid-template-columns:1fr 1fr .72fr;gap:10px}
+.lw-home-profile{position:absolute;z-index:10;left:clamp(10px,3vw,34px);bottom:clamp(12px,2.5vh,26px);display:flex;align-items:center;gap:8px;flex-wrap:wrap;max-width:min(90vw,560px);padding:9px 12px;border:1px solid #5d7887;border-radius:14px;background:#0b1721ef;box-shadow:0 8px 24px #0008;font-size:12px}
+.lw-home-profile button{border:0;background:transparent;color:#f5f8fa;display:flex;align-items:center;gap:7px;font-weight:900}
+.lw-home-profile #profile-avatar{font-size:20px;color:#f0cb79}.lw-home-profile .lw-home-trophies{padding:6px 9px;border-radius:9px;background:#27394a}
+.lw-home-level,.lw-home-coins{color:#c6d6dc;font-size:11px}
+.lw-shop-modal{position:fixed;z-index:80;inset:0;display:grid;place-items:center;padding:16px;background:#03070bd9;backdrop-filter:blur(8px)}
+.lw-shop-card{width:min(560px,96vw);max-height:min(82dvh,650px);overflow:auto;padding:clamp(16px,3vw,26px);border:1px solid #718d9b;border-radius:20px;background:linear-gradient(155deg,#1d3543,#0c1722 75%);box-shadow:0 24px 80px #000b}
+.lw-shop-heading{display:flex;align-items:center;justify-content:space-between}.lw-shop-heading h2{margin:0;font-size:clamp(23px,4vw,32px)}
+.lw-shop-heading>button{width:38px;height:38px;border:1px solid #6d8593;border-radius:10px;background:#253b49;font-size:18px}
+.lw-shop-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:18px 0}
+.lw-shop-tabs button{min-height:54px;padding:7px 5px;border:1px solid #476171;border-radius:10px;background:#122432;color:#dcebf0;font-weight:900;font-size:clamp(9px,2vw,12px)}
+.lw-shop-tabs button.active{background:linear-gradient(145deg,#8d6034,#4c3325);border-color:#e8c47a;color:white}
+.lw-shop-panel{text-align:center;padding:14px 8px 6px}.lw-shop-panel h3{margin:8px 0;font-size:22px}.lw-shop-panel p{color:#b9cbd2}
+.lw-daily-art{width:92px;height:92px;margin:5px auto 12px;display:grid;place-items:center;border-radius:24px;background:radial-gradient(circle,#ffe5a1,#a46b35 70%);font-size:52px;box-shadow:0 0 35px #f5b75c55}
+.lw-shop-panel .primary-btn{min-width:min(280px,90%)}
+#menu-screen .home-side-panel,#menu-screen .home-stage-heading{display:none!important}
+#menu-screen .home-hero-trophy{position:absolute;right:clamp(12px,4vw,44px);top:70px}
+@media(max-width:680px){
+.lw-topbar{min-height:46px;padding:3px 10px}.lw-topbar .brand{font-size:12px}.lw-top-profile .hamburger-btn{width:40px;height:38px}
+.lw-home-controls{top:7px;left:8px;right:8px}.lw-home-controls button{min-height:42px;padding:9px 10px;font-size:10px;border-radius:10px}.lw-home-controls .lw-shop-open{min-width:110px}
+#menu-screen .home-main-stage{padding:56px 7px 100px}#menu-screen .home-hero-display{max-height:calc(100% - 92px)}
+#menu-screen .home-hero-visual svg{height:min(44vh,330px);max-width:86vw}
+#menu-screen .home-play-row{grid-template-columns:1fr 1fr;gap:6px;margin-top:5px}#menu-screen .map-open-btn{grid-column:1/-1;min-height:38px}
+.lw-home-profile{left:8px;right:8px;bottom:8px;max-width:none;gap:6px;padding:7px 9px;justify-content:space-between}.lw-home-profile .lw-home-coins{display:none}
+.lw-shop-card{max-height:88dvh;padding:14px;border-radius:16px}.lw-shop-tabs button{min-height:50px}}
+@media(orientation:landscape) and (max-height:560px){#menu-screen .home-main-stage{padding:48px 12px 56px}#menu-screen .home-hero-visual svg{height:min(47vh,260px)}.lw-home-profile{bottom:5px;left:8px;padding:5px 8px}.lw-home-controls{top:4px}}

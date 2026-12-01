@@ -40,6 +40,7 @@ function loadProfile() {
   return {
     ...fallback,...value,
     name:sanitizeName(value.name)||fallback.name,
+    countryCode:"TR",
     unlocked,ownedSkins,characterSkins,characterTrophies,
     trophies:Object.values(characterTrophies).reduce((sum,n)=>sum+n,0),
     selected:unlocked.includes(selectedId)?selectedId:"mizu",
@@ -53,8 +54,8 @@ const settings=normalizeSettings(loadJson(SETTINGS_KEY,{}));
 
 const state={
   profile,settings,screen:"menu-screen",keys:new Set(),held:new Set(),stick:{x:0,z:0},pendingSkill:-1,pendingHeal:false,pendingJump:false,
-  socket:null,roomCode:"",onlineRoom:null,mode:"solo",localGame:null,resultShown:false,lastFrame:performance.now(),
-  cameraShake:0,hitStopUntil:0,vfx:[],floatingTexts:[],animations:Object.create(null),audio:null,ambient:null,lastNetworkSend:0,matchIntroUntil:0,
+  socket:null,roomCode:"",onlineRoom:null,mode:"solo",localGame:null,resultShown:false,lastFrame:performance.now(),socialHeartbeat:null,profileReady:false,
+  cameraShake:0,hitStopUntil:0,vfx:[],floatingTexts:[],animations:Object.create(null),comboIndex:Object.create(null),audio:null,ambient:null,lastNetworkSend:0,matchIntroUntil:0,
   joystickPointer:null,buttonPointers:new Map(),renderPositions:Object.create(null),currentMap:MAPS[0],lastRender:0,onlineAttackCd:0,onlineSuperCharge:null,voiceCooldowns:Object.create(null),voiceLineTimes:Object.create(null),superOwnerId:null,pendingSkinId:null,rebindAction:null,emoteBubbles:[]
 };
 
@@ -65,35 +66,78 @@ class BrowserRoomSocket {
     this.connected = false;
     this.handlers = new Map();
     this.pending = [];
-    const endpoint = new URL("/ws", window.location.href);
+    // Retry transient mobile-network drops with a capped backoff.
+    this.retryDelay = 1000;
+    this.retryTimer = null;
+    this.closedByUser = false;
+    const serverOrigin = window.LEGEND_WARS_SERVER_URL || window.location.href;
+    const endpoint = new URL("/ws", serverOrigin);
     endpoint.protocol = endpoint.protocol === "https:" ? "wss:" : "ws:";
-    this.ws = new WebSocket(endpoint.href);
-    this.ws.addEventListener("open", () => {
-      this.connected = true;
-      for (const packet of this.pending.splice(0)) this.ws.send(packet);
-    });
-    this.ws.addEventListener("message", (message) => {
-      try {
-        const packet = JSON.parse(message.data);
-        if (packet.event === "connect") this.id = packet.data?.id || null;
-        this.dispatch(packet.event, packet.data);
-      } catch {
-        this.dispatch("connect_error", new Error("Invalid arena server message."));
+    this.endpoint = endpoint.href;
+    this.open();
+  }
+
+  open() {
+    if (this.closedByUser) return;
+    try {
+      this.ws = new WebSocket(this.endpoint);
+      this.ws.addEventListener("open", () => {
+        this.connected = true;
+        this.retryDelay = 1000;
+        for (const packet of this.pending.splice(0)) {
+          if (this.ws.readyState === WebSocket.OPEN) this.ws.send(packet);
+        }
+      });
+      this.ws.addEventListener("message", (message) => {
+        try {
+          const packet = JSON.parse(message.data);
+          if (packet.event === "connect") this.id = packet.data?.id || null;
+          this.dispatch(packet.event, packet.data);
+        } catch {
+          this.dispatch("connect_error", new Error("Invalid arena server message."));
+        }
+      });
+      this.ws.addEventListener("error", () => {
+        this.dispatch("connect_error", new Error("Could not connect to the arena server."));
+      });
+      this.ws.addEventListener("close", () => {
+        this.connected = false;
+        this.id = null;
+        this.dispatch("disconnect", "Connection closed");
+        if (!this.closedByUser && !this.retryTimer) {
+          const delay = this.retryDelay;
+          this.retryDelay = Math.min(15000, this.retryDelay * 1.7);
+          this.retryTimer = setTimeout(() => {
+            this.retryTimer = null;
+            this.open();
+          }, delay);
+        }
+      });
+    } catch (error) {
+      this.dispatch("connect_error", error);
+      if (!this.closedByUser && !this.retryTimer) {
+        const delay = this.retryDelay;
+        this.retryDelay = Math.min(15000, this.retryDelay * 1.7);
+        this.retryTimer = setTimeout(() => {
+          this.retryTimer = null;
+          this.open();
+        }, delay);
       }
-    });
-    this.ws.addEventListener("error", () => {
-      this.dispatch("connect_error", new Error("Could not connect to the arena server."));
-    });
-    this.ws.addEventListener("close", () => {
-      this.connected = false;
-      this.dispatch("disconnect", "Connection closed");
-    });
+    }
   }
 
   on(event, callback) {
     if (!this.handlers.has(event)) this.handlers.set(event, new Set());
     this.handlers.get(event).add(callback);
     return this;
+  }
+
+  once(event, callback) {
+    const wrapped = (data) => {
+      this.handlers.get(event)?.delete(wrapped);
+      callback(data);
+    };
+    return this.on(event, wrapped);
   }
 
   dispatch(event, data) {
@@ -104,9 +148,9 @@ class BrowserRoomSocket {
 
   emit(event, data = {}) {
     const packet = JSON.stringify({ event, data });
-    if (this.ws.readyState === WebSocket.OPEN) {
+    if (this.ws?.readyState === WebSocket.OPEN) {
       this.ws.send(packet);
-    } else if (this.ws.readyState === WebSocket.CONNECTING && this.pending.length < 30) {
+    } else if (this.pending.length < 30) {
       this.pending.push(packet);
     }
   }
@@ -134,19 +178,26 @@ function applyLanguage() {
 }
 function configureCanvasQuality() {
   const touch=window.matchMedia?.("(pointer: coarse)").matches||navigator.maxTouchPoints>0;
-  const compact=touch&&((navigator.hardwareConcurrency||4)<=4||Math.min(innerWidth,innerHeight)<430);
-  const scale=settings.graphics==="low"?.68:compact?.76:settings.graphics==="medium"?.9:1;
+  const cores=navigator.hardwareConcurrency||4;
+  const lowPower=cores<=4||(Number(navigator.deviceMemory)>0&&Number(navigator.deviceMemory)<=4);
+  const compact=touch&&(cores<=6||Math.min(innerWidth,innerHeight)<430);
+  const quality=settings.graphics==="low"?.68:settings.graphics==="medium"?(lowPower?.84:.94):(lowPower?.92:1.12);
+  const resolutionScale={"960x540":1,"1280x720":1280/960,"1366x768":1366/960};
+  const requested=settings.renderResolution==="auto"?(compact?.86:touch?1:lowPower?.86:Math.min(1.2,Math.max(1,window.devicePixelRatio||1))):(resolutionScale[settings.renderResolution]||1);
+  const smoothFactor=settings.performanceMode?.9:1;
+  const scale=Math.max(.55,Math.min(1.25,quality*requested*smoothFactor));
   const width=Math.round(GAME_CONFIG.canvasWidth*scale),height=Math.round(GAME_CONFIG.canvasHeight*scale);
   if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
   ctx.setTransform(scale,0,0,scale,0,0);
   state.renderPositions=Object.create(null);
 }
 function saveSettings() {
-  localStorage.setItem(SETTINGS_KEY,JSON.stringify(settings));
+  try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(settings));}catch(error){console.warn("Settings could not be saved on this device.",error);}
   document.body.classList.toggle("quality-low",settings.graphics==="low");
   document.body.classList.toggle("quality-high",settings.graphics==="high");
   document.body.classList.toggle("effects-low",settings.effects==="low");
   document.body.classList.toggle("effects-high",settings.effects==="high");
+  document.body.classList.toggle("smooth-mode",settings.performanceMode);
   applyLanguage();
 }
 function saveProfile() {
@@ -201,48 +252,51 @@ function paletteFor(character,skinId=characterSkin(character.id)) {
   return {color:skin.color||character.color,accent:skin.accent||character.accent};
 }
 function fighterSvg(character,skinId=characterSkin(character.id)) {
-  const palette=paletteFor(character,skinId);
-  const color=palette.color,accent=palette.accent;
-  const detail={
-    abyss:'<path d="M111 77 L138 58 L132 91 L153 105 L126 111 Z" fill="'+accent+'" opacity=".9"/><path d="M57 84 L38 67 L43 100 L24 119 L59 112 Z" fill="'+color+'" stroke="'+accent+'" stroke-width="3"/><path d="M96 132 Q134 145 144 178 L126 194 Q117 159 88 150" fill="none" stroke="'+accent+'" stroke-width="7" stroke-linecap="round"/>',
-    bastion:'<path d="M107 72 L143 65 L154 95 L130 116 L101 101 Z" fill="'+color+'" stroke="'+accent+'" stroke-width="4"/><path d="M54 74 L35 49 L25 87 L46 104 Z" fill="#283044" stroke="'+accent+'" stroke-width="3"/><path d="M119 111 L151 119 L144 145 L114 139 Z" fill="#7f8ba0" stroke="'+accent+'" stroke-width="3"/>',
-    cinder:'<path d="M62 65 L40 24 L69 45 L80 17 L91 62 Z" fill="'+accent+'" stroke="'+color+'" stroke-width="3"/><path d="M112 80 L147 70 L153 104 L123 119 L103 102 Z" fill="#3d2830" stroke="'+accent+'" stroke-width="4"/><path d="M95 147 Q137 171 124 202" fill="none" stroke="'+accent+'" stroke-width="8" stroke-linecap="round"/>',
-    thorn:'<path d="M63 73 L43 42 L48 84 L23 97 L56 108 Z" fill="'+color+'" stroke="'+accent+'" stroke-width="3"/><path d="M111 78 L139 58 L134 96 L154 111 L124 113 Z" fill="#344738" stroke="'+accent+'" stroke-width="3"/><path d="M97 143 Q139 149 152 183" fill="none" stroke="'+accent+'" stroke-width="6" stroke-linecap="round"/><path d="M130 176 L150 164 L145 192 Z" fill="'+color+'" stroke="'+accent+'" stroke-width="2"/>',
-    mantis:'<path d="M57 79 L22 35 L32 88 L9 117 L53 105 Z" fill="'+color+'" stroke="'+accent+'" stroke-width="3"/><path d="M117 78 L151 38 L138 94 L169 112 L125 111 Z" fill="'+accent+'" stroke="'+color+'" stroke-width="3"/><path d="M104 127 L151 108 L137 151 L116 146 Z" fill="#4b4a59" stroke="'+accent+'" stroke-width="3"/>',
-    specter:'<path d="M60 75 L27 47 L36 92 L12 113 L55 105 Z" fill="#252538" stroke="'+accent+'" stroke-width="3"/><path d="M118 80 L153 56 L145 103 L172 119 L129 111 Z" fill="'+color+'" stroke="'+accent+'" stroke-width="3"/><path d="M94 146 Q146 153 153 202" fill="none" stroke="'+accent+'" stroke-width="8" stroke-linecap="round"/><circle cx="153" cy="203" r="9" fill="'+color+'" stroke="'+accent+'" stroke-width="3"/>'
-  }[character.shape]||"";
-  const face={
-    abyss:'<path d="M75 39 L86 42 L78 46 Z M94 42 L105 39 L102 46 Z" fill="'+accent+'" stroke="#06111a" stroke-width="1.5"/><path d="M79 51 L84 54 L88 51 L92 54 L98 50" fill="none" stroke="'+accent+'" stroke-width="2.2" stroke-linecap="round"/><path d="M72 44 L68 47 M108 44 L112 47" stroke="'+color+'" stroke-width="2"/>',
-    bastion:'<path d="M74 38 L106 38 L102 46 L78 46 Z" fill="#070a13" stroke="'+accent+'" stroke-width="1.8"/><path d="M78 42 L85 42 M95 42 L102 42" stroke="'+accent+'" stroke-width="2.5"/><path d="M82 52 L98 52 M85 55 L95 55" stroke="#d7ddeb" stroke-width="1.8" stroke-linecap="round"/>',
-    cinder:'<path d="M75 39 L86 42 L79 46 Z M94 42 L105 39 L101 46 Z" fill="'+accent+'"/><path d="M77 50 L82 54 L86 50 L90 55 L94 50 L99 53 L103 49" fill="none" stroke="'+accent+'" stroke-width="2.5" stroke-linejoin="miter"/><path d="M72 36 L76 30 L80 37 M100 37 L105 29 L108 38" fill="none" stroke="'+color+'" stroke-width="2"/>',
-    thorn:'<path d="M75 40 L86 43 L78 47 Z M94 43 L105 40 L102 47 Z" fill="'+accent+'"/><path d="M78 51 L83 54 L87 51 L91 54 L96 51 L101 53" fill="none" stroke="'+accent+'" stroke-width="2.2"/><path d="M70 46 L75 44 M105 44 L110 46 M87 32 L90 27 L93 32" fill="none" stroke="'+color+'" stroke-width="2.2"/>',
-    mantis:'<path d="M75 40 L85 42 L78 45 Z M95 42 L105 40 L102 45 Z" fill="'+accent+'"/><circle cx="90" cy="35" r="2.8" fill="'+accent+'"/><path d="M80 51 L90 55 L100 51" fill="none" stroke="'+accent+'" stroke-width="2.2"/><path d="M72 34 L78 29 L82 35 M98 35 L102 29 L108 34" fill="none" stroke="'+color+'" stroke-width="2"/>',
-    specter:'<path d="M77 36 Q83 33 86 39 L84 49 Q79 47 77 36 M94 39 Q98 33 103 36 L103 47 Q98 49 96 45 Z" fill="'+accent+'"/><path d="M84 53 Q90 48 96 53 Q90 59 84 53" fill="none" stroke="'+accent+'" stroke-width="2.4"/><path d="M90 32 L90 27" stroke="'+color+'" stroke-width="2.4"/>'
-  }[character.shape]||'<path d="M78 41 L86 44 M94 44 L102 41" stroke="'+accent+'" stroke-width="3"/>';
-  return '<svg class="fighter-svg" viewBox="0 0 180 230" role="img" aria-label="'+character.name+' creature fighter with a unique face and hybrid armor">'+
-    '<ellipse cx="90" cy="211" rx="37" ry="7" fill="#000" opacity=".38"/>'+
-    '<circle cx="90" cy="116" r="68" fill="'+color+'" opacity=".08"/>'+detail+
-    '<g fill="none" stroke="#0b1220" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"><path d="M90 64 L90 130 M83 76 L60 103 L43 132 M97 76 L120 103 L138 131 M86 128 L72 164 L58 204 M94 128 L108 164 L124 204"/></g>'+
-    '<g fill="none" stroke="'+color+'" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"><path d="M90 64 L90 130 M83 76 L60 103 L43 132 M97 76 L120 103 L138 131 M86 128 L72 164 L58 204 M94 128 L108 164 L124 204"/></g>'+
-    '<path d="M104 75 L128 72 L139 91 L121 105 L101 98 Z" fill="#111b2a" stroke="'+accent+'" stroke-width="3"/><circle cx="124" cy="87" r="4" fill="'+accent+'"/>'+
-    '<path d="M83 78 L97 78" stroke="'+accent+'" stroke-width="4" stroke-linecap="round"/>'+
-    '<circle cx="60" cy="103" r="4" fill="'+accent+'"/><circle cx="120" cy="103" r="4" fill="'+accent+'"/>'+
-    '<circle cx="72" cy="164" r="4" fill="'+accent+'"/><circle cx="108" cy="164" r="4" fill="'+accent+'"/>'+
-    '<path d="M48 204 L64 204 M116 204 L132 204" fill="none" stroke="'+accent+'" stroke-width="6" stroke-linecap="round"/>'+
-    '<circle cx="90" cy="42" r="17" fill="#101722" stroke="'+accent+'" stroke-width="4"/>'+
-    '<path d="M79 31 Q90 25 101 31" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="2" stroke-linecap="round"/>'+face+
-    '</svg>';
+  const {color,accent}=paletteFor(character,skinId);
+  const profiles={
+    abyss:'<path d="M88 96 L64 75 L80 111 L62 124 L100 119 Z" fill="'+color+'" stroke="'+accent+'" stroke-width="3"/><path d="M109 111 Q82 150 61 188" fill="none" stroke="'+accent+'" stroke-width="8" stroke-linecap="round"/><path d="M61 188 L48 174 L68 180 Z" fill="'+accent+'"/>',
+    bastion:'<path d="M92 96 L63 88 L58 120 L91 130 Z" fill="#526177" stroke="'+accent+'" stroke-width="4"/><path d="M112 111 L143 99 L155 126 L127 143 Z" fill="'+color+'" stroke="'+accent+'" stroke-width="4"/>',
+    cinder:'<path d="M111 50 L96 14 L121 37 L132 5 L143 41 L164 22 L151 58 Z" fill="'+accent+'" stroke="'+color+'" stroke-width="3"/><path d="M107 114 L74 94 L83 135 L111 141 Z" fill="#55292a" stroke="'+accent+'" stroke-width="3"/>',
+    thorn:'<path d="M105 108 L78 76 L83 116 L58 132 L103 132 Z" fill="'+color+'" stroke="'+accent+'" stroke-width="3"/><path d="M115 108 L145 82 L140 126 L165 138 L123 139 Z" fill="#284d37" stroke="'+accent+'" stroke-width="3"/><path d="M85 154 Q60 183 49 205" fill="none" stroke="'+accent+'" stroke-width="5"/>',
+    mantis:'<path d="M105 105 L70 58 L87 112 L58 138 L106 132 Z" fill="'+color+'" stroke="'+accent+'" stroke-width="3"/><path d="M123 106 L155 57 L145 119 L179 139 L130 137 Z" fill="'+accent+'" stroke="'+color+'" stroke-width="3"/>',
+    specter:'<path d="M106 100 Q69 71 59 91 Q83 115 58 145 L108 137 Z" fill="#26243a" stroke="'+accent+'" stroke-width="3"/><path d="M123 110 Q154 91 172 108 Q153 134 183 154 L130 143 Z" fill="'+color+'" stroke="'+accent+'" stroke-width="3"/><path d="M108 156 Q75 184 89 214" fill="none" stroke="'+accent+'" stroke-width="7"/>'
+  };
+  const crest=profiles[character.shape]||"";
+  return '<svg class="fighter-svg fighter-svg-side" viewBox="0 0 220 250" role="img" aria-label="'+character.name+' yan profilden zırhlı savaşçı">'+
+    '<defs><linearGradient id="armor-'+character.id+'" x1="0" y1="0" x2="1" y2="1"><stop stop-color="'+accent+'"/><stop offset=".42" stop-color="'+color+'"/><stop offset="1" stop-color="#101722"/></linearGradient></defs>'+
+    '<ellipse cx="112" cy="235" rx="58" ry="10" fill="#000" opacity=".48"/>'+
+    '<path d="M101 161 L83 192 L63 220 L78 229 L100 211 L121 184" fill="none" stroke="#111923" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>'+
+    '<path d="M117 161 L132 191 L158 207 L176 209 L182 195 L157 185 L145 156" fill="none" stroke="#111923" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/>'+
+    '<path d="M101 161 L83 192 L63 220 L78 229 L100 211 L121 184" fill="none" stroke="url(#armor-'+character.id+')" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>'+
+    '<path d="M117 161 L132 191 L158 207 L176 209" fill="none" stroke="url(#armor-'+character.id+')" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>'+
+    '<path d="M96 93 L125 91 L146 119 L136 174 L105 182 L82 153 L82 119 Z" fill="#111923" stroke="'+accent+'" stroke-width="4"/>'+
+    '<path d="M101 101 L128 101 L138 124 L128 156 L101 163 L90 139 Z" fill="url(#armor-'+character.id+')" stroke="'+accent+'" stroke-width="2.5"/>'+
+    '<path d="M107 113 L132 119 L125 143 L103 139 Z" fill="#0c1720" stroke="'+accent+'" stroke-width="2"/>'+
+    '<path d="M95 98 L76 91 L65 111 L89 128 Z" fill="'+color+'" stroke="'+accent+'" stroke-width="3"/>'+
+    '<path d="M126 100 L150 86 L164 105 L143 125 Z" fill="'+color+'" stroke="'+accent+'" stroke-width="3"/>'+
+    '<path d="M126 103 L149 82 L160 67" fill="none" stroke="#111923" stroke-width="12" stroke-linecap="round"/>'+
+    '<path d="M126 103 L149 82 L160 67" fill="none" stroke="url(#armor-'+character.id+')" stroke-width="7" stroke-linecap="round"/>'+
+    '<path d="M154 67 L166 58 L179 65 L177 78 L164 83 L153 77 Z" fill="#172330" stroke="'+accent+'" stroke-width="3"/>'+
+    '<path d="M166 64 L175 65" stroke="'+accent+'" stroke-width="3" stroke-linecap="round"/>'+
+    '<path d="M89 101 L68 81 L51 87 L60 105 L83 119" fill="none" stroke="#111923" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>'+
+    '<path d="M89 101 L68 81 L51 87 L60 105 L83 119" fill="none" stroke="'+color+'" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>'+
+    '<path d="M48 79 L37 72 L25 80 L29 93 L43 98 L54 90 Z" fill="#172330" stroke="'+accent+'" stroke-width="3"/>'+
+    '<path d="M32 79 L42 78 M31 86 L43 85 M35 92 L45 91" stroke="'+accent+'" stroke-width="2" stroke-linecap="round"/>'+
+    '<path d="M123 59 Q139 42 160 51 L176 65 L171 86 L151 98 L129 88 L120 72 Z" fill="#111923" stroke="'+accent+'" stroke-width="4"/>'+
+    '<path d="M143 54 Q164 47 178 66 L191 72 L176 81 L154 76 Z" fill="url(#armor-'+character.id+')" stroke="'+accent+'" stroke-width="2.5"/>'+
+    '<path d="M166 66 L177 65" stroke="'+accent+'" stroke-width="4" stroke-linecap="round"/><path d="M160 74 L171 74" stroke="#05090e" stroke-width="4" stroke-linecap="round"/>'+
+    '<path d="M124 58 L109 40 L129 47 L140 24 L147 51" fill="'+color+'" stroke="'+accent+'" stroke-width="3"/>'+crest+
+    '<path d="M102 127 L89 143 L97 154 L110 143 M134 128 L147 144 L140 156 L128 145" fill="none" stroke="'+accent+'" stroke-width="3"/>'+
+    '<path d="M67 221 L54 228 L77 234 L88 225 M168 207 L183 204 L193 214 L177 218" fill="#101a24" stroke="'+accent+'" stroke-width="3"/>'+
+  '</svg>';
 }
 function renderHomeHero() {
   const character=selectedCharacter();
   const visual=$("home-hero-visual");
   if(!visual)return;
   setSafeSvg(visual,fighterSvg(character,characterSkin(character.id)));
-  $("home-hero-name").textContent=character.name;
-  $("home-hero-role").textContent=character.role.toUpperCase();
-  $("home-hero-hp").textContent=character.hp;
-  $("home-hero-damage").textContent=character.damage;
-  $("home-hero-speed").textContent=character.speed.toFixed(2);
+  const trophyNode=$("home-selected-trophies");
+  if(trophyNode)trophyNode.textContent=String(profile.characterTrophies?.[character.id]||0);
   const map=MAPS.find(m=>m.id===profile.selectedMap)||MAPS[0];
   $("home-map-name").textContent=map.name;
 }
@@ -270,6 +324,82 @@ function addProgress(xp,coins=0,gems=0) {
   renderCharacters();
   if(levelled) playSound("level");
 }
+function ensureSocialIdentity(){
+  if(!/^[a-f0-9]{64}$/i.test(String(profile.socialToken||""))){
+    const bytes=new Uint8Array(32);crypto.getRandomValues(bytes);
+    profile.socialToken=[...bytes].map(v=>v.toString(16).padStart(2,"0")).join("");
+    saveProfile();
+  }
+  return profile.socialToken;
+}
+function registerSocialProfile(){
+  const socket=state.socket;
+  if(!socket?.connected)return;
+  socket.emit("profile:register",{token:ensureSocialIdentity(),name:profile.name,avatar:profile.avatar});
+}
+function renderSocialRows(hostId,items,type){
+  const host=$(hostId);if(!host)return;host.replaceChildren();
+  if(!items?.length){const empty=document.createElement("p");empty.className="social-empty";empty.textContent="Henüz oyuncu yok.";host.append(empty);return;}
+  for(const player of items){
+    const row=document.createElement("div");row.className="social-row";
+    const avatar=document.createElement("span");avatar.className="social-avatar";avatar.textContent=player.avatar||"⚔";
+    const copy=document.createElement("span");copy.className="social-copy";
+    const name=document.createElement("b");name.textContent=player.name;
+    const status=document.createElement("small");status.textContent=type==="friend"?(player.online?"● Çevrimiçi":"○ Çevrimdışı"):type==="outgoing"?"İstek gönderildi":"Arkadaşlık isteği";
+    copy.append(name,status);row.append(avatar,copy);
+    const actions=document.createElement("span");actions.className="social-actions";
+    const add=(label,action,extra={})=>{const button=document.createElement("button");button.type="button";button.className="secondary-btn";button.textContent=label;button.dataset.socialAction=action;button.dataset.userId=player.id;Object.entries(extra).forEach(([key,value])=>button.dataset[key]=String(value));actions.append(button);};
+    if(type==="incoming"){add("KABUL","respond",{accept:"true"});add("REDDET","respond",{accept:"false"});}
+    if(type==="search")add("EKLE","+");
+    if(type==="friend"){add("KALDIR","remove");add("ENGELLE","block");}
+    if(type==="outgoing")add("İPTAL","remove");
+    row.append(actions);host.append(row);
+  }
+}
+function renderFriends(data){
+  const friends=data?.friends||[],incoming=data?.incoming||[],outgoing=data?.outgoing||[];
+  renderSocialRows("friends-list",friends,"friend");
+  renderSocialRows("friends-incoming",incoming,"incoming");
+  renderSocialRows("friends-outgoing",outgoing,"outgoing");
+  $("friends-count").textContent=String(friends.length);
+  $("friends-incoming-count").textContent=String(incoming.length);
+}
+function requestFriendsList(){if(state.socket?.connected)state.socket.emit("friends:list",{});}
+function loadLeaderboard(scope="country"){
+  const host=$("leaderboard-list");
+  if(host){host.replaceChildren();const loading=document.createElement("p");loading.className="muted";loading.textContent="Sıralama yükleniyor…";host.append(loading);}
+  const socket=connectSocket();
+  const request=()=>{registerSocialProfile();socket.once("profile:ready",()=>socket.emit("leaderboard:get",{scope}));};
+  if(socket.connected)request();else socket.once("connect",request);
+}
+function searchFriends(){
+  const query=sanitizeName($("friend-name").value).slice(0,16);
+  if(query.length<3){$("friends-status").textContent="En az 3 harf yaz.";return;}
+  const socket=connectSocket();
+  if(!socket.connected){
+    $("friends-status").textContent="Sunucuya bağlanılıyor…";
+    socket.once("connect",()=>{
+      if(state.screen!=="friends-screen")return;
+      socket.emit("friends:search",{query});
+      $("friends-status").textContent="Oyuncular aranıyor…";
+    });
+    return;
+  }
+  socket.emit("friends:search",{query});
+  $("friends-status").textContent="Oyuncular aranıyor…";
+}
+function handleSocialAction(event){
+  const button=event.target.closest("[data-social-action]");if(!button)return;
+  const action=button.dataset.socialAction,userId=button.dataset.userId;
+  if(action==="+")state.socket?.emit("friends:request",{userId});
+  else if(action==="respond")state.socket?.emit("friends:respond",{userId,accept:button.dataset.accept==="true"});
+  else state.socket?.emit(action==="block"?"friends:block":"friends:remove",{userId});
+}
+function setShopTab(tab){
+  const valid=["daily","crates","skins"].includes(tab)?tab:"daily";
+  document.querySelectorAll("[data-shop-tab]").forEach(button=>button.classList.toggle("active",button.dataset.shopTab===valid));
+  ["daily","crates","skins"].forEach(name=>$("lw-shop-"+name)?.classList.toggle("hidden",name!==valid));
+}
 function showScreen(id) {
   state.screen=id;
   document.querySelectorAll(".screen").forEach((screen)=>screen.classList.toggle("active",screen.id===id));
@@ -280,77 +410,156 @@ function showScreen(id) {
   if(id==="maps-screen") renderMaps();
   if(id==="shop-screen") renderShop();
   if(id==="profile-screen") $("account-name").value=profile.name;
+  if(id==="friends-screen"){connectSocket();registerSocialProfile();requestFriendsList();}
+  if(id==="leaderboard-screen"){connectSocket();loadLeaderboard(document.querySelector("[data-board].active")?.dataset.board||"country");}
 }
 function initSplash() {
+  const splash=$("splash-screen");
   const intro=$("splash-intro");
   const content=document.querySelector(".splash-content");
   const progressBar=$("load-progress");
   const progressLabel=$("load-label");
   const enterButton=$("splash-enter");
-  if(!content||!progressBar||!progressLabel||!enterButton){
-    console.error("Splash screen is missing required loading elements.");
-    $("splash-screen")?.classList.add("hidden");
-    $("app-root")?.classList.remove("hidden");
+  const appRoot=$("app-root");
+  if(!splash||!appRoot){
+    console.error("Legend Wars boot screen is missing.");
+    appRoot?.classList.remove("hidden");
     return;
   }
+  if(!content||!progressBar||!progressLabel){
+    console.error("Splash loading controls are incomplete; opening the main menu.");
+    void enterGame();
+    return;
+  }
+
+  let ready=false;
+  let loadingStarted=false;
+  const makeReady=()=>{
+    if(ready)return;
+    ready=true;
+    content.classList.remove("hidden");
+    if(intro)intro.classList.add("hidden");
+    progressBar.style.width="100%";
+    progressLabel.textContent="ARENA HAZIR";
+    if(enterButton){
+      enterButton.disabled=true;
+      enterButton.classList.add("hidden");
+    }
+    // Loading is complete: enter the game automatically without a tap.
+    void enterGame();
+  };
+  const safeTimer=(callback,delay)=>{
+    return window.setTimeout(()=>{
+      try{callback();}
+      catch(error){
+        console.error("Splash screen error:",error);
+        makeReady();
+      }
+    },delay);
+  };
   const startLoading=()=>{
+    if(ready||loadingStarted)return;
+    loadingStarted=true;
     if(intro)intro.classList.add("hidden");
     content.classList.remove("hidden");
     progressBar.style.width="0%";
-    enterButton.classList.add("hidden");
-    const checkpoints=[8,17,26,35,44,53,62,71,80,89];
+    if(enterButton){
+      enterButton.classList.add("hidden");
+      enterButton.disabled=true;
+    }
+    progressLabel.textContent="Oyun hazırlanıyor · 0%";
+    const checkpoints=[12,25,39,54,70,86,100];
     let index=0;
     const advance=()=>{
-      const value=checkpoints[index++];
+      if(ready)return;
+      const value=checkpoints[index]??100;
+      index+=1;
       progressBar.style.width=value+"%";
       progressLabel.textContent="Oyun hazırlanıyor · "+value+"%";
-      if(value===89){
-        window.setTimeout(()=>{
-          progressBar.style.width="100%";
-          progressLabel.textContent="ARENA HAZIR";
-          window.setTimeout(()=>enterGame(),260);
-        },2000);
-        return;
-      }
-      if(index<checkpoints.length)window.setTimeout(advance,115);
+      if(value>=100){makeReady();return;}
+      safeTimer(advance,170);
     };
-    window.setTimeout(advance,120);
+    safeTimer(advance,100);
   };
+
   progressBar.style.width="0%";
-  enterButton.classList.add("hidden");
+  if(enterButton){
+    enterButton.disabled=true;
+    enterButton.classList.add("hidden");
+    enterButton.setAttribute("aria-hidden","true");
+  }
   content.classList.add("hidden");
-  if(!intro){startLoading();return;}
-  intro.classList.remove("hidden","is-leaving","is-visible");
-  intro.classList.add("is-visible");
-  window.setTimeout(()=>{
-    intro.classList.remove("is-visible");
-    intro.classList.add("is-leaving");
-    window.setTimeout(startLoading,520);
-  },3000);
+  if(intro){
+    intro.classList.remove("hidden","is-leaving","is-visible");
+    intro.classList.add("is-visible");
+    safeTimer(()=>{
+      intro.classList.remove("is-visible");
+      intro.classList.add("is-leaving");
+      safeTimer(startLoading,420);
+    },1700);
+  }else startLoading();
+
+  // Never leave the player on the intro/progress screen if a WebView timer stalls.
+  safeTimer(()=>{
+    if(ready)return;
+    console.warn("Splash watchdog recovered the loading screen.");
+    startLoading();
+    safeTimer(makeReady,1600);
+  },5200);
 }
+
 async function enterGame() {
-  $("splash-screen").classList.add("hidden");
-  $("app-root").classList.remove("hidden");
-  try { if(document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen(); } catch {}
-  applyLanguage();
-  saveSettings();
-  updateProfileUI();
-  configureCanvasQuality();
-  renderCharacters();
-  renderPass();
-  renderTrophies();
-  renderCrates();
-  renderMaps();
-  renderShop();
-  $("player-name").value=profile.name;
-  $("account-name").value=profile.name;
-  $("language-select").value=settings.language;
-  $("graphics-select").value=settings.graphics;
-  $("effects-select").value=settings.effects;
-  $("sound-toggle").checked=settings.sound;
-  $("music-toggle").checked=settings.music;
-  $("shake-toggle").checked=settings.shake;
+  const splash=$("splash-screen");
+  const appRoot=$("app-root");
+  if(!appRoot){
+    console.error("Main game container is missing.");
+    return;
+  }
+  splash?.classList.add("hidden");
+  appRoot.classList.remove("hidden");
+  const safe=(label,action)=>{
+    try{return action();}
+    catch(error){console.error("Game startup step failed:",label,error);return undefined;}
+  };
+  try{
+    const nativeApp=!!(window.Capacitor?.isNativePlatform?.()||window.Capacitor?.getPlatform?.()==="android");
+    document.body.classList.toggle("capacitor-native",nativeApp);
+    try{if(screen.orientation?.lock)await screen.orientation.lock("landscape");}catch(error){console.info("Landscape lock is controlled by the device.",error);}
+    try{if(!nativeApp&&document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();}catch{}
+    safe("show main menu",()=>showScreen("menu-screen"));
+    safe("language",applyLanguage);
+    safe("settings",saveSettings);
+    safe("ambient audio",()=>setAmbient(settings.music));
+    safe("profile display",updateProfileUI);
+    if(!profile.onboardingComplete)safe("profile setup",showProfileSetup);
+    safe("canvas quality",configureCanvasQuality);
+    safe("characters",renderCharacters);
+    safe("pass",renderPass);
+    safe("trophies",renderTrophies);
+    safe("crates",renderCrates);
+    safe("maps",renderMaps);
+    safe("shop",renderShop);
+    safe("player name",()=>{$("player-name").value=profile.name;$("account-name").value=profile.name;});
+    safe("settings controls",()=>{
+      $("language-select").value=settings.language;
+      $("graphics-select").value=settings.graphics;
+      $("render-resolution-select").value=settings.renderResolution;
+      $("performance-toggle").checked=settings.performanceMode;
+      $("effects-select").value=settings.effects;
+      $("sound-toggle").checked=settings.sound;
+      $("music-toggle").checked=settings.music;
+      $("shake-toggle").checked=settings.shake;
+    });
+  }catch(error){
+    console.error("Legend Wars could not finish startup:",error);
+    safe("recover main menu",()=>showScreen("menu-screen"));
+    $("profile-setup")?.classList.add("hidden");
+  }finally{
+    splash?.classList.add("hidden");
+    appRoot.classList.remove("hidden");
+  }
 }
+
 
 const TROPHY_STEPS=[
   {at:250,title:"First Forge",reward:"Unlock BRIK",character:"brik"},
@@ -382,13 +591,14 @@ function renderMaps() {
   const icons={reef:"🌊",ember:"🔥",neon:"⚡",grove:"🌿",crystal:"❄"};
   MAPS.forEach(map=>{
     const button=document.createElement("button");
-    button.type="button";button.className="map-card"+(profile.selectedMap===map.id?" selected":"");
+    button.type="button";button.className="map-card map-"+map.id+(profile.selectedMap===map.id?" selected":"");
     button.style.setProperty("--map-sky",map.sky);button.style.setProperty("--map-accent",map.accent);
+    const preview=document.createElement("span");preview.className="map-preview";preview.setAttribute("aria-hidden","true");
     const icon=document.createElement("span");icon.className="map-card-icon";icon.textContent=icons[map.id]||"✦";
     const name=document.createElement("b");name.textContent=map.name;
     const subtitle=document.createElement("small");subtitle.textContent=map.subtitle;
     const status=document.createElement("em");status.textContent=profile.selectedMap===map.id?"SEÇİLİ":"ARENAYI SEÇ";
-    button.append(icon,name,subtitle,status);
+    button.append(preview,icon,name,subtitle,status);
     button.addEventListener("click",()=>{profile.selectedMap=map.id;saveProfile();renderMaps();renderHomeHero();playSound("select");});
     grid.append(button);
   });
@@ -445,6 +655,8 @@ function renderShop() {
     card.append(swatch,title,description,button);grid.append(card);
   });
   $("shop-status").textContent="ALTIN: "+profile.coins+" · ELMAS: "+profile.gems+" · Seçili savaşçı: "+selectedCharacter().name;
+  const giftReady=profile.dailyGiftDate!==new Date().toLocaleDateString("en-CA");
+  const giftButton=$("shop-daily-gift-button");if(giftButton){giftButton.disabled=!giftReady;giftButton.textContent=giftReady?"HEDİYEYİ AL":"BUGÜN ALINDI";}
 }
 
 function renderCharacters() {
@@ -626,6 +838,22 @@ function openCrate(crateId) {
   }
   saveProfile();renderCharacters();renderCrates();playSound("crate");
 }
+let setupAvatar="⚔";
+function showProfileSetup(){
+  const modal=$("profile-setup");if(!modal)return;
+  $("setup-name").value=profile.name==="RiftRunner"?"":profile.name;
+  setupAvatar=profile.avatar||"⚔";
+  $("setup-avatar-picker").querySelectorAll("[data-avatar]").forEach(button=>button.classList.toggle("selected",button.dataset.avatar===setupAvatar));
+  modal.classList.remove("hidden");
+}
+function finishProfileSetup(){
+  // A blank name must never trap the player behind the onboarding dialog.
+  const name=sanitizeName($("setup-name").value).slice(0,16)||"RiftRunner";
+  profile.name=name;profile.avatar=setupAvatar;profile.onboardingComplete=true;
+  saveProfile();$("player-name").value=name;$("account-name").value=name;
+  registerSocialProfile();
+  $("profile-setup").classList.add("hidden");playSound("reward");
+}
 function claimDailyGift() {
   const today=new Date().toLocaleDateString("en-CA");
   if(profile.dailyGiftDate===today)return;
@@ -638,13 +866,14 @@ function claimDailyGift() {
   if(gift.type==="gems")profile.gems+=gift.amount;
   if(gift.type==="crate")profile.crates.scrap=(profile.crates.scrap||0)+gift.amount;
   profile.dailyGiftDate=today;saveProfile();renderCrates();
-  $("daily-gift-status").textContent="Bugünkü rastgele hediyen: "+gift.label;
+  if($("daily-gift-status"))$("daily-gift-status").textContent="Bugünkü rastgele hediyen: "+gift.label;
+  if($("shop-status"))$("shop-status").textContent="Günlük ödül alındı: "+gift.label+" · Altın: "+profile.coins+" · Elmas: "+profile.gems;
   playSound("reward");
 }
 function claimTrophiesAfterMatch(won) {
   const characterId=profile.selected;
   const current=Math.max(0,Number(profile.characterTrophies[characterId])||0);
-  profile.characterTrophies[characterId]=Math.max(0,current+(won?20:-4));
+  profile.characterTrophies[characterId]=Math.max(0,current+(won?30:-3));
   profile.trophies=Object.values(profile.characterTrophies).reduce((sum,n)=>sum+n,0);
   profile.matches+=1;
 }
@@ -660,97 +889,103 @@ function ensureAudio() {
 function playSound(kind,character=selectedCharacter()) {
   if(!settings.sound)return;
   const audio=ensureAudio();if(!audio)return;
-  const tones={hit:[105,.14,"sawtooth"],swing:[210,.1,"triangle"],skill:[260,.22,"triangle"],super:[72,.55,"sawtooth"],hazard:[90,.24,"square"],guard:[180,.1,"square"],heal:[560,.32,"sine"],reward:[720,.4,"triangle"],level:[440,.5,"sine"],select:[330,.08,"triangle"],crate:[180,.38,"sawtooth"]};
-  const cfg=tones[kind]||tones.hit;
+  const now=audio.currentTime;
+  const pitch=Math.max(.78,Math.min(1.3,(character?.voicePitch||110)/110));
+  const presets={
+    hit:{start:260,end:118,duration:.16,volume:.15,wave:"triangle"},
+    swing:{start:520,end:210,duration:.12,volume:.085,wave:"sawtooth"},
+    kick:{start:310,end:95,duration:.2,volume:.13,wave:"triangle"},
+    skill:{start:520,end:980,duration:.28,volume:.12,wave:"sawtooth"},
+    super:{start:760,end:1420,duration:.72,volume:.19,wave:"sawtooth"},
+    hazard:{start:145,end:55,duration:.28,volume:.12,wave:"square"},
+    guard:{start:520,end:240,duration:.2,volume:.11,wave:"sine"},
+    heal:{start:460,end:920,duration:.38,volume:.10,wave:"sine"},
+    reward:{start:640,end:1120,duration:.42,volume:.11,wave:"triangle"},
+    level:{start:440,end:880,duration:.5,volume:.12,wave:"sine"},
+    select:{start:420,end:330,duration:.08,volume:.045,wave:"sine"},
+    crate:{start:170,end:520,duration:.4,volume:.13,wave:"triangle"}
+  };
+  const p=presets[kind]||presets.hit,duration=p.duration;
   const osc=audio.createOscillator(),gain=audio.createGain(),filter=audio.createBiquadFilter();
-  const pitch=kind==="hit"||kind==="swing"?Math.max(.7,(character.voicePitch||110)/110):1;
-  osc.type=cfg[2];filter.type="lowpass";filter.frequency.value=kind==="super"?520:1800;
-  osc.frequency.setValueAtTime(cfg[0]*pitch,audio.currentTime);
-  osc.frequency.exponentialRampToValueAtTime(Math.max(42,cfg[0]*pitch*.42),audio.currentTime+cfg[1]);
-  gain.gain.setValueAtTime(.0001,audio.currentTime);gain.gain.exponentialRampToValueAtTime(.075,audio.currentTime+.012);gain.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+cfg[1]);
-  osc.connect(filter);filter.connect(gain);gain.connect(audio.destination);osc.start();osc.stop(audio.currentTime+cfg[1]+.025);
-}
-function playVoice(kind,character) {
-  if(!settings.sound)return;
-  const audio=ensureAudio();if(!audio)return;
-  const now=audio.currentTime,duration=kind==="super"?2.25:.34,base=character?.voicePitch||110;
-  const osc=audio.createOscillator(),sub=audio.createOscillator(),vibrato=audio.createOscillator(),vibratoGain=audio.createGain();
-  const filter=audio.createBiquadFilter(),gain=audio.createGain();
-  osc.type="sawtooth";sub.type="triangle";filter.type="lowpass";
-  filter.frequency.setValueAtTime(kind==="super"?1050:1500,now);
-  const start=kind==="super"?base*.72:base*1.25;
-  osc.frequency.setValueAtTime(start,now);
-  osc.frequency.exponentialRampToValueAtTime(Math.max(54,base*(kind==="super"?1.72:.82)),now+duration*.38);
-  osc.frequency.exponentialRampToValueAtTime(Math.max(46,base*.7),now+duration);
-  sub.frequency.setValueAtTime(start*.5,now);
-  sub.frequency.exponentialRampToValueAtTime(Math.max(38,base*.38),now+duration);
-  vibrato.type="sine";vibrato.frequency.value=kind==="super"?7.5:5.2;vibratoGain.gain.value=kind==="super"?7:3.2;
-  vibrato.connect(vibratoGain);vibratoGain.connect(osc.frequency);
-  gain.gain.setValueAtTime(.0001,now);gain.gain.linearRampToValueAtTime(kind==="super"?.105:.06,now+.09);
-  gain.gain.setValueAtTime(kind==="super"?.085:.045,now+duration*.62);
+  osc.type=p.wave;filter.type="lowpass";filter.frequency.setValueAtTime(kind==="super"?2600:1900,now);
+  osc.frequency.setValueAtTime(p.start*pitch,now);
+  osc.frequency.exponentialRampToValueAtTime(Math.max(45,p.end*pitch),now+duration);
+  gain.gain.setValueAtTime(.0001,now);
+  gain.gain.exponentialRampToValueAtTime(p.volume,now+.018);
   gain.gain.exponentialRampToValueAtTime(.0001,now+duration);
-  osc.connect(filter);sub.connect(filter);filter.connect(gain);gain.connect(audio.destination);
-  osc.start(now);sub.start(now);vibrato.start(now);
-  osc.stop(now+duration+.03);sub.stop(now+duration+.03);vibrato.stop(now+duration+.03);
+  osc.connect(filter);filter.connect(gain);gain.connect(audio.destination);
+  osc.start(now);osc.stop(now+duration+.03);
+  if(kind==="super"||kind==="skill"||kind==="hit"){
+    const sub=audio.createOscillator(),subGain=audio.createGain();
+    sub.type="sine";sub.frequency.setValueAtTime(kind==="super"?310:kind==="skill"?240:125,now);
+    sub.frequency.exponentialRampToValueAtTime(kind==="super"?175:kind==="skill"?105:65,now+duration*.72);
+    subGain.gain.setValueAtTime(.0001,now);subGain.gain.linearRampToValueAtTime(kind==="super"?.075:kind==="skill"?.055:.05,now+.025);
+    subGain.gain.exponentialRampToValueAtTime(.0001,now+duration*.82);
+    sub.connect(subGain);subGain.connect(audio.destination);sub.start(now);sub.stop(now+duration);
+  }
+  if(kind==="super"||kind==="skill"){
+    const length=Math.max(1,Math.floor(audio.sampleRate*(kind==="super"?.48:.22)));
+    const buffer=audio.createBuffer(1,length,audio.sampleRate),data=buffer.getChannelData(0);
+    for(let i=0;i<length;i++)data[i]=(Math.random()*2-1)*(1-i/length);
+    const noise=audio.createBufferSource(),noiseFilter=audio.createBiquadFilter(),noiseGain=audio.createGain();
+    noise.buffer=buffer;noiseFilter.type="highpass";noiseFilter.frequency.setValueAtTime(kind==="super"?1050:780,now);
+    noiseFilter.frequency.exponentialRampToValueAtTime(kind==="super"?520:360,now+(kind==="super"?.48:.22));noiseFilter.Q.value=.45;
+    noiseGain.gain.setValueAtTime(.0001,now);noiseGain.gain.linearRampToValueAtTime(kind==="super"?.12:.065,now+.025);
+    noiseGain.gain.exponentialRampToValueAtTime(.0001,now+(kind==="super"?.48:.22));
+    noise.connect(noiseFilter);noiseFilter.connect(noiseGain);noiseGain.connect(audio.destination);noise.start(now);
+  }
 }
-function playAnimeShout(character,playerId="you") {
-  if(!settings.sound||!window.speechSynthesis||!window.SpeechSynthesisUtterance)return;
-  const now=performance.now(),last=state.voiceLineTimes[playerId]||0;
-  if(now-last<1400)return;
-  state.voiceLineTimes[playerId]=now;
-  try{
-    window.speechSynthesis.cancel();
-    const utterance=new SpeechSynthesisUtterance(character?.superShout||"YAAAA!");
-    const voices=window.speechSynthesis.getVoices();
-    const voice=voices.find(item=>/^tr(?:-|_)/i.test(item.lang))||voices.find(item=>item.lang?.toLowerCase().startsWith("tr"));
-    if(voice)utterance.voice=voice;
-    utterance.lang="tr-TR";
-    utterance.rate=.72+Math.max(0,Math.min(1,(character?.voicePitch||110)-80))/360;
-    utterance.pitch=Math.max(.72,Math.min(1.42,(character?.voicePitch||110)/112));
-    utterance.volume=.94;
-    window.speechSynthesis.speak(utterance);
-  }catch(error){console.warn("Anime-style shout unavailable",error);}
+function playVoice(kind,character) { playSound(kind==="super"?"super":"skill",character); }
+function speakCombatLine(character,playerId,kind="battle") {
+  if(!settings.sound||!("speechSynthesis" in window)||typeof SpeechSynthesisUtterance==="undefined")return;
+  const now=performance.now(),key=String(playerId||character?.id||"fighter");
+  if(now-(state.voiceLineTimes[key]||0)<2300||window.speechSynthesis.speaking)return;
+  state.voiceLineTimes[key]=now;
+  const choices=Array.isArray(character?.voiceLines)?character.voiceLines:[];
+  const phrase=kind==="super"?(character?.superShout||"YAAH!"):kind==="hurt"?"Ah!":(choices[Math.floor(Math.random()*choices.length)]||"Haydi!");
+  const utterance=new SpeechSynthesisUtterance(phrase);
+  utterance.lang="tr-TR";
+  const voices=window.speechSynthesis.getVoices?.()||[];
+  const turkish=voices.find(voice=>/^tr/i.test(voice.lang));
+  if(turkish)utterance.voice=turkish;
+  utterance.pitch=Math.max(.65,Math.min(1.65,(character?.voicePitch||110)/110));
+  utterance.rate=kind==="super"?1.22:1.13;
+  utterance.volume=.58;
+  try{window.speechSynthesis.speak(utterance);}catch{}
 }
-function playHurtVoice(player) {
-  if(!player)return;
-  const now=performance.now(),last=state.voiceCooldowns[player.id]||0;
-  if(now-last<650)return;
-  state.voiceCooldowns[player.id]=now;
-  playVoice("hurt",getCharacter(player.characterId));
-}
-function playBattleLine(character,playerId="you",force=false) {
-  if(!settings.sound||!character?.voiceLines?.length||!window.speechSynthesis||!window.SpeechSynthesisUtterance)return;
-  const now=performance.now(),last=state.voiceLineTimes?.[playerId]||0;
-  if(!force&&now-last<9500)return;
-  state.voiceLineTimes=state.voiceLineTimes||Object.create(null);
-  state.voiceLineTimes[playerId]=now;
-  if(!force&&Math.random()>.24)return;
-  const line=character.voiceLines[Math.floor(Math.random()*character.voiceLines.length)];
-  try{
-    window.speechSynthesis.cancel();
-    const utterance=new SpeechSynthesisUtterance(line);
-    const voices=window.speechSynthesis.getVoices();
-    const voice=voices.find(item=>/^tr(?:-|_)/i.test(item.lang))||voices.find(item=>item.lang?.toLowerCase().startsWith("tr"));
-    if(voice)utterance.voice=voice;
-    utterance.lang="tr-TR";
-    utterance.rate=Math.max(.78,Math.min(1.16,.9+(character.voicePitch-110)/420));
-    utterance.pitch=Math.max(.72,Math.min(1.42,character.voicePitch/112));
-    utterance.volume=.84;
-    window.speechSynthesis.speak(utterance);
-  }catch(error){console.warn("Character voice playback unavailable",error);}
-}
+function playAnimeShout(character,playerId) { speakCombatLine(character,playerId,"super"); }
+function playHurtVoice(player) { speakCombatLine(getCharacter(player.characterId),player.id,"hurt"); }
+function playBattleLine(character,playerId) { speakCombatLine(character,playerId,"battle"); }
 function setAmbient(enabled) {
   if(!enabled){
-    if(state.ambient){try{state.ambient.gain.gain.setTargetAtTime(.0001,state.audio.currentTime,.15);state.ambient.osc.stop(state.audio.currentTime+.5);}catch{}state.ambient=null;}
+    if(state.ambient){try{window.clearInterval(state.ambient.timer);state.ambient.gain.gain.setTargetAtTime(.0001,state.audio.currentTime,.15);for(const osc of state.ambient.oscs||[state.ambient.osc])osc.stop(state.audio.currentTime+.5);}catch{}state.ambient=null;}
     return;
   }
   const audio=ensureAudio();if(!audio||state.ambient)return;
-  const osc=audio.createOscillator();const gain=audio.createGain();
-  osc.type="sine";osc.frequency.value=48;gain.gain.value=.018;osc.connect(gain);gain.connect(audio.destination);osc.start();state.ambient={osc,gain};
+  const master=audio.createGain(),filter=audio.createBiquadFilter();
+  master.gain.value=.012;filter.type="lowpass";filter.frequency.value=720;
+  filter.connect(master);master.connect(audio.destination);
+  const notes=[55,82.41,110,164.81];
+  const oscs=notes.map((frequency,index)=>{
+    const osc=audio.createOscillator(),gain=audio.createGain();
+    osc.type=index===3?"triangle":"sine";osc.frequency.value=frequency;gain.gain.value=index===3?.12:.22;
+    osc.connect(gain);gain.connect(filter);osc.start();return osc;
+  });
+  const lead=audio.createOscillator(),leadGain=audio.createGain();
+  lead.type="sine";lead.frequency.value=220;leadGain.gain.value=.0001;lead.connect(leadGain);leadGain.connect(filter);lead.start();
+  const melody=[220,246.94,196,164.81,220,293.66,246.94,196];let note=0;
+  const timer=window.setInterval(()=>{
+    if(!state.ambient)return;
+    const time=audio.currentTime;lead.frequency.setTargetAtTime(melody[note++%melody.length],time,.08);
+    leadGain.gain.setTargetAtTime(.045,time,.12);leadGain.gain.setTargetAtTime(.0001,time+.48,.18);
+  },650);
+  state.ambient={osc:oscs[0],oscs:[...oscs,lead],gain:master,timer};
 }
 function applySettingsFromUI() {
   settings.language=normalizeSettings({...settings,language:$("language-select").value}).language;
   settings.graphics=$("graphics-select").value;
+  settings.renderResolution=$("render-resolution-select").value;
+  settings.performanceMode=$("performance-toggle").checked;
   settings.effects=$("effects-select").value;
   settings.sound=$("sound-toggle").checked;
   settings.music=$("music-toggle").checked;
@@ -760,19 +995,20 @@ function applySettingsFromUI() {
 }
 function addVfx(x,y,color,type,damage=0) {
   const touch=window.matchMedia?.("(pointer: coarse)").matches||navigator.maxTouchPoints>0;
-  const count=settings.effects==="low"?0:settings.effects==="high"?(touch?18:32):(touch?10:18);
-  const limit=settings.graphics==="low"?70:settings.graphics==="medium"?145:220;
-  state.vfx.push({x,y,color,type,life:0,maxLife:type==="skill4"?1.05:type.startsWith("skill")?.82:type==="heavy"?.8:.58,damage});
-  if(settings.effects!=="low"){
-    for(let i=0;i<count;i++){
+  const count=settings.performanceMode?(touch?2:4):settings.effects==="low"?4:settings.effects==="high"?(touch?10:24):(touch?8:16);
+  const limit=settings.performanceMode?48:settings.graphics==="low"?72:settings.graphics==="medium"?120:180;
+  const ultimate=type==="skill4";
+  state.vfx.push({x,y,color,type,life:0,maxLife:ultimate?1.42:type.startsWith("skill")?1.02:type==="heavy"?.9:.68,damage});
+  if(settings.effects!=="low"||settings.performanceMode){
+    for(let i=0;i<Math.min(ultimate?12:count, count*(ultimate&&!settings.performanceMode?1.35:1));i++){
       const angle=Math.random()*Math.PI*2;
-      const speed=75+Math.random()*205;
-      state.vfx.push({particle:true,x,y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,life:0,maxLife:.28+Math.random()*.38,color,size:2+Math.random()*4});
+      const speed=(ultimate?125:85)+Math.random()*(ultimate?310:225);
+      state.vfx.push({particle:true,x,y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,life:0,maxLife:.34+Math.random()*.52,color,size:(ultimate?3:2)+Math.random()*(ultimate?5:4)});
     }
   }
   if(state.vfx.length>limit)state.vfx.splice(0,state.vfx.length-limit);
   if(damage>0)state.floatingTexts.push({x,y:y-28,text:"-"+Math.round(damage),life:0,maxLife:.7,color:"#fff1ca"});
-  if(settings.shake)state.cameraShake=Math.max(state.cameraShake,Math.min(20,4+damage*.09));
+  if(settings.shake)state.cameraShake=Math.max(state.cameraShake,Math.min(27,6+damage*.12));
 }
 function screenPoint(player, cameraX=0) {
   const depth=Number(player.z)||0;
@@ -795,16 +1031,21 @@ function onCombatFx(event) {
   const attacker=players.find(p=>p.id===event.attackerId);
   if(!target)return;
   const point=screenPoint(target,state.cameraX||0);
-  const color=event.action==="heal"?"#8ce3a8":event.action==="shield"?"#9adbe8":event.action==="basic"?"#ffd3a0":event.action==="skill1"?"#7be5f2":event.action==="skill2"?"#ffc07a":event.action==="skill3"?"#c9a1ff":"#f49c86";
+  const color=event.action==="heal"?"#8ce3a8":event.action==="shield"?"#9adbe8":event.action==="basic"?"#ffd3a0":event.action==="skill1"?"#7be5f2":event.action==="skill2"?"#ffc07a":event.action==="skill3"?"#c9a1ff":event.action==="skill4"?"#4bdcff":"#f49c86";
   if(attacker&&event.action!=="shield"&&event.action!=="heal")addAttackTravel(attacker,target,event.action,event.damage||0);
   addVfx(point.x,point.y-52,color,event.action,event.damage>0?event.damage:0);
   if(event.damage>0){playSound("hit",getCharacter(target.characterId));playHurtVoice(target);}
   else if(event.action==="heal")playSound("heal");
-  if(attacker)state.animations[attacker.id]={kind:event.action,until:performance.now()+(event.action==="skill4"?900:420)};
+  if(attacker){
+    if(event.action==="basic"||event.action==="swing"){
+      const sequence=["jab","frontKick","spinKick","runPunch"];
+      const index=state.comboIndex[attacker.id]||0;
+      state.animations[attacker.id]={kind:sequence[index%sequence.length],until:performance.now()+([360,590,720,500][index%sequence.length])};
+      state.comboIndex[attacker.id]=(index+1)%sequence.length;
+    }else state.animations[attacker.id]={kind:event.action,until:performance.now()+(event.action==="skill4"?900:420)};
+  }
   if(event.damage>0)state.animations[target.id]={kind:"hit",until:performance.now()+(event.damage>=95?650:280)};
-  if(event.damage>0&&settings.shake)state.cameraShake=Math.max(state.cameraShake,Math.min(18,4+event.damage*.12));
 }
-
 function showMatchIntro() {
   const players=getRenderedPlayers();
   if(players.length<2)return false;
@@ -836,7 +1077,9 @@ function startArena(mode) {
   updateSkillButtons();showScreen("arena-screen");
   if(mode==="solo"){
     const botCharacter=selectBotCharacter(CHARACTERS,profile.selected,profile.trophies,profile.level);
-    const bot=createFighter("bot",botCharacter,2.7,0.1,"ARENA RAKİBİ");
+    const botNames=["Gece Avcısı","Kızıl Pençe","Demir Hayalet","Fırtına Lordu","Kül Savaşçısı","Kristal Muhafız","Gölge Ninja","Alev Kapanı","Son Muhafız","Mor Kasırga","Çelik Diş","Buz Yırtıcı"];
+    const botName=botNames[Math.floor(Math.random()*botNames.length)];
+    const bot=createFighter("bot",botCharacter,2.7,0.1,botName);
     const trophyFactor=Math.min(1,profile.trophies/2600);
     bot.powerScale=.78+trophyFactor*.28+Math.min(.1,profile.level*.004);
     bot.aiRank=Math.min(1,.25+trophyFactor*.65+profile.level*.006);
@@ -923,7 +1166,7 @@ function soloSkill(attacker,target,slot,charged=false) {
       state.superOwnerId=attacker.id;
       attacker.superCharge={slot,elapsed:0,duration:2};
       state.animations[attacker.id]={kind:"charge",until:performance.now()+2100};
-      playVoice("super",character);playAnimeShout(character,attacker.id);playSound("super",character);
+      playAnimeShout(character,attacker.id);playSound("super",character);
     }
     return;
   }
@@ -951,7 +1194,7 @@ function soloSkill(attacker,target,slot,charged=false) {
   }else{
     const a=screenPoint(attacker,state.cameraX||0),b=screenPoint(target,state.cameraX||0);
     state.vfx.push({travel:true,x:a.x+attacker.facing*28,y:a.y-96,endX:b.x,endY:b.y-72,color:character.accent,action:"skill"+(slot+1),life:0,maxLife:slot===3?.62:.38});
-    const p=screenPoint(attacker,state.cameraX||0);addVfx(p.x+attacker.facing*48,p.y-40,character.accent,skill.effect,0);
+    const p=screenPoint(attacker,state.cameraX||0);addVfx(p.x+attacker.facing*48,p.y-40,character.accent,"skill"+(slot+1),0);
   }
   if(Math.random()<.45)playBattleLine(character,attacker.id);
   playSound(slot===3?"super":"skill",character);
@@ -968,13 +1211,24 @@ function advanceSuperCharge(player,target,dt) {
 }
 function soloBasic(attacker,target) {
   if(attacker.attackCd>0||performance.now()<(attacker.stunnedUntil||0))return;
-  attacker.attackCd=.48;
-  attacker.attackAnim=.28;
-  state.animations[attacker.id]={kind:"basic",until:performance.now()+300};
-  playSound("swing",getCharacter(attacker.characterId));
-  playBattleLine(getCharacter(attacker.characterId),attacker.id);
-  const close=Math.abs(attacker.x-target.x)<1.6&&Math.abs(attacker.z-target.z)<1.05&&Math.abs(attacker.y-target.y)<1.4;
-  if(close)applySoloDamage(attacker,target,getCharacter(attacker.characterId).damage*(attacker.powerScale||1),"basic");
+  attacker.attackCd=.56;
+  attacker.attackAnim=.42;
+  const sequence=["jab","frontKick","spinKick","runPunch"];
+  const combo=(attacker.attackComboIndex||0)%sequence.length;
+  const kind=sequence[combo];
+  attacker.attackComboIndex=(combo+1)%sequence.length;
+  state.animations[attacker.id]={kind,until:performance.now()+({jab:360,frontKick:590,spinKick:720,runPunch:500}[kind])};
+  playSound(kind==="jab"?"swing":"kick",getCharacter(attacker.characterId));
+  if(kind==="runPunch"&&!attacker.moving)attacker.x=Math.max(-4.4,Math.min(4.4,attacker.x+(attacker.facing||1)*.16));
+  const range=getCharacter(attacker.characterId).basicRange||1.6;
+  const close=Math.abs(attacker.x-target.x)<range&&Math.abs(attacker.z-target.z)<1.05&&Math.abs(attacker.y-target.y)<1.4;
+  if(close){
+    applySoloDamage(attacker,target,getCharacter(attacker.characterId).damage*(attacker.powerScale||1),"basic");
+    if(Math.abs(attacker.x-target.x)>1.75){
+      const point=screenPoint(target,state.cameraX||0);
+      addVfx(point.x,point.y-68,getCharacter(attacker.characterId).accent,"basic-range",0);
+    }
+  }
 }
 function doHeal(player) {
   if(player.healCharges<=0||player.healCd>0||performance.now()<(player.stunnedUntil||0))return;
@@ -1058,11 +1312,24 @@ function finishMatch(won,reason) {
   if(won)playSound("reward");
 }
 function connectSocket() {
+  const nativeApp=!!(window.Capacitor?.isNativePlatform?.()||window.Capacitor?.getPlatform?.()==="android");
+  const configuredServer=String(window.LEGEND_WARS_SERVER_URL||"").trim();
+  if(nativeApp&&!configuredServer){
+    const status=$("online-status");
+    if(status)status.textContent="Çevrimiçi sunucu adresi ayarlanmamış. Tek oyunculu mod kullanılabilir.";
+    return null;
+  }
   if(!state.socket) {
     state.socket = window.io
       ? window.io({reconnection:true,timeout:8000})
       : new BrowserRoomSocket();
-    state.socket.on("connect",()=>{$("online-status").textContent=t("connected");});
+    state.socket.on("connect",()=>{state.profileReady=false;$("online-status").textContent=t("connected");registerSocialProfile();if(state.socialHeartbeat)clearInterval(state.socialHeartbeat);state.socialHeartbeat=setInterval(()=>{if(state.socket?.connected)state.socket.emit("profile:heartbeat",{});},30000);});
+    state.socket.on("profile:ready",({userId})=>{state.profileReady=!!userId;if(userId){profile.socialId=userId;saveProfile();}$("friends-status").textContent="Oyuncu profili sunucuya bağlandı.";requestFriendsList();});
+    state.socket.on("friends:list:result",renderFriends);
+    state.socket.on("leaderboard:result",(result)=>{const {scope,players,disclaimer}=result;const host=$("leaderboard-list");if(!host)return;host.replaceChildren();if(!players?.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="Henüz sıralamada oyuncu yok. İlk oyuncu sen ol!";host.append(empty);}else players.forEach((player,index)=>{const row=document.createElement("div");row.className="leaderboard-row";const rank=document.createElement("b");rank.textContent="#"+(index+1);const avatar=document.createElement("span");avatar.textContent=player.avatar||"⚔";const name=document.createElement("strong");name.textContent=player.name;const score=document.createElement("b");score.textContent=Number(player.trophies||0).toLocaleString("tr-TR")+" 🏆";row.append(rank,avatar,name,score);host.append(row);});$("leaderboard-message").textContent=(scope==="world"?"Dünya sıralaması":"Türkiye sıralaması")+" · "+(players?.length||0)+" oyuncu · Günde 3 kez yenilenir"+(result.updatedAt?" · Son güncelleme: "+new Date(result.updatedAt).toLocaleString("tr-TR"):"")+(result.refreshAt?" · Sonraki: "+new Date(result.refreshAt).toLocaleString("tr-TR"):"")+". "+disclaimer;});
+    state.socket.on("friends:search:results",({players})=>{renderSocialRows("friends-search-results",players,"search");$("friends-status").textContent=(players?.length||0)+" oyuncu bulundu.";});
+    state.socket.on("friends:updated",({message})=>{$("friends-status").textContent=message||"Arkadaş listen güncellendi.";requestFriendsList();});
+    state.socket.on("social:error",({message})=>{$("friends-status").textContent=message||"Sosyal özellik hatası.";});
     state.socket.on("connect_error",()=>{$("online-status").textContent=t("not_connected");});
     state.socket.on("room:created",({code})=>{
       state.roomCode=code;$("created-code").textContent=code;$("room-code-box").classList.remove("hidden");$("online-status").textContent=t("room_created");
@@ -1086,22 +1353,45 @@ function connectSocket() {
       const won=data.winnerId===null?null:data.winnerId===state.socket.id;
       finishMatch(won,data.reason||"knockout");
     });
-    state.socket.on("disconnect",()=>{$("online-status").textContent="Connection lost. Reconnecting…";});
+    state.socket.on("disconnect",()=>{state.profileReady=false;$("online-status").textContent="Connection lost. Reconnecting…";});
   }
   return state.socket;
+}
+function afterProfileReady(socket,callback) {
+  const run=()=>{
+    if(state.profileReady){callback();return;}
+    socket.once("profile:ready",()=>{if(state.profileReady)callback();});
+  };
+  if(socket.connected)run();
+  else socket.once("connect",run);
+}
+function quickMatch(){
+  const socket=connectSocket();if(!socket)return;
+  $("online-status").textContent="Oyuncu profili hazırlanıyor…";
+  $("room-code-box").classList.add("hidden");
+  afterProfileReady(socket,()=>{
+    $("online-status").textContent="Rakip aranıyor…";
+    socket.emit("match:quick",{name:profile.name,characterId:profile.selected});
+  });
 }
 function createRoom() {
   const socket=connectSocket();if(!socket)return;
   $("room-code-box").classList.add("hidden");
-  $("online-status").textContent="Creating room…";
-  socket.emit("room:create",{name:profile.name,characterId:profile.selected});
+  $("online-status").textContent="Oyuncu profili hazırlanıyor…";
+  afterProfileReady(socket,()=>{
+    $("online-status").textContent="Oda oluşturuluyor…";
+    socket.emit("room:create",{name:profile.name,characterId:profile.selected});
+  });
 }
 function joinRoom() {
   const socket=connectSocket();if(!socket)return;
   const code=$("room-code").value.replace(/\D/g,"");
   if(!/^\d{6}$/.test(code)){$("online-status").textContent=t("invalid_code");return;}
-  $("online-status").textContent="Joining room…";
-  socket.emit("room:join",{code,name:profile.name,characterId:profile.selected});
+  $("online-status").textContent="Oyuncu profili hazırlanıyor…";
+  afterProfileReady(socket,()=>{
+    $("online-status").textContent="Odaya katılınıyor…";
+    socket.emit("room:join",{code,name:profile.name,characterId:profile.selected});
+  });
 }
 function sendOnlineInput(now) {
   if(!state.socket?.connected||state.onlineRoom?.status!=="playing")return;
@@ -1110,7 +1400,7 @@ function sendOnlineInput(now) {
   const move=readMovementInput(state);
   if(state.pendingSkill===3&&!state.onlineSuperCharge){
     state.onlineSuperCharge={started:now,elapsed:0};
-    playVoice("super",selectedCharacter());playAnimeShout(selectedCharacter(),state.socket?.id||"you");playSound("super",selectedCharacter());
+    playAnimeShout(selectedCharacter(),state.socket?.id||"you");playSound("super",selectedCharacter());
   }
   let skillToSend=state.pendingSkill;
   if(state.onlineSuperCharge){
@@ -1375,6 +1665,66 @@ function drawFunHazards() {
     ctx.restore();
   });
 }
+function drawSpeciesArmor(character,color,accent,now,breath=0) {
+  ctx.save();
+  ctx.shadowColor=accent;ctx.shadowBlur=settings.graphics==="low"?0:7;
+  if(character.shape==="abyss"){
+    polygon([[-12,-91],[-27,-81],[-19,-67],[-5,-73]],"#16465a",accent,2);
+    polygon([[12,-91],[27,-81],[19,-67],[5,-73]],"#16465a",accent,2);
+    polygon([[-4,-70],[-16,-48],[0,-54],[16,-48],[4,-70]],"#17627a",accent,2);
+    for(let i=0;i<3;i++){ctx.strokeStyle=accent;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-9-i*2,-95+i*7);ctx.lineTo(-20-i*3,-92+i*8);ctx.stroke();}
+  }else if(character.shape==="bastion"){
+    polygon([[-18,-103],[-35,-110],[-43,-96],[-31,-78],[-13,-84]],"#606b82",accent,2.5);
+    polygon([[18,-103],[35,-110],[43,-96],[31,-78],[13,-84]],"#606b82",accent,2.5);
+    polygon([[-15,-92],[0,-101],[15,-92],[13,-67],[0,-61],[-13,-67]],"#343e57","#e5e5ff",2);
+    ctx.fillStyle=accent;ctx.fillRect(-3,-88,6,18);
+  }else if(character.shape==="cinder"){
+    polygon([[-12,-110],[-30,-139],[-25,-105],[-12,-96]],"#7e302b",accent,2);
+    polygon([[10,-109],[31,-133],[25,-99],[12,-94]],"#7e302b",accent,2);
+    polygon([[-15,-93],[-2,-103],[17,-91],[11,-65],[-10,-67]],"#632c32",accent,2);
+    ctx.strokeStyle="#ffb05f";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-13,-78);ctx.lineTo(-2,-87);ctx.lineTo(7,-76);ctx.lineTo(15,-86);ctx.stroke();
+  }else if(character.shape==="thorn"){
+    polygon([[-13,-99],[-33,-116],[-31,-89],[-18,-76],[0,-81]],"#315d3e",accent,2);
+    polygon([[13,-99],[33,-116],[31,-89],[18,-76],[0,-81]],"#315d3e",accent,2);
+    for(let i=0;i<5;i++){const x=-18+i*9;polygon([[x,-94],[x-5,-110-(i%2)*8],[x+4,-99]],"#79a94f",accent,1);}
+    ctx.strokeStyle="#9de18a";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-13,-65);ctx.quadraticCurveTo(0,-80,13,-65);ctx.stroke();
+  }else if(character.shape==="mantis"){
+    polygon([[-8,-96],[-40,-123],[-32,-88],[-10,-74]],"#a08a3d",accent,2);
+    polygon([[8,-96],[40,-123],[32,-88],[10,-74]],"#a08a3d",accent,2);
+    polygon([[-12,-83],[0,-96],[12,-83],[6,-61],[-6,-61]],"#76652f",accent,2);
+    line([[-10,-98],[-30,-117],[-44,-121]],accent,3,6);
+    line([[10,-98],[30,-117],[44,-121]],accent,3,6);
+  }else{
+    ctx.globalAlpha=.82;
+    polygon([[-14,-99],[-34,-113],[-30,-78],[-13,-62],[0,-74]],"#443a73",accent,2);
+    polygon([[14,-99],[34,-113],[30,-78],[13,-62],[0,-74]],"#443a73",accent,2);
+    for(let i=0;i<3;i++){const a=now*.001+i*Math.PI*2/3;ctx.fillStyle=accent;ctx.beginPath();ctx.arc(Math.cos(a)*34,-91+Math.sin(a)*20,3,0,Math.PI*2);ctx.fill();}
+  }
+  ctx.restore();
+}
+function drawSpeciesHead(character,color,accent,now) {
+  ctx.save();ctx.translate(0,-132);ctx.shadowColor=accent;ctx.shadowBlur=settings.performanceMode||settings.graphics==="low"?0:8;
+  if(character.shape==="abyss"){
+    polygon([[-13,-8],[-17,-25],[-5,-17],[0,-28],[7,-17],[17,-24],[13,-5],[8,9],[-8,9]],"#12506a",accent,2);
+    polygon([[-7,5],[0,13],[7,5]],"#0b273a",accent,1);
+  }else if(character.shape==="bastion"){
+    polygon([[-15,-12],[-18,-19],[18,-19],[15,11],[0,17],[-15,11]],"#68748a",accent,3);
+    polygon([[-8,-3],[0,-8],[8,-3],[6,7],[-6,7]],"#242d43","#e8e7ff",1.5);
+  }else if(character.shape==="cinder"){
+    polygon([[-13,-8],[-22,-30],[-6,-20],[0,-34],[7,-19],[22,-29],[13,-5],[7,10],[-7,10]],"#9c3e32",accent,2);
+    ctx.strokeStyle="#ffb45e";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-9,9);ctx.lineTo(0,13);ctx.lineTo(9,9);ctx.stroke();
+  }else if(character.shape==="thorn"){
+    polygon([[-14,-8],[-23,-22],[-9,-17],[0,-29],[9,-17],[23,-22],[14,-5],[9,12],[-9,12]],"#3c7049",accent,2);
+    for(let i=-1;i<=1;i++){ctx.beginPath();ctx.moveTo(i*9,-14);ctx.lineTo(i*11,-26);ctx.lineTo(i*5,-19);ctx.fillStyle=accent;ctx.fill();}
+  }else if(character.shape==="mantis"){
+    polygon([[-11,-8],[-28,-21],[-8,-18],[0,-32],[8,-18],[28,-21],[11,-8],[7,12],[-7,12]],"#76632f",accent,2);
+    line([[-5,-15],[-13,-32],[-22,-39]],accent,2,5);line([[5,-15],[13,-32],[22,-39]],accent,2,5);
+  }else{
+    polygon([[-14,-10],[-23,-22],[-7,-19],[0,-31],[7,-19],[23,-22],[14,-10],[8,13],[-8,13]],"#51427d",accent,2);
+    ctx.globalAlpha=.75;ctx.strokeStyle=accent;ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,19,0,Math.PI*2);ctx.stroke();
+  }
+  ctx.restore();
+}
 function drawCharacterFace(character,color,accent,now) {
   ctx.save();ctx.translate(0,-132);ctx.lineCap="round";ctx.lineJoin="round";
   const eye=(x,y,angle=0,width=5)=>{
@@ -1397,8 +1747,7 @@ function drawCharacterFace(character,color,accent,now) {
 function drawStickman(player,now) {
   const character=getCharacter(player.characterId);
   const isLocal=player.id==="you"||player.id===state.socket?.id;
-  const palette=paletteFor(character,isLocal?characterSkin(character.id):"classic");
-  const color=palette.color,accent=palette.accent;
+  const {color,accent}=paletteFor(character,isLocal?characterSkin(character.id):"classic");
   const point=screenPoint(player,state.cameraX||0),scale=point.scale;
   const previous=state.renderPositions[player.id];
   const dx=previous?player.x-previous.x:0,dz=previous?player.z-previous.z:0;
@@ -1406,139 +1755,156 @@ function drawStickman(player,now) {
   state.renderPositions[player.id]={x:player.x,z:player.z};
   const anim=state.animations[player.id];
   const kind=anim&&anim.until>now?anim.kind:"idle";
-  const duration=kind==="skill4"?1:kind==="basic"?.3:.48;
+  const durations={jab:.34,frontKick:.58,spinKick:.72,runPunch:.48,skill1:.48,skill2:.55,skill3:.55,skill4:1,charge:2,hit:.4};
+  const duration=durations[kind]||.5;
   const progress=anim&&anim.until>now?Math.max(0,Math.min(1,1-(anim.until-now)/(duration*1000))):0;
-  const punch=Math.sin(progress*Math.PI);
-  const step=Math.sin(now*.014+player.x*2)*motion;
+  const pulse=Math.sin(progress*Math.PI);
   const breath=Math.sin(now*.003+(character.voicePitch||100)*.04);
-  const charging=!!player.superCharge||(isLocal&&!!state.onlineSuperCharge);
-  const charge=player.superCharge?Math.min(1,player.superCharge.elapsed/2):isLocal&&state.onlineSuperCharge?Math.min(1,state.onlineSuperCharge.elapsed/2):0;
+  const charging=!!player.superCharge||(player.id==="you"||player.id===state.socket?.id)&&!!state.onlineSuperCharge;
+  const charge=player.superCharge?Math.min(1,player.superCharge.elapsed/2):player.id===state.socket?.id&&state.onlineSuperCharge?Math.min(1,state.onlineSuperCharge.elapsed/2):0;
   const facing=player.facing||1;
   const hit=kind==="hit"||(player.hitFlash||0)>0;
   const stunned=performance.now()<(player.stunnedUntil||0);
-  const lean=stunned?.62:kind==="basic"?-.12*punch:kind==="skill2"?-.18*punch:hit?.22:(character.flight?player.flightTilt||0:0);
-  const bob=(player.y||0)*-74+breath*1.4+Math.abs(step)*1.2+(character.flight?Math.sin(now*.004+(player.flightPhase||0))*5:0);
-
+  const running=motion>.12||kind==="runPunch";
+  const run=Math.sin(now*.018+player.x*2)*Math.max(.22,motion);
+  const bob=(player.y||0)*-74+Math.sin(now*.004+(character.voicePitch||90)*.02)*1.1+Math.abs(run)*1.5+(character.flight?Math.sin(now*.004+(player.flightPhase||0))*4:0);
+  const kick=kind==="frontKick"||kind==="spinKick";
+  const spin=kind==="spinKick"?pulse:0;
+  const lean=stunned?.5:kind==="runPunch"?-.22*pulse:kind==="frontKick"?-.08*pulse:kind==="spinKick"?-.18*pulse:kind==="jab"?-.1*pulse:hit?.18:(character.flight?player.flightTilt||0:0);
   ctx.save();
   ctx.translate(point.x,point.y+bob);
   ctx.scale(scale*facing,scale);
-  ctx.rotate(lean);
-
-  // Ground shadow and a compact charge aura leave the thin silhouette readable.
-  ctx.fillStyle="#00000088";
-  ctx.beginPath();ctx.ellipse(0,4,22+motion*6,6,0,0,Math.PI*2);ctx.fill();
-  if(motion>.16&&settings.effects!=="low"){
-    ctx.save();ctx.globalAlpha=.18+motion*.2;ctx.strokeStyle=accent;ctx.lineWidth=2;ctx.shadowColor=accent;ctx.shadowBlur=settings.graphics==="low"?0:7;
-    for(let trail=0;trail<3;trail++){const y=-35-trail*13;ctx.beginPath();ctx.moveTo(-facing*(20+trail*5),y);ctx.lineTo(-facing*(35+trail*8),y+Math.sin(now*.02+trail)*3);ctx.stroke();}
+  ctx.rotate(lean+(kind==="spinKick"?Math.sin(progress*Math.PI)*.42:0));
+  const stroke=(points,width,fill=color)=>{
+    line(points,"#071019",width+7,0);
+    line(points,fill,width,settings.performanceMode||settings.graphics==="low"?0:3);
+    line(points.map(([x,y])=>[x-1.2,y-1.2]),accent,Math.max(1.3,width*.16),settings.performanceMode||settings.graphics==="low"?0:4);
+  };
+  const fist=(x,y,r=9)=>{
+    ctx.save();
+    ctx.fillStyle="#0b121b";ctx.strokeStyle=accent;ctx.lineWidth=2.4;
+    ctx.shadowColor=accent;ctx.shadowBlur=settings.graphics==="low"?0:6;
+    ctx.beginPath();ctx.roundRect(x-r,y-r,r*2,r*2,4);ctx.fill();ctx.stroke();
+    ctx.shadowBlur=0;ctx.fillStyle=color;
+    for(let n=0;n<3;n++){ctx.beginPath();ctx.roundRect(x-r+2+n*4,y-r+2,3,5,1);ctx.fill();}
+    ctx.beginPath();ctx.arc(x+3,y+3,3,0,Math.PI*2);ctx.fill();
+    ctx.restore();
+  };
+  const plate=(points,fill=color)=>{
+    polygon(points,fill,"#071019",5);
+    const highlight=points.map(([x,y])=>[x-.8,y-.8]);
+    line(highlight,accent,1.7,settings.graphics==="low"?0:4);
+  };
+  // Ground contact, depth shadow and moving energy wake.
+  ctx.fillStyle="#00000099";ctx.beginPath();ctx.ellipse(0,4,25+motion*10,7,0,0,Math.PI*2);ctx.fill();
+  if(settings.effects!=="low"&&(motion>.12||kind==="runPunch")){
+    ctx.save();ctx.globalAlpha=.28+motion*.25;ctx.strokeStyle=accent;ctx.lineWidth=2;ctx.shadowColor=accent;ctx.shadowBlur=9;
+    for(let n=0;n<3;n++){ctx.beginPath();ctx.moveTo(-22-n*7,-15-n*14);ctx.lineTo(-43-n*9,-17-n*14+Math.sin(now*.02+n)*3);ctx.stroke();}
     ctx.restore();
   }
   if(charging||kind.startsWith("skill")){
-    const intensity=charging?(.25+charge*.28):.22;
-    ctx.save();ctx.globalAlpha=intensity;
-    ctx.strokeStyle=accent;ctx.lineWidth=2.5+charge*2;
-    ctx.shadowColor=accent;ctx.shadowBlur=settings.graphics==="low"?0:12;
-    ctx.beginPath();ctx.ellipse(0,-82,29+charge*13,57+charge*14,0,-Math.PI*.78,Math.PI*1.22);ctx.stroke();
-    ctx.restore();
+    ctx.save();ctx.globalAlpha=charging?.28+charge*.35:.2;ctx.strokeStyle=accent;ctx.lineWidth=3+charge*2;ctx.shadowColor=accent;ctx.shadowBlur=settings.graphics==="low"?0:14;
+    ctx.beginPath();ctx.ellipse(2,-82,36+charge*12,54+charge*12,0,-1.15,1.22);ctx.stroke();ctx.restore();
   }
-
-  const limb=(points,width=6)=>{
-    line(points,"#08101a",width+4,0);
-    line(points,color,width,settings.graphics==="low"?0:2);
-  };
-  const joint=(x,y)=>{
-    ctx.fillStyle="#0b1220";ctx.beginPath();ctx.arc(x,y,4.2,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle=accent;ctx.beginPath();ctx.arc(x,y,2.2,0,Math.PI*2);ctx.fill();
-  };
-
-  // Legs bend at the knee and swing independently while the figure runs.
-  const stride=step*17;
-  const leftKnee=-10-stride*.35,leftFoot=-17-stride;
-  const rightKnee=10+stride*.35,rightFoot=17+stride;
-  limb([[-4,-57],[leftKnee,-30+Math.abs(stride)*.12],[leftFoot,0]],6.5);
-  limb([[4,-57],[rightKnee,-30+Math.abs(stride)*.12],[rightFoot,0]],6.5);
-  limb([[leftFoot-7,0],[leftFoot+7,-1]],4);
-  limb([[rightFoot-7,0],[rightFoot+7,-1]],4);
-  joint(leftKnee,-30+Math.abs(stride)*.12);
-  joint(rightKnee,-30+Math.abs(stride)*.12);
-
-  // A thin stick-fighter frame with asymmetrical machine plating and beast traits.
-  limb([[0,-111+breath*.6],[0,-57]],7.5);
-  limb([[-8,-104],[8,-104]],4.5);
-  drawHybridDetails(character,color,accent);
-
-  let leadElbowX=34,leadElbowY=-112,leadHandX=46,leadHandY=-105;
-  let rearElbowX=-34,rearElbowY=-112,rearHandX=-46,rearHandY=-105;
-  if(kind==="basic"){
-    leadElbowX=24+15*punch;leadElbowY=-95;
-    leadHandX=34+48*punch;leadHandY=-91-3*punch;
-  }else if(kind==="skill1"){
-    leadElbowX=28;leadElbowY=-112-9*punch;
-    leadHandX=19+15*punch;leadHandY=-142-8*punch;
+  // Bent combat legs: back heel grounded, lead knee ready to spring.
+  const legSwing=running?run*13:Math.sin(now*.003)*1.4;
+  if(kind==="frontKick"){
+    const k=pulse;
+    stroke([[-5,-57],[-17,-31],[-24,0]],10,"#263543");
+    stroke([[5,-57],[20+48*k,-48-22*k],[46+78*k,-60-28*k]],11,color);
+    plate([[43+72*k,-67-28*k],[60+70*k,-72-26*k],[66+78*k,-61-27*k],[48+78*k,-52-24*k]],"#172635");
+    fist(0,-132,8);
+  }else if(kind==="spinKick"){
+    stroke([[-5,-57],[-13,-30],[-23,0]],10,"#263543");
+    stroke([[5,-57],[16+38*spin,-36-38*spin],[35+88*spin,-30-58*spin]],12,color);
+    plate([[46+78*spin,-39-55*spin],[66+82*spin,-45-55*spin],[70+83*spin,-31-55*spin],[51+78*spin,-25-55*spin]],"#172635");
+    stroke([[4,-57],[14,-28],[29,0]],8,"#334252");
+  }else{
+    stroke([[-5,-57],[-13-legSwing*.3,-31],[-19-legSwing,0]],10,"#263543");
+    stroke([[5,-57],[17+legSwing*.28,-31+Math.abs(legSwing)*.1],[25+legSwing,0]],11,color);
+    plate([[17+legSwing,-8],[34+legSwing,-9],[39+legSwing,-2],[23+legSwing,2]],"#101923");
+  }
+  // Shin guards, boots and segmented knee joints.
+  plate([[-23-legSwing,-4],[-13-legSwing,-30],[-5-legSwing*.3,-25],[-14-legSwing,0]],"#192736");
+  if(kind!=="frontKick"&&kind!=="spinKick")plate([[12+legSwing*.28,-29],[20+legSwing*.28,-35],[26+legSwing*.28,-17],[20+legSwing,1],[9+legSwing,0]],"#263a4a");
+  // Torso leans forward; layered chest, ribs and waist create a solid side silhouette.
+  stroke([[-13,-111],[10,-115],[24,-90],[17,-62],[-11,-59],[-23,-82],[-13,-111]],9,"#111c28");
+  plate([[-13,-108],[9,-112],[22,-91],[14,-69],[-9,-66],[-20,-85]]);
+  plate([[-6,-101],[13,-99],[17,-85],[-3,-79],[-13,-89]],"#101b27");
+  plate([[7,-95],[21,-91],[14,-78],[1,-81]],"#263747");
+  ctx.strokeStyle=accent;ctx.lineWidth=2.2;ctx.beginPath();ctx.moveTo(-7,-91);ctx.lineTo(8,-88);ctx.lineTo(15,-92);ctx.stroke();
+  plate([[-11,-65],[13,-67],[18,-57],[4,-50],[-15,-54]],"#172430");
+  // Shoulder shell and back spikes vary by fighter family.
+  if(character.shape==="abyss"){
+    plate([[-16,-110],[-34,-129],[-29,-101],[-13,-93]],"#15516a");
+    stroke([[-13,-59],[-36,-35],[-50,-4]],5,accent);
+  }else if(character.shape==="bastion"){
+    plate([[-17,-111],[-39,-113],[-43,-91],[-18,-88]],"#606b82");
+    plate([[8,-112],[27,-120],[36,-103],[19,-91]],"#737f96");
+  }else if(character.shape==="cinder"){
+    plate([[-15,-112],[-30,-143],[-23,-111],[-8,-99]],"#7d302d");
+    plate([[9,-107],[27,-132],[26,-103],[13,-91]],"#8d4531");
+  }else if(character.shape==="thorn"){
+    plate([[-17,-109],[-37,-130],[-27,-100],[-12,-94]],"#315d3e");
+    for(let n=0;n<3;n++)plate([[-16+n*8,-88],[-23+n*8,-105],[-8+n*8,-96]],"#679a4f");
+  }else if(character.shape==="mantis"){
+    plate([[-15,-108],[-41,-131],[-30,-99],[-12,-91]],"#796a37");
+    plate([[9,-111],[37,-127],[29,-96],[14,-89]],"#958044");
+  }else{
+    ctx.save();ctx.globalAlpha=.76;plate([[-16,-109],[-40,-128],[-29,-96],[-12,-90]],"#352e55");ctx.restore();
+    ctx.strokeStyle=accent;ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-5,-57);ctx.quadraticCurveTo(-37,-35,-28,-6);ctx.stroke();
+  }
+  // Larger, clearly separated side-profile helmet, jaw and single glowing eye.
+  ctx.fillStyle="#0b121b";ctx.strokeStyle=accent;ctx.lineWidth=4;ctx.shadowColor=accent;ctx.shadowBlur=settings.performanceMode||settings.graphics==="low"?0:8;
+  ctx.beginPath();ctx.moveTo(-10,-145);ctx.quadraticCurveTo(-5,-170,22,-171);ctx.quadraticCurveTo(45,-164,48,-145);ctx.lineTo(44,-132);ctx.lineTo(31,-120);ctx.lineTo(8,-120);ctx.lineTo(-8,-132);ctx.closePath();ctx.fill();ctx.stroke();ctx.shadowBlur=0;
+  plate([[-6,-145],[-2,-164],[19,-174],[40,-161],[47,-145],[25,-151],[11,-146]],"#263746");
+  // Forward brow, nose guard and a visible jaw line make the facing direction readable.
+  plate([[20,-150],[41,-146],[53,-137],[42,-132],[24,-137]],"#314b59");
+  ctx.strokeStyle=accent;ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(18,-124);ctx.lineTo(36,-126);ctx.lineTo(43,-134);ctx.stroke();
+  ctx.fillStyle="#050a10";ctx.beginPath();ctx.ellipse(30,-151,8,4,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=accent;ctx.shadowColor=accent;ctx.shadowBlur=settings.performanceMode||settings.graphics==="low"?0:9;
+  ctx.beginPath();ctx.ellipse(32,-151,5,2.2,0,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+  ctx.strokeStyle="#9ab0bb";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-5,-137);ctx.lineTo(-15,-128);ctx.lineTo(-6,-119);ctx.stroke();
+  if(character.shape==="cinder"){plate([[-5,-139],[-18,-161],[-3,-153],[8,-166],[12,-146]],accent);}
+  else if(character.shape==="mantis"){stroke([[2,-147],[-13,-164],[-22,-166]],4,accent);stroke([[9,-148],[-2,-166],[8,-177]],3,color);}
+  else if(character.shape==="thorn"){plate([[-8,-138],[-24,-155],[-13,-151],[-4,-160],[4,-143]],color);}
+  else if(character.shape==="specter"){ctx.globalAlpha=.6;ctx.strokeStyle=accent;ctx.lineWidth=2;ctx.beginPath();ctx.arc(13,-135,24,-2.5,1.7);ctx.stroke();ctx.globalAlpha=1;}
+  // Combat guard stays active even at idle: two clenched fists near chin and throat.
+  let leadElbow=[27,-112],leadHand=[29,-126],rearElbow=[-29,-109],rearHand=[-12,-134];
+  if(kind==="jab"||kind==="basic"||kind==="skill1"){
+    leadElbow=[38+17*pulse,-113-7*pulse];leadHand=[35+74*pulse,-131-4*pulse];
+  }else if(kind==="runPunch"){
+    leadElbow=[34+18*pulse,-105];leadHand=[31+82*pulse,-127-8*pulse];
+  }else if(kind==="spinKick"){
+    leadElbow=[42,-112-9*pulse];leadHand=[56,-128-10*pulse];rearElbow=[-34,-96];rearHand=[-48,-79];
   }else if(kind==="skill2"){
-    leadElbowX=34+13*punch;leadElbowY=-76;
-    leadHandX=55+23*punch;leadHandY=-55;
-  }else if(kind==="skill3"){
-    leadElbowX=28;leadElbowY=-122-8*punch;leadHandX=39;leadHandY=-145-12*punch;
-    rearElbowX=-28;rearElbowY=-122-8*punch;rearHandX=-39;rearHandY=-145-12*punch;
-  }else if(kind==="skill4"||charging){
-    leadElbowX=31+charge*7;leadElbowY=-120-charge*12;
-    leadHandX=46+charge*12;leadHandY=-145-charge*19;
-    rearElbowX=-31-charge*7;rearElbowY=-120-charge*12;
-    rearHandX=-46-charge*12;rearHandY=-145-charge*19;
+    leadElbow=[42,-83];leadHand=[65,-70];
+  }else if(kind==="skill3"||kind==="skill4"||charging){
+    leadElbow=[35,-122-charge*15];leadHand=[23,-148-charge*14];rearElbow=[-32,-121];rearHand=[-26,-145];
   }else if(hit){
-    leadElbowX=34;leadElbowY=-103;leadHandX=54;leadHandY=-124;
-    rearElbowX=-34;rearElbowY=-76;rearHandX=-54;rearHandY=-56;
+    leadElbow=[36,-103];leadHand=[49,-122];rearElbow=[-25,-92];rearHand=[-45,-77];
   }
-
-  limb([[8,-103],[leadElbowX,leadElbowY],[leadHandX,leadHandY]],6.5);
-  limb([[-8,-103],[rearElbowX,rearElbowY],[rearHandX,rearHandY]],6.5);
-  joint(leadElbowX,leadElbowY);joint(rearElbowX,rearElbowY);
-  ctx.fillStyle=accent;
-  ctx.beginPath();ctx.arc(leadHandX,leadHandY,4.2,0,Math.PI*2);ctx.fill();
-  ctx.beginPath();ctx.arc(rearHandX,rearHandY,3.5,0,Math.PI*2);ctx.fill();
-  // Open, slightly bent fingers stay raised as if energy is ready to fire.
-  drawOpenPalm(leadHandX,leadHandY,1,accent);
-  drawOpenPalm(rearHandX,rearHandY,-1,accent);
-
-  // Each fighter keeps only a small wrist mark as a color cue, not bulky armor.
-  ctx.strokeStyle=accent;ctx.lineWidth=3;ctx.lineCap="round";
-  ctx.beginPath();ctx.moveTo(leadHandX-4,leadHandY-5);ctx.lineTo(leadHandX+4,leadHandY-5);ctx.stroke();
-
-  // Unique creature mask with expressive eyes and a different silhouette per fighter.
-  ctx.fillStyle="#0b1220";
-  ctx.beginPath();ctx.arc(0,-132,14.5,0,Math.PI*2);ctx.fill();
-  ctx.strokeStyle=accent;ctx.lineWidth=3;
-  ctx.beginPath();ctx.arc(0,-132,14.5,0,Math.PI*2);ctx.stroke();
-  ctx.strokeStyle="#ffffff55";ctx.lineWidth=1.5;
-  ctx.beginPath();ctx.arc(-3,-136,7,-2.5,-1.2);ctx.stroke();
-  drawCharacterFace(character,color,accent,now);
-
-  if(player.guard||player.shieldUntil>performance.now()){
-    ctx.strokeStyle="#b9f7ff";ctx.lineWidth=3;
-    ctx.shadowColor="#8de6f2";ctx.shadowBlur=settings.graphics==="low"?0:9;
-    ctx.beginPath();ctx.arc(0,-82,40,-1.12,1.12);ctx.stroke();ctx.shadowBlur=0;
+  stroke([[10,-103],leadElbow,leadHand],10,color);
+  stroke([[-10,-103],rearElbow,rearHand],9,"#344757");
+  plate([[leadElbow[0]-7,leadElbow[1]-5],[leadElbow[0]+7,leadElbow[1]-4],[leadElbow[0]+5,leadElbow[1]+6],[leadElbow[0]-6,leadElbow[1]+6]],"#243848");
+  fist(leadHand[0],leadHand[1],10);fist(rearHand[0],rearHand[1],9);
+  // Kicks leave a readable curved trail, never a static punch-only pose.
+  if(kick&&settings.effects!=="low"){
+    ctx.save();ctx.globalAlpha=.2+.5*pulse;ctx.strokeStyle=accent;ctx.shadowColor=accent;ctx.shadowBlur=15;ctx.lineWidth=7;
+    ctx.beginPath();ctx.ellipse(39,-65,60,31,kind==="spinKick"?-.52:-.12,Math.PI*1.12,Math.PI*1.9);ctx.stroke();ctx.restore();
   }
   if(charging){
-    ctx.save();ctx.globalAlpha=.5+charge*.35;ctx.strokeStyle=accent;ctx.lineWidth=2+charge*2;
-    ctx.shadowColor=accent;ctx.shadowBlur=settings.graphics==="low"?0:13;
-    ctx.beginPath();ctx.arc(0,-85,24+charge*19,now*.001,-Math.PI*.65+now*.001);ctx.stroke();
-    for(let i=0;i<4;i++){
-      const a=now*.004+i*Math.PI/2;
-      ctx.fillStyle=accent;
-      ctx.beginPath();ctx.arc(Math.cos(a)*(22+charge*16),-85+Math.sin(a)*(34+charge*12),2+charge,0,Math.PI*2);ctx.fill();
-    }
-    ctx.restore();
+    ctx.save();ctx.globalAlpha=.4+charge*.4;ctx.strokeStyle=accent;ctx.lineWidth=2+charge*2;ctx.shadowColor=accent;ctx.shadowBlur=16;
+    ctx.beginPath();ctx.arc(3,-90,31+charge*22,now*.002,now*.002+Math.PI*1.35);ctx.stroke();ctx.restore();
   }
-  if(hit){
-    ctx.fillStyle="#fff";ctx.globalAlpha=.2;
-    ctx.beginPath();ctx.arc(0,-83,24,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+  if(player.guard||player.shieldUntil>performance.now()){
+    ctx.strokeStyle="#b9f7ff";ctx.lineWidth=3;ctx.shadowColor="#8de6f2";ctx.shadowBlur=settings.graphics==="low"?0:10;
+    ctx.beginPath();ctx.arc(17,-96,44,-1.35,1.05);ctx.stroke();ctx.shadowBlur=0;
   }
+  if(hit){ctx.fillStyle="#fff";ctx.globalAlpha=.25;ctx.beginPath();ctx.arc(17,-88,26,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;}
   ctx.restore();
-
-  ctx.textAlign="center";ctx.font="900 11px Arial";ctx.fillStyle="#eef8ff";
-  ctx.shadowColor="#000";ctx.shadowBlur=4;
-  ctx.fillText(player.name,point.x,point.y-158*scale);
-  ctx.shadowBlur=0;
+  ctx.textAlign="center";ctx.font="900 11px Arial";ctx.fillStyle="#f6fbff";ctx.shadowColor="#000";ctx.shadowBlur=5;
+  ctx.fillText(player.name,point.x,point.y-161*scale);ctx.shadowBlur=0;
 }
 function drawVfx(dt) {
   for(let i=state.vfx.length-1;i>=0;i--){
@@ -1549,11 +1915,15 @@ function drawVfx(dt) {
     if(fx.travel){
       const eased=progress*progress*(3-2*progress);
       const x=fx.x+(fx.endX-fx.x)*eased,y=fx.y+(fx.endY-fx.y)*eased-Math.sin(progress*Math.PI)*24;
-      ctx.lineCap="round";ctx.strokeStyle=fx.color;ctx.shadowColor=fx.color;ctx.shadowBlur=settings.graphics==="low"?0:24;
-      ctx.globalAlpha=(1-progress)*.9;
-      ctx.lineWidth=fx.action==="skill4"?18:fx.action?.startsWith("skill")?12:fx.action==="basic"?7:9;
+      ctx.lineCap="round";ctx.strokeStyle=fx.action==="skill4"?"#159cff":fx.color;ctx.shadowColor=fx.action==="skill4"?"#25baff":fx.color;ctx.shadowBlur=settings.performanceMode||settings.graphics==="low"?0:fx.action==="skill4"?38:24;
+      ctx.globalAlpha=(1-progress)*.88;
+      ctx.lineWidth=fx.action==="skill4"?58:fx.action?.startsWith("skill")?20:fx.action==="basic"?9:12;
       ctx.beginPath();ctx.moveTo(fx.x,fx.y);ctx.quadraticCurveTo((fx.x+x)/2,(fx.y+y)/2-24,x,y);ctx.stroke();
-      ctx.strokeStyle="#ffffff";ctx.shadowBlur=0;ctx.globalAlpha=(1-progress)*.76;ctx.lineWidth=fx.action==="skill4"?5:2.5;
+      if(fx.action==="skill4"){
+        ctx.strokeStyle="#6eeaff";ctx.shadowColor="#43dfff";ctx.shadowBlur=settings.performanceMode||settings.graphics==="low"?0:22;ctx.globalAlpha=(1-progress)*.95;ctx.lineWidth=25;
+        ctx.beginPath();ctx.moveTo(fx.x,fx.y);ctx.quadraticCurveTo((fx.x+x)/2,(fx.y+y)/2-24,x,y);ctx.stroke();
+      }
+      ctx.strokeStyle="#ffffff";ctx.shadowBlur=0;ctx.globalAlpha=(1-progress)*.92;ctx.lineWidth=fx.action==="skill4"?9:3.5;
       ctx.beginPath();ctx.moveTo(fx.x,fx.y);ctx.quadraticCurveTo((fx.x+x)/2,(fx.y+y)/2-24,x,y);ctx.stroke();
       ctx.fillStyle=fx.color;ctx.globalAlpha=(1-progress)*.95;ctx.beginPath();ctx.ellipse(x,y,fx.action==="skill4"?18:11,fx.action==="skill4"?13:8,0,0,Math.PI*2);ctx.fill();
       ctx.strokeStyle="#ffffff";ctx.lineWidth=2;ctx.globalAlpha=1-progress;ctx.beginPath();ctx.ellipse(x,y,fx.action==="skill4"?18:11,fx.action==="skill4"?13:8,0,0,Math.PI*2);ctx.stroke();
@@ -1574,31 +1944,102 @@ function drawVfx(dt) {
     }else if(fx.type==="shield"){
       ctx.strokeStyle=fx.color;ctx.lineWidth=5;ctx.beginPath();ctx.arc(fx.x,fx.y,28+progress*34,Math.PI,Math.PI*2);ctx.stroke();
       polygon([[fx.x,fx.y-40],[fx.x+22,fx.y-8],[fx.x+12,fx.y+23],[fx.x,fx.y+32],[fx.x-12,fx.y+23],[fx.x-22,fx.y-8]],"#9adbe822",fx.color,2);
+    }else if(fx.type==="skill1"){
+      // Fast crescent slash: visible at a glance without a particle storm.
+      ctx.save();ctx.translate(fx.x,fx.y);ctx.rotate(-.55+progress*.9);
+      ctx.strokeStyle=fx.color;ctx.lineCap="round";ctx.lineWidth=8*(1-progress);ctx.shadowColor=fx.color;ctx.shadowBlur=settings.performanceMode?0:12;
+      ctx.beginPath();ctx.ellipse(0,0,24+progress*44,10+progress*18,-.22,-.95,1.15);ctx.stroke();
+      ctx.strokeStyle="#fff";ctx.lineWidth=2.5*(1-progress);ctx.shadowBlur=0;
+      ctx.beginPath();ctx.ellipse(0,0,18+progress*36,5+progress*10,-.22,-.9,1.1);ctx.stroke();
+      ctx.restore();
+    }else if(fx.type==="skill2"){
+      // Double dash streak with a small impact ring for the second quick power.
+      ctx.save();ctx.translate(fx.x,fx.y);ctx.strokeStyle=fx.color;ctx.lineCap="round";ctx.shadowColor=fx.color;ctx.shadowBlur=settings.performanceMode?0:10;
+      for(let n=0;n<3;n++){
+        ctx.globalAlpha=(1-progress)*(.85-n*.18);ctx.lineWidth=(7-n*1.7)*(1-progress*.4);
+        ctx.beginPath();ctx.moveTo(-36-n*11,8+n*8);ctx.quadraticCurveTo(2, -18+n*4, 38+n*8, -4+n*8);ctx.stroke();
+      }
+      ctx.globalAlpha=(1-progress)*.9;ctx.shadowBlur=0;ctx.strokeStyle="#fff";ctx.lineWidth=2;
+      ctx.beginPath();ctx.arc(28,-4,7+progress*16,0,Math.PI*2);ctx.stroke();ctx.restore();
     }else{
       const isSkill=fx.type.startsWith("skill");
-      const radius=12+progress*(fx.type==="skill4"?112:isSkill?88:62);
+      const radius=12+progress*(fx.type==="skill4"?188:isSkill?128:76);
       ctx.strokeStyle=fx.color;
-      ctx.lineWidth=Math.max(1,(fx.type==="skill4"?10:7)*(1-progress));
-      ctx.shadowColor=fx.color;ctx.shadowBlur=settings.graphics==="low"?0:22;
+      ctx.lineWidth=Math.max(1,(fx.type==="skill4"?15:9)*(1-progress));
+      ctx.shadowColor=fx.color;ctx.shadowBlur=settings.performanceMode||settings.graphics==="low"?0:22;
       ctx.beginPath();ctx.ellipse(fx.x,fx.y,radius,radius*.5,0,0,Math.PI*2);ctx.stroke();
       ctx.beginPath();ctx.ellipse(fx.x,fx.y,radius*.62,radius*.31,0,0,Math.PI*2);ctx.stroke();
       if(!fx.type.includes("swing")){
         ctx.beginPath();ctx.arc(fx.x,fx.y,radius*.72,progress*Math.PI,Math.PI*1.8+progress*Math.PI);ctx.stroke();
       }
+      if(fx.type==="basic-range"){
+        ctx.save();ctx.globalAlpha=(1-progress)*.9;ctx.strokeStyle=fx.color;ctx.shadowColor=fx.color;ctx.shadowBlur=settings.graphics==="low"?0:17;ctx.lineWidth=5*(1-progress*.55);
+        ctx.beginPath();ctx.moveTo(fx.x-46,fx.y+5);ctx.quadraticCurveTo(fx.x,fx.y-25,fx.x+46,fx.y+5);ctx.stroke();
+        ctx.strokeStyle="#fff";ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(fx.x-34,fx.y+5);ctx.lineTo(fx.x+34,fx.y+5);ctx.stroke();
+        ctx.restore();
+      }
       if(isSkill){
-        const rays=fx.type==="skill4"?18:12;
-        ctx.lineWidth=Math.max(1,(fx.type==="skill4"?4.2:3.2)*(1-progress));
+        const ultimate=fx.type==="skill4";
+        const rays=ultimate?(settings.effects==="low"?20:56):16;
+        ctx.lineWidth=Math.max(1,(ultimate?6:4.2)*(1-progress));
         for(let ray=0;ray<rays;ray++){
           const angle=ray*Math.PI*2/rays+progress*.42;
-          const inner=radius*(fx.type==="skill4"?.22:.3);
-          const outer=radius*(fx.type==="skill4"?1.22:1.12);
+          const inner=radius*(ultimate?.16:.3);
+          const outer=radius*(ultimate?1.28:1.12);
           ctx.beginPath();
           ctx.moveTo(fx.x+Math.cos(angle)*inner,fx.y+Math.sin(angle)*inner);
           ctx.lineTo(fx.x+Math.cos(angle)*outer,fx.y+Math.sin(angle)*outer);
           ctx.stroke();
         }
-        ctx.fillStyle="#fff";ctx.globalAlpha=(1-progress)*.48;
-        ctx.beginPath();ctx.arc(fx.x,fx.y,Math.max(2,18*(1-progress)),0,Math.PI*2);ctx.fill();
+        if(ultimate){
+          // Bright anime-style impact core with layered cyan/white shock rings.
+          const pulse=1+Math.sin(progress*Math.PI*8)*.055;
+          ctx.save();ctx.translate(fx.x,fx.y);ctx.scale(pulse,1);
+          ctx.globalAlpha=(1-progress)*.9;
+          ctx.fillStyle="#38bfff";ctx.shadowColor="#18aaff";ctx.shadowBlur=settings.graphics==="low"?0:34;
+          ctx.beginPath();ctx.arc(0,0,radius*.34,0,Math.PI*2);ctx.fill();
+          ctx.fillStyle="#eaffff";ctx.shadowColor="#fff";ctx.shadowBlur=settings.graphics==="low"?0:26;
+          ctx.beginPath();ctx.arc(0,0,radius*.17,0,Math.PI*2);ctx.fill();
+          ctx.strokeStyle="#dffcff";ctx.lineWidth=5*(1-progress);ctx.shadowBlur=settings.graphics==="low"?0:25;
+          for(let ring=0;ring<3;ring++){
+            ctx.beginPath();ctx.ellipse(0,0,radius*(.42+ring*.19),radius*(.19+ring*.085),progress*1.8+ring*.7,0,Math.PI*2);ctx.stroke();
+          }
+          // Alternating long and short white-blue rays recreate the reference burst.
+          ctx.lineCap="round";
+          for(let ray=0;ray<16;ray++){
+            const angle=ray*Math.PI/8+progress*.22;
+            const inner=radius*.28,outer=radius*(ray%2===0?1.48:1.08);
+            ctx.strokeStyle=ray%2===0?"#e9ffff":"#39baff";
+            ctx.lineWidth=(ray%2===0?5:10)*(1-progress);
+            ctx.beginPath();ctx.moveTo(Math.cos(angle)*inner,Math.sin(angle)*inner);
+            ctx.lineTo(Math.cos(angle)*outer,Math.sin(angle)*outer);ctx.stroke();
+          }
+          // Stylized red electrical arcs remain lightweight and decorative.
+          ctx.strokeStyle="#ff3e62";ctx.shadowColor="#ff173f";ctx.shadowBlur=settings.graphics==="low"?0:18;
+          ctx.lineWidth=3.2*(1-progress);
+          for(let bolt=0;bolt<4;bolt++){
+            const angle=bolt*Math.PI/2+progress*2.4;
+            const length=radius*(.85+bolt*.08);
+            ctx.beginPath();ctx.moveTo(Math.cos(angle)*radius*.32,Math.sin(angle)*radius*.32);
+            for(let part=1;part<=5;part++){
+              const t=part/5,side=(part%2?1:-1)*radius*.045;
+              ctx.lineTo(Math.cos(angle)*radius*(.32+t*.68)-Math.sin(angle)*side,
+                Math.sin(angle)*radius*(.32+t*.68)+Math.cos(angle)*side);
+            }
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+        ctx.fillStyle="#fff";ctx.globalAlpha=(1-progress)*.72;
+        ctx.beginPath();ctx.arc(fx.x,fx.y,Math.max(2,fx.type==="skill4"?30*(1-progress):18*(1-progress)),0,Math.PI*2);ctx.fill();
+        if(fx.type==="skill4"){
+          ctx.save();ctx.globalAlpha=(1-progress)*.82;ctx.translate(fx.x,fx.y);ctx.rotate(progress*.7);
+          ctx.shadowColor="#55dfff";ctx.shadowBlur=settings.graphics==="low"?0:30;
+          ctx.strokeStyle="#bdf8ff";ctx.lineWidth=5*(1-progress);
+          ctx.beginPath();ctx.moveTo(0,-radius*1.2);ctx.lineTo(radius*.18,-radius*.18);ctx.lineTo(radius*1.2,0);ctx.lineTo(radius*.18,radius*.18);ctx.lineTo(0,radius*1.2);ctx.lineTo(-radius*.18,radius*.18);ctx.lineTo(-radius*1.2,0);ctx.lineTo(-radius*.18,-radius*.18);ctx.closePath();ctx.stroke();
+          ctx.strokeStyle="#fff";ctx.lineWidth=2.2*(1-progress);ctx.beginPath();ctx.moveTo(-radius*.82,0);ctx.lineTo(radius*.82,0);ctx.moveTo(0,-radius*.82);ctx.lineTo(0,radius*.82);ctx.stroke();
+          ctx.restore();
+        }
       }
       ctx.shadowBlur=0;
     }
@@ -1642,7 +2083,11 @@ function frame(timestamp) {
     state.onlineAttackCd=Math.max(0,state.onlineAttackCd-dt);
     updateSkillHud();
     const touch=window.matchMedia?.("(pointer: coarse)").matches||navigator.maxTouchPoints>0;
-    const interval=settings.graphics==="low"||touch&&((navigator.hardwareConcurrency||4)<=4)?1000/GAME_CONFIG.touchFrameRate:settings.graphics==="medium"&&touch?1000/GAME_CONFIG.mediumTouchFrameRate:1000/GAME_CONFIG.desktopFrameRate;
+    const cores=navigator.hardwareConcurrency||4;
+    const compact=touch&&(cores<=4||Math.min(innerWidth,innerHeight)<430);
+    const lowPower=cores<=4||(Number(navigator.deviceMemory)>0&&Number(navigator.deviceMemory)<=4);
+    const targetFps=lowPower?30:settings.performanceMode?(touch?40:50):settings.graphics==="low"?(touch?30:45):compact?36:touch?45:60;
+    const interval=1000/targetFps;
     if(!state.lastRender||timestamp-state.lastRender>=interval){
       const renderDt=state.lastRender?Math.min(.06,(timestamp-state.lastRender)/1000):dt;
       renderGame(renderDt);state.lastRender=timestamp;
@@ -1701,10 +2146,13 @@ function renderControlBindings() {
   });
 }
 function bindInterface() {
-  $("splash-enter").addEventListener("click",enterGame);
   $("confirm-skin-equip")?.addEventListener("click",confirmSkinEquip);
   $("cancel-skin-equip")?.addEventListener("click",()=>{$("skin-equip-panel").classList.add("hidden");state.pendingSkinId=null;});
   $("daily-gift-button")?.addEventListener("click",claimDailyGift);
+  $("shop-daily-gift-button")?.addEventListener("click",claimDailyGift);
+  $("setup-avatar-picker")?.querySelectorAll("[data-avatar]").forEach(button=>button.addEventListener("click",()=>{setupAvatar=button.dataset.avatar;$("setup-avatar-picker").querySelectorAll("button").forEach(item=>item.classList.toggle("selected",item===button));}));
+  $("setup-finish")?.addEventListener("click",finishProfileSetup);
+  $("setup-google-btn")?.addEventListener("click",()=>{$("setup-google-note").textContent="Google ile giriş için oyunun yayıncı Google OAuth istemci kimliği ve güvenli sunucu ayarı gerekiyor. Bunlar henüz projeye eklenmedi; e-posta/şifre bilgisi istemiyoruz.";});
   $("crate-reveal-close")?.addEventListener("click",()=>{$("crate-reveal").classList.add("hidden");$("crate-reveal").classList.remove("revealing","revealed");});
   $("emote-toggle-btn")?.addEventListener("click",()=>{
     const picker=$("emote-picker"),open=picker.classList.toggle("hidden")===false;
@@ -1718,16 +2166,30 @@ function bindInterface() {
     }
     $("emote-picker")?.classList.add("hidden");$("emote-toggle-btn")?.setAttribute("aria-expanded","false");
   }));
-  $("hamburger-btn")?.addEventListener("click",()=>$("quick-menu").classList.toggle("hidden"));
+  $("hamburger-btn")?.addEventListener("click",()=>{const menu=$("quick-menu");menu.classList.toggle("hidden");$("hamburger-btn").setAttribute("aria-expanded",String(!menu.classList.contains("hidden")));});
+  $("lw-profile-open")?.addEventListener("click",()=>showScreen("profile-screen"));
+  $("lw-shop-open")?.addEventListener("click",()=>{const modal=$("lw-shop-modal");modal?.classList.remove("hidden");setShopTab("daily");});
+  $("lw-shop-close")?.addEventListener("click",()=>$("lw-shop-modal")?.classList.add("hidden"));
+  $("lw-shop-modal")?.addEventListener("click",event=>{if(event.target===$("lw-shop-modal"))$("lw-shop-modal").classList.add("hidden");});
+  document.querySelectorAll("[data-shop-tab]").forEach(button=>button.addEventListener("click",()=>setShopTab(button.dataset.shopTab)));
+  $("lw-shop-daily-claim")?.addEventListener("click",()=>{claimDailyGift();$("lw-shop-daily-status").textContent=$("daily-gift-status")?.textContent||"Günlük ödül kontrol edildi.";});
+  $("install-app-btn")?.addEventListener("click",async()=>{
+    if(window.__legendWarsInstallPrompt){window.__legendWarsInstallPrompt.prompt();await window.__legendWarsInstallPrompt.userChoice;window.__legendWarsInstallPrompt=null;return;}
+    const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
+    if(isIOS)window.alert("iPhone'a eklemek için: Safari'de Paylaş → Ana Ekrana Ekle → Ekle.");
+    else window.alert("Tarayıcı menüsünü açıp 'Uygulamayı yükle' veya 'Ana ekrana ekle' seçeneğine dokun.");
+  });
   document.querySelectorAll("[data-board]").forEach(button=>button.addEventListener("click",()=>{
     document.querySelectorAll("[data-board]").forEach(item=>item.classList.toggle("active",item===button));
-    $("leaderboard-message").textContent=button.dataset.board==="country"
-      ?"Ülke sıralaması çevrimiçi oyuncu hesapları ve sunucu veritabanı bağlandığında burada gösterilecek."
-      :"Dünya sıralaması çevrimiçi oyuncu hesapları ve sunucu veritabanı bağlandığında burada gösterilecek.";
+    loadLeaderboard(button.dataset.board);
   }));
   $("solo-btn").addEventListener("click",()=>{startArena("solo");playSound("select");});
   $("online-btn").addEventListener("click",()=>{connectSocket();showScreen("online-screen");playSound("select");});
+  $("quick-match-btn")?.addEventListener("click",quickMatch);
   $("create-room-btn").addEventListener("click",createRoom);
+  $("friend-search-btn")?.addEventListener("click",searchFriends);
+  $("friend-name")?.addEventListener("keydown",event=>{if(event.key==="Enter")searchFriends();});
+  ["friends-list","friends-incoming","friends-outgoing","friends-search-results"].forEach(id=>$(id)?.addEventListener("click",handleSocialAction));
   $("join-room-btn").addEventListener("click",joinRoom);
   $("leave-arena-btn").addEventListener("click",leaveArena);
   $("result-menu-btn").addEventListener("click",leaveArena);
@@ -1737,7 +2199,9 @@ function bindInterface() {
     const name=sanitizeName($("account-name").value).slice(0,16);
     if(name)profile.name=name;
     $("player-name").value=profile.name;
-    saveProfile();$("profile-status").textContent=t("profile_saved");playSound("select");
+    saveProfile();
+    registerSocialProfile();
+    $("profile-status").textContent=t("profile_saved");playSound("select");
   });
   $("avatar-picker").querySelectorAll("[data-avatar]").forEach((button)=>{
     button.addEventListener("click",()=>{
@@ -1751,11 +2215,18 @@ function bindInterface() {
     try{await navigator.clipboard.writeText(state.roomCode);$("copy-code-btn").textContent="COPIED";}
     catch{$("copy-code-btn").textContent=state.roomCode;}
   });
-  ["language-select","graphics-select","effects-select","sound-toggle","music-toggle","shake-toggle"].forEach(id=>$(id).addEventListener("change",applySettingsFromUI));
+  ["language-select","graphics-select","render-resolution-select","performance-toggle","effects-select","sound-toggle","music-toggle","shake-toggle"].forEach(id=>$(id).addEventListener("change",applySettingsFromUI));
   $("fun-mode-toggle").addEventListener("change",()=>{profile.funMode=$("fun-mode-toggle").checked;saveProfile();$("fun-mode-status").textContent=profile.funMode?"AÇIK":"KAPALI";playSound("select");});
   $("fullscreen-btn").addEventListener("click",async()=>{
-    try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen();}
-    catch{$("settings-status").textContent="Fullscreen is not available in this browser.";}
+    try{
+      if(screen.orientation?.lock)await screen.orientation.lock("landscape");
+      if(!window.Capacitor?.isNativePlatform?.()){
+        if(!document.fullscreenElement&&document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();
+        else if(document.fullscreenElement)await document.exitFullscreen();
+      }
+      $("settings-status").textContent="Tam ekran ve yatay görünüm etkin.";
+    }catch{$("settings-status").textContent="Cihaz tam ekran/yatay kilide izin vermiyor; otomatik döndürmeyi aç.";
+    }
   });
   bindActions();
   window.addEventListener("keydown",handleKeyDown);
@@ -1763,22 +2234,39 @@ function bindInterface() {
   window.addEventListener("blur",()=>{state.keys.clear();state.held.clear();state.stick={x:0,z:0};});
 }
 function initialize() {
-  $("player-name").value=profile.name;
-  configureCanvasQuality();
-  window.addEventListener("resize",configureCanvasQuality,{passive:true});
-  $("account-name").value=profile.name;
-  $("language-select").value=settings.language;
-  $("graphics-select").value=settings.graphics;
-  $("effects-select").value=settings.effects;
-  $("sound-toggle").checked=settings.sound;
-  $("music-toggle").checked=settings.music;
-  $("shake-toggle").checked=settings.shake;
-  $("avatar-picker").querySelectorAll("button").forEach(button=>button.classList.toggle("selected",button.dataset.avatar===profile.avatar));
-  applyLanguage();saveSettings();updateProfileUI();
-  bindInterface();
-  renderCharacters();renderPass();renderTrophies();renderCrates();renderMaps();renderShop();renderControlBindings();
-  requestAnimationFrame(frame);
-  connectSocket();
-  initSplash();
+  const safe=(label,action)=>{
+    try{return action();}
+    catch(error){console.error("Legend Wars initialization step failed:",label,error);return undefined;}
+  };
+  safe("splash button",()=>{
+    $("splash-enter")?.addEventListener("click",()=>{void enterGame();});
+  });
+  // Start the splash clock before rendering cards or attempting any network work.
+  safe("splash screen",initSplash);
+  safe("interface bindings",bindInterface);
+  safe("canvas quality",configureCanvasQuality);
+  window.addEventListener("resize",()=>safe("canvas resize",configureCanvasQuality),{passive:true});
+  safe("player name",()=>{$("player-name").value=profile.name;$("account-name").value=profile.name;});
+  safe("settings controls",()=>{
+    $("language-select").value=settings.language;
+    $("graphics-select").value=settings.graphics;
+    $("render-resolution-select").value=settings.renderResolution;
+    $("performance-toggle").checked=settings.performanceMode;
+    $("effects-select").value=settings.effects;
+    $("sound-toggle").checked=settings.sound;
+    $("music-toggle").checked=settings.music;
+    $("shake-toggle").checked=settings.shake;
+    $("avatar-picker").querySelectorAll("button").forEach(button=>button.classList.toggle("selected",button.dataset.avatar===profile.avatar));
+  });
+  safe("initial profile and settings",()=>{applyLanguage();saveSettings();updateProfileUI();});
+  safe("characters",renderCharacters);
+  safe("pass",renderPass);
+  safe("trophies",renderTrophies);
+  safe("crates",renderCrates);
+  safe("maps",renderMaps);
+  safe("shop",renderShop);
+  safe("control bindings",renderControlBindings);
+  safe("animation loop",()=>requestAnimationFrame(frame));
+  // Network connection is intentionally lazy: the local solo game must not wait for it.
 }
 initialize();
