@@ -60,6 +60,8 @@ export class GameRooms extends DurableObject {
     return {
       code: meta.code,
       status: meta.status,
+      hostId: meta.hostId || null,
+      maxPlayers: meta.maxPlayers || 10,
       createdAt: meta.createdAt,
       startedAt: meta.startedAt,
       lastTick: meta.lastTick || Date.now(),
@@ -105,6 +107,8 @@ export class GameRooms extends DurableObject {
     const meta = {
       code: room.code,
       status: room.status,
+      hostId: room.hostId,
+      maxPlayers: room.maxPlayers || 10,
       createdAt: room.createdAt,
       startedAt: room.startedAt,
       lastTick: room.lastTick,
@@ -130,14 +134,12 @@ export class GameRooms extends DurableObject {
   }
 
   publicRoom(room, now = Date.now()) {
-    const elapsed = room.startedAt
-      ? Math.max(0, (now - room.startedAt) / 1000)
-      : 0;
-
     return {
       code: room.code,
       status: room.status,
-      remaining: Math.max(0, MATCH_SECONDS - elapsed),
+      hostId: room.hostId,
+      maxPlayers: room.maxPlayers || 10,
+      remaining: null,
       players: [...room.players.values()].map((player) => ({
         id: player.id,
         name: player.name,
@@ -147,7 +149,10 @@ export class GameRooms extends DurableObject {
         y: player.y,
         hp: player.hp,
         maxHp: player.maxHp,
+        alive: player.hp > 0,
+        facing: player.facing,
         cooldowns: [...player.cooldowns],
+        attackCooldown: Math.max(0, (player.nextAttackAt - now) / 1000),
         healCharges: player.healCharges,
         guarding: player.input.guard,
         shield: player.shieldUntil > now
@@ -161,12 +166,13 @@ export class GameRooms extends DurableObject {
 
   makePlayer(id, data = {}, index = 0) {
     const character = getCharacter(data.characterId);
+    const angle = (index / 10) * Math.PI * 2 - Math.PI / 2;
     return {
       id,
       name: sanitizeName(data.name),
       characterId: character.id,
-      x: index === 0 ? -2.45 : 2.45,
-      z: 0,
+      x: Math.cos(angle) * 3.55,
+      z: Math.sin(angle) * 0.68,
       y: 0,
       vy: 0,
       hp: character.hp,
@@ -181,7 +187,7 @@ export class GameRooms extends DurableObject {
       healCharges: HEAL_CHARGES,
       shieldUntil: 0,
       slowUntil: 0,
-      facing: index === 0 ? 1 : -1,
+      facing: Math.cos(angle) >= 0 ? -1 : 1,
       lastInputAt: 0
     };
   }
@@ -215,12 +221,15 @@ export class GameRooms extends DurableObject {
         crypto.getRandomValues(random);
         return random[0] / 4294967296;
       });
+      const now = Date.now();
       const room = {
         code,
         status: "waiting",
-        createdAt: Date.now(),
+        hostId: session.id,
+        maxPlayers: 10,
+        createdAt: now,
         startedAt: 0,
-        lastTick: Date.now(),
+        lastTick: now,
         lastStateAt: 0,
         players: new Map(),
         sockets: new Map()
@@ -230,7 +239,7 @@ export class GameRooms extends DurableObject {
       room.sockets.set(player.id, ws);
       this.rooms.set(code, room);
       session.roomCode = code;
-      this.send(ws, "room:created", { code });
+      this.send(ws, "room:created", { code, maxPlayers: room.maxPlayers });
       this.persistRoom(room);
       this.sendRoomState(room);
       return;
@@ -248,20 +257,40 @@ export class GameRooms extends DurableObject {
         this.send(ws, "room:error", { message: "Room code not found." });
         return;
       }
-      if (room.status !== "waiting" || room.players.size >= 2) {
+      if (room.status !== "waiting" || room.players.size >= (room.maxPlayers || 10)) {
         this.send(ws, "room:error", { message: "This room is full or the match has started." });
         return;
       }
 
-      const player = this.makePlayer(session.id, data, 1);
+      const player = this.makePlayer(session.id, data, room.players.size);
       room.players.set(player.id, player);
       room.sockets.set(player.id, ws);
+      session.roomCode = code;
+      this.send(ws, "room:joined", { code, maxPlayers: room.maxPlayers || 10 });
+      this.persistRoom(room);
+      this.sendRoomState(room);
+      return;
+    }
+
+    if (packet.event === "room:start") {
+      const room = this.rooms.get(session.roomCode);
+      if (!room || room.status !== "waiting" || session.id !== room.hostId) {
+        this.send(ws, "room:error", { message: "Only the room creator can start this match." });
+        return;
+      }
+      if (room.players.size < 2) {
+        this.send(ws, "room:error", { message: "At least 2 players are needed to start." });
+        return;
+      }
       room.status = "playing";
       room.startedAt = Date.now();
       room.lastTick = room.startedAt;
-      session.roomCode = code;
-      this.send(ws, "room:joined", { code });
-      this.broadcast(room, "match:start", { code, seconds: MATCH_SECONDS });
+      room.lastStateAt = 0;
+      this.broadcast(room, "match:start", {
+        code: room.code,
+        players: room.players.size,
+        maxPlayers: room.maxPlayers || 10
+      });
       this.persistRoom(room);
       this.sendRoomState(room);
       return;
@@ -331,11 +360,15 @@ export class GameRooms extends DurableObject {
       return;
     }
 
+    if (room.status === "waiting" && room.hostId === session.id) {
+      room.hostId = room.players.keys().next().value || null;
+    }
     if (room.status === "playing") {
-      room.status = "waiting";
-      room.startedAt = 0;
-      room.lastTick = Date.now();
-      this.broadcast(room, "room:error", { message: "The other player disconnected." });
+      const alive = [...room.players.values()].filter((player) => player.hp > 0);
+      if (alive.length <= 1) {
+        this.finishMatch(room, alive[0] || null, "last-player");
+        return;
+      }
     }
     this.persistRoom(room);
     this.sendRoomState(room);
@@ -382,6 +415,16 @@ export class GameRooms extends DurableObject {
     if (skill.effect === "dash") {
       attacker.x = clamp(attacker.x + attacker.facing * 0.7, -4.4, 4.4);
     }
+    if (!target) {
+      this.broadcast(room, "combat:fx", {
+        attackerId: attacker.id,
+        targetId: attacker.id,
+        action: "skill" + (slot + 1),
+        damage: 0,
+        at: now
+      });
+      return;
+    }
 
     const dx = Math.abs(attacker.x - target.x);
     const dz = Math.abs(attacker.z - target.z);
@@ -421,14 +464,13 @@ export class GameRooms extends DurableObject {
   }
 
   tickRoom(room, now = Date.now()) {
-    if (room.status !== "playing" || room.players.size !== 2) return;
+    if (room.status !== "playing") return;
     const players = [...room.players.values()];
-    const [first, second] = players;
     const dt = clamp((now - room.lastTick) / 1000, 0, 0.1);
     room.lastTick = now;
-    const elapsed = Math.max(0, (now - room.startedAt) / 1000);
 
     for (const player of players) {
+      if (player.hp <= 0) continue;
       const character = getCharacter(player.characterId);
       const slowFactor = player.slowUntil > now ? 0.55 : 1;
       const movement = character.speed * dt * slowFactor;
@@ -438,7 +480,6 @@ export class GameRooms extends DurableObject {
       player.x = clamp(player.x + (ix / magnitude) * movement, -4.4, 4.4);
       player.z = clamp(player.z + (iz / magnitude) * movement * 0.48, -0.85, 0.85);
       if (Math.abs(ix) > 0.05) player.facing = Math.sign(ix);
-
       if (player.input.jump && player.y <= 0.001) player.vy = 6.4;
       player.y = Math.max(0, player.y + player.vy * dt);
       player.vy = player.y <= 0 ? 0 : player.vy - 15.5 * dt;
@@ -449,15 +490,20 @@ export class GameRooms extends DurableObject {
     }
 
     for (const attacker of players) {
-      const target = attacker === first ? second : first;
-      const dx = Math.abs(attacker.x - target.x);
-      const dz = Math.abs(attacker.z - target.z);
-
+      if (attacker.hp <= 0) continue;
+      const targets = players.filter((player) => player.id !== attacker.id && player.hp > 0)
+        .sort((a, b) => Math.hypot(attacker.x - a.x, (attacker.z - a.z) * 1.65) -
+          Math.hypot(attacker.x - b.x, (attacker.z - b.z) * 1.65));
+      const target = targets[0] || null;
+      const basicRange = getCharacter(attacker.characterId).basicRange || 1.55;
       if (attacker.input.attack && now - attacker.nextAttackAt >= 430) {
         attacker.nextAttackAt = now;
-        if (dx < 1.55 && dz < 1.05 && Math.abs(attacker.y - target.y) < 1.4) {
+        if (target &&
+          Math.abs(attacker.x - target.x) < basicRange &&
+          Math.abs(attacker.z - target.z) < 1.05 &&
+          Math.abs(attacker.y - target.y) < 1.4) {
           this.applyDamage(room, attacker, target, getCharacter(attacker.characterId).damage, "basic", now);
-        } else {
+        } else if (target) {
           this.broadcast(room, "combat:fx", {
             attackerId: attacker.id, targetId: target.id,
             action: "swing", damage: 0, at: now
@@ -485,19 +531,15 @@ export class GameRooms extends DurableObject {
       }
     }
 
-    const defeated = players.find((player) => player.hp <= 0);
-    if (defeated) {
-      this.finishMatch(room, players.find((player) => player.id !== defeated.id), "knockout");
-      return;
-    }
-    if (elapsed >= MATCH_SECONDS) {
-      const winner = first.hp === second.hp ? null : first.hp > second.hp ? first : second;
-      this.finishMatch(room, winner, "time");
+    const alive = players.filter((player) => player.hp > 0);
+    if (alive.length <= 1) {
+      this.finishMatch(room, alive[0] || null, "last-player");
       return;
     }
     if (now - room.lastStateAt >= 66) {
       this.sendRoomState(room, now);
       room.lastStateAt = now;
+      this.persistRoom(room);
     }
   }
 
