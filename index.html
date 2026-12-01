@@ -112,8 +112,8 @@
       <section class="screen panel-screen" id="online-screen">
         <button class="back-btn" data-screen="menu-screen">← <span data-i18n="back">BACK</span></button>
         <div class="panel-card online-card">
-          <p class="eyebrow" data-i18n="online_kicker">TWO FIGHTERS · ONE RING</p><h2 data-i18n="online_title">ONLINE DUEL</h2>
-          <p class="muted" data-i18n="online_desc">Create a private room and share its six-digit code with a friend.</p>
+          <p class="eyebrow">10 OYUNCU · TEK ARENA</p><h2>ÇEVRİMİÇİ ARENA</h2>
+          <p class="muted">Oda kur, 6 haneli kodu arkadaşlarınla paylaş. Bir odada en fazla 10 gerçek oyuncu buluşur. En az 2 kişi olunca oda kurucusu maçı başlatır.</p>
           <label class="field-label" for="player-name" data-i18n="display_name">DISPLAY NAME</label>
           <input id="player-name" maxlength="16" autocomplete="nickname">
           <label class="field-label" for="room-code" data-i18n="room_code">ROOM CODE</label>
@@ -122,8 +122,9 @@
             <button class="primary-btn" id="create-room-btn" data-i18n="create_room">CREATE ROOM</button>
             <button class="secondary-btn" id="join-room-btn" data-i18n="join_room">JOIN ROOM</button>
           </div>
-          <p class="status-message" id="online-status" role="status">Connecting to arena server…</p>
+          <p class="status-message" id="online-status" role="status">Sunucuya bağlanılıyor…</p>
           <div class="room-code-box hidden" id="room-code-box"><small data-i18n="share_code">SHARE THIS CODE</small><strong id="created-code">------</strong><button class="copy-btn" id="copy-code-btn" data-i18n="copy_code">COPY CODE</button></div>
+          <button class="primary-btn start-room-btn hidden" id="start-room-btn" type="button">MAÇI BAŞLAT · 1/10</button>
         </div>
       </section>
 
@@ -281,6 +282,7 @@
   </div>
 
   <script src="/socket.io/socket.io.js"></script>
+  <script src="/runtime-config.js"></script>
   <script type="module" src="/src/game.js"></script>
 </body>
 </html>
