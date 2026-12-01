@@ -1082,7 +1082,7 @@ function updateBattleRoyale(dt){
   for(const bot of g.players.slice(1)){
     if(!bot.alive)continue;
     bot.aiThink-=dt;bot.attackCd-=dt;
-    const target=me.alive?me:g.players.filter(p=>p.alive&&p!==bot).sort((a,b)=>brDistance(bot,a)-brDistance(bot,b))[0];
+    const target=g.players.filter(p=>p.alive&&p!==bot).sort((a,b)=>brDistance(bot,a)-brDistance(bot,b))[0];
     if(!target)continue;
     const dx=target.worldX-bot.worldX,dy=target.worldY-bot.worldY,d=Math.hypot(dx,dy)||1;
     if(bot.aiThink<=0){bot.aiThink=.35+Math.random()*.45;bot.angle=Math.atan2(dy,dx);bot.aiMove=Math.random()<.22?-1:1;}
@@ -1163,6 +1163,7 @@ function drawBattleRoyale(now){
   for(const p of g.players){if(!p.alive)continue;ctx.fillStyle=p.id==="you"?"#ffe16a":"#ff7676";ctx.beginPath();ctx.arc(820+p.worldX/g.mapW*126,14+p.worldY/g.mapH*86,3.5,0,Math.PI*2);ctx.fill();}
   ctx.fillStyle="#fff";ctx.font="bold 12px Arial";ctx.textAlign="left";ctx.fillText("HARİTA",825,115);
   ctx.fillStyle="#fff";ctx.font="bold 18px Arial";ctx.fillText("KALAN: "+g.alive+"/10",18,30);
+  if(performance.now()<state.matchIntroUntil){ctx.fillStyle="#07131dcc";ctx.fillRect(285,205,390,110);ctx.textAlign="center";ctx.fillStyle="#ffe16b";ctx.font="900 29px Arial";ctx.fillText("10 SAVAŞÇI",480,250);ctx.fillStyle="#fff";ctx.font="bold 16px Arial";ctx.fillText("SON HAYATTA KALAN KAZANIR",480,283);}
 }
 
 function updateSolo(dt) {
