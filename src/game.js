@@ -845,7 +845,7 @@ function startArena(mode) {
     const spawn=i=>{const t=i/10*4,side=Math.floor(t),f=t-side;if(side===0)return{x:120+f*(mapW-240),y:120};if(side===1)return{x:mapW-120,y:120+f*(mapH-240)};if(side===2)return{x:mapW-120-f*(mapW-240),y:mapH-120};return{x:120,y:mapH-120-f*(mapH-240)};};
     const names=["Sen","Kara Şimşek","ZehirDiş","Gece Pençesi","Çelik Kanat","Alev Kuyruk","FırtınaX","Kristal Kabuk","Gölge Avcı","Son Böcek"];
     const players=Array.from({length:10},(_,i)=>{const p=spawn(i),character=i===0?selectedCharacter():selectBotCharacter(CHARACTERS,profile.selected,profile.trophies,profile.level);const f=createFighter(i===0?"you":"bot-"+i,character,p.x/110-10,p.y/110-6,names[i]);f.worldX=p.x;f.worldY=p.y;f.hp=character.hp;f.maxHp=character.hp;f.alive=true;f.kills=0;f.bot=i!==0;f.aiThink=Math.random()*.7;f.angle=Math.random()*Math.PI*2;f.super=0;f.attackCd=.2+Math.random();return f;});
-    state.localGame={battleRoyale:true,mapW,mapH,players,obstacles,projectiles:[],end:false,elapsed:0,alive:10,kills:0,zone:{x:mapW/2,y:mapH/2,half:mapW/2,initial:mapW/2,started:false,startAt:60,duration:90},lastHud:0,planes:[],bombs:[]};
+    state.localGame={battleRoyale:true,mapW,mapH,players,obstacles,projectiles:[],end:false,elapsed:0,alive:10,kills:0,zone:{x:mapW/2,y:mapH/2,half:mapW/2,initial:mapW/2,started:false,startAt:60,duration:90},lastHud:0,lightbursts:[]};
     state.cameraX=0;state.cameraY=0;updateBattleRoyaleHud();
   }else state.localGame=null;
   showMatchIntro();playSound("select");
