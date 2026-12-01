@@ -35,6 +35,7 @@ test("Cloudflare client fallback uses same-origin secure WebSockets", async () =
 });
 
 test("published Cloudflare assets match root sources and omit Socket.IO script", async () => {
+  assert.equal(await read("../public/runtime-config.js"), await read("../runtime-config.js"));
   for (const file of ["game.js", "style.css", "shared.js"]) {
     assert.equal(await read("../public/" + file), await read("../" + file));
   }
