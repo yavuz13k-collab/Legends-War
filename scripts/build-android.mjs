@@ -25,7 +25,7 @@ for (const file of ["index.html", "style.css", "shared.js", "icon.svg"]) {
 await cp(path.join(root, "src"), path.join(webDir, "src"), { recursive: true });
 await writeFile(
   path.join(webDir, "runtime-config.js"),
-  `window.LEGEND_WARS_SERVER_URL = ${JSON.stringify(endpoint)};\\n`,
+  "window.LEGEND_WARS_SERVER_URL = " + JSON.stringify(endpoint) + ";\\n",
   "utf8"
 );
 
