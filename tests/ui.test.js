@@ -15,7 +15,7 @@ test("the opening intro element exists and is animated", async () => {
   assert.match(game, /function initSplash\(\)/);
   assert.match(game, /const checkpoints=\[12,25,39,54,70,86,100\]/);
   assert.match(game, /progressBar\.style\.width="100%"/);
-  assert.match(game, /if\(!intro\)[\s\S]*?startLoading\(\)/);
+  assert.match(game, /if\(intro\)[\s\S]*?safeTimer\(startLoading,420\)/);
 });
 
 test("all direct game DOM lookups point to real HTML IDs", async () => {
