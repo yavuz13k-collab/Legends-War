@@ -184,3 +184,12 @@ test("redesigned home has fighter picker, shop tabs and a working hamburger menu
  assert.match(game,/function setShopTab\(tab\)/);
  assert.match(css,/\.lw-home-profile/);
 });
+
+
+test("fighter rendering includes procedural idle, run and airborne limb motion",async()=>{
+ const game=await read("../src/game.js");
+ assert.match(game,/const idleCycle=Math\.sin/);
+ assert.match(game,/const shoulderRoll=Math\.sin/);
+ assert.match(game,/if\(running\)\{leadElbow/);
+ assert.match(game,/if\(airborne>\.05\)/);
+});

@@ -1760,6 +1760,9 @@ function drawStickman(player,now) {
   const progress=anim&&anim.until>now?Math.max(0,Math.min(1,1-(anim.until-now)/(duration*1000))):0;
   const pulse=Math.sin(progress*Math.PI);
   const breath=Math.sin(now*.003+(character.voicePitch||100)*.04);
+  const idleCycle=Math.sin(now*.0028+(character.voicePitch||90)*.03);
+  const shoulderRoll=Math.sin(now*.004+player.x)*(.8+motion*2.4);
+  const airborne=Math.max(0,Math.min(1,(player.y||0)*.55));
   const charging=!!player.superCharge||(player.id==="you"||player.id===state.socket?.id)&&!!state.onlineSuperCharge;
   const charge=player.superCharge?Math.min(1,player.superCharge.elapsed/2):player.id===state.socket?.id&&state.onlineSuperCharge?Math.min(1,state.onlineSuperCharge.elapsed/2):0;
   const facing=player.facing||1;
@@ -1767,10 +1770,10 @@ function drawStickman(player,now) {
   const stunned=performance.now()<(player.stunnedUntil||0);
   const running=motion>.12||kind==="runPunch";
   const run=Math.sin(now*.018+player.x*2)*Math.max(.22,motion);
-  const bob=(player.y||0)*-74+Math.sin(now*.004+(character.voicePitch||90)*.02)*1.1+Math.abs(run)*1.5+(character.flight?Math.sin(now*.004+(player.flightPhase||0))*4:0);
+  const bob=(player.y||0)*-74+Math.sin(now*.004+(character.voicePitch||90)*.02)*1.7+Math.abs(run)*2.3+(character.flight?Math.sin(now*.004+(player.flightPhase||0))*4:0)+airborne*2;
   const kick=kind==="frontKick"||kind==="spinKick";
   const spin=kind==="spinKick"?pulse:0;
-  const lean=stunned?.5:kind==="runPunch"?-.22*pulse:kind==="frontKick"?-.08*pulse:kind==="spinKick"?-.18*pulse:kind==="jab"?-.1*pulse:hit?.18:(character.flight?player.flightTilt||0:0);
+  const lean=stunned?.5:kind==="runPunch"?-.22*pulse:kind==="frontKick"?-.08*pulse:kind==="spinKick"?-.18*pulse:kind==="jab"?-.1*pulse:hit?.18+shoulderRoll*.004:(character.flight?player.flightTilt||0:0)+idleCycle*.012+shoulderRoll*.006;
   ctx.save();
   ctx.translate(point.x,point.y+bob);
   ctx.scale(scale*facing,scale);
@@ -1870,7 +1873,9 @@ function drawStickman(player,now) {
   else if(character.shape==="thorn"){plate([[-8,-138],[-24,-155],[-13,-151],[-4,-160],[4,-143]],color);}
   else if(character.shape==="specter"){ctx.globalAlpha=.6;ctx.strokeStyle=accent;ctx.lineWidth=2;ctx.beginPath();ctx.arc(13,-135,24,-2.5,1.7);ctx.stroke();ctx.globalAlpha=1;}
   // Combat guard stays active even at idle: two clenched fists near chin and throat.
-  let leadElbow=[27,-112],leadHand=[29,-126],rearElbow=[-29,-109],rearHand=[-12,-134];
+  let leadElbow=[27+shoulderRoll,-112+idleCycle*1.6],leadHand=[29+shoulderRoll*1.4,-126+idleCycle*2.1],rearElbow=[-29-shoulderRoll,-109-idleCycle*1.4],rearHand=[-12-shoulderRoll*1.2,-134-idleCycle*1.8];
+  if(running){leadElbow[0]+=run*1.1;leadElbow[1]-=Math.abs(run)*.42;leadHand[0]+=run*1.8;leadHand[1]-=Math.abs(run)*.7;rearElbow[0]-=run;rearElbow[1]+=Math.abs(run)*.35;rearHand[0]-=run*1.6;rearHand[1]+=Math.abs(run)*.6;}
+  if(airborne>.05){leadElbow[1]-=airborne*7;leadHand[1]-=airborne*10;rearElbow[1]-=airborne*5;rearHand[1]-=airborne*8;}
   if(kind==="jab"||kind==="basic"||kind==="skill1"){
     leadElbow=[38+17*pulse,-113-7*pulse];leadHand=[35+74*pulse,-131-4*pulse];
   }else if(kind==="runPunch"){
