@@ -168,3 +168,19 @@ test("native Android builds bypass the browser service-worker cache",async()=>{
   assert.match(worker,/legend-wars-shell-v3/);
   assert.match(build,/window\.LEGEND_WARS_NATIVE_BUILD = true/);
 });
+
+
+test("redesigned home has fighter picker, shop tabs and a working hamburger menu",async()=>{
+ const html=await read("../index.html");
+ const game=await read("../src/game.js");
+ const css=await read("../style.css");
+ assert.match(html,/LEGEND SAVAŞÇI SEÇ/);
+ assert.match(html,/id="lw-shop-open"/);
+ assert.match(html,/data-shop-tab="daily"/);
+ assert.match(html,/data-shop-tab="crates"/);
+ assert.match(html,/data-shop-tab="skins"/);
+ assert.match(html,/id="lw-shop-daily-claim"/);
+ assert.match(html,/id="hamburger-btn"/);
+ assert.match(game,/function setShopTab\(tab\)/);
+ assert.match(css,/\.lw-home-profile/);
+});
