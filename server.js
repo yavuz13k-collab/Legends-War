@@ -18,7 +18,7 @@ const io = new Server(httpServer, {
 // Publish the game shell and explicitly approved browser modules only.
  // Never expose server source, package files, tests or deployment configuration.
 app.get("/", (_req, res) => res.sendFile(path.join(__dirname, "index.html")));
-for (const asset of ["style.css", "game.js", "shared.js", "icon.svg"]) {
+for (const asset of ["style.css", "game.js", "shared.js", "icon.svg", "runtime-config.js"]) {
   app.get("/" + asset, (_req, res) => res.sendFile(path.join(__dirname, asset)));
 }
 const browserModules = new Set(["game.js","config.js","player.js","enemy.js","ui.js"]);
