@@ -1,4 +1,4 @@
-import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -19,12 +19,8 @@ for (const file of ["index.html", "style.css", "shared.js", "icon.svg"]) {
 await cp(path.join(root, "src"), path.join(webDir, "src"), { recursive: true });
 await writeFile(
   path.join(webDir, "runtime-config.js"),
-  "window.LEGEND_WARS_SERVER_URL = " + JSON.stringify(parsed.origin) + ";\\n",
+  "window.LEGEND_WARS_SERVER_URL = " + JSON.stringify(parsed.origin) + ";\n",
   "utf8"
 );
-const indexPath = path.join(webDir, "index.html");
-let html = await readFile(indexPath, "utf8");
-
-await writeFile(indexPath, html, "utf8");
 
 console.log("Windows desktop assets prepared. Online server:", parsed.origin);
