@@ -8,12 +8,12 @@ test("the opening intro element exists and is animated", async () => {
   const html = await read("../index.html");
   const css = await read("../style.css");
   const game = await read("../src/game.js");
-  assert.ok(html.includes('id="splash-intro" class="splash-intro hidden" aria-live="polite"><span class="intro-word intro-word-main" aria-label="EĞLENCESİNE">EĞLENCESİNE</span>'));
+  assert.ok(html.includes('id="splash-intro" class="splash-intro hidden" aria-live="polite"><span class="intro-word intro-word-smile" aria-label="Gülücük">:D</span>'));
   assert.match(css, /\.splash-intro\.is-visible/);
   assert.match(css, /\.splash-intro\{[^}]*max-width:90vw/);
   assert.match(css, /@keyframes intro-rise-centered/);
   assert.match(game, /function initSplash\(\)/);
-  assert.match(game, /const checkpoints=\[12,25,39,54,70,86,100\]/);
+  assert.match(game, /const checkpoints=\[12,25,39,54,70,86,89,100\]/);
   assert.match(game, /progressBar\.style\.width="100%"/);
   assert.match(game, /if\(intro\)[\s\S]*?safeTimer\(startLoading,420\)/);
 });
