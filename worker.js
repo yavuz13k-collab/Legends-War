@@ -236,7 +236,7 @@ export class GameRooms extends DurableObject {
 
   async issueAccountSession(ws, session, account) {
     const tokenBytes = crypto.getRandomValues(new Uint8Array(32));
-    const token = btoa(String.fromCharCode(...tokenBytes)).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
+    const token = btoa(String.fromCharCode(...tokenBytes)).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
     const now = Date.now();
     await this.ctx.storage.put("auth:" + token, {
       username: account.username,
@@ -548,8 +548,8 @@ export class GameRooms extends DurableObject {
     }
 
     if (event === "group:join" || event === "group:accept") {
-      const code = String(data.code || "").replace(/\\D/g, "").slice(0, 6);
-      if (!/^\\d{6}$/.test(code)) {
+      const code = String(data.code || "").replace(/[^0-9]/g, "").slice(0, 6);
+      if (code.length !== 6) {
         this.send(ws, "group:error", { message: "Altı haneli takım kodu gir." });
         return true;
       }
