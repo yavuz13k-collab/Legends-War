@@ -14,8 +14,7 @@ on:
       - "download.js"
       - "promo-preview.svg"
       - "icon.svg"
-      - "icons/**"
-      - "build/icon.ico"
+      - "scripts/generate-windows-icon.mjs"
       - "scripts/harden-android.mjs"
       - "package.json"
       - ".github/workflows/windows-exe.yml"
@@ -43,7 +42,9 @@ jobs:
           Set-Content -Path runtime-config.js -Value ('window.LEGEND_WARS_SERVER_URL = "' + $origin + '";') -NoNewline -Encoding utf8
 
       - name: Install desktop packaging tools
-        run: npm install --no-save electron@latest electron-builder@latest
+        run: npm install --no-save electron@latest electron-builder@latest sharp@latest png-to-ico@latest
+      - name: Generate branded Windows icon
+        run: node scripts/generate-windows-icon.mjs
       - name: Package portable Windows EXE
         run: npx electron-builder --win portable --x64 --config.directories.output=dist-win --config.extraMetadata.main=electron/main.cjs --config.win.icon=build/icon.ico
       - name: Upload Windows EXE
