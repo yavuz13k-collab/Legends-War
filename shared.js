@@ -1,100 +1,130 @@
 export const MATCH_SECONDS = 180;
 export const HEAL_CHARGES = 3;
+
 export const CHARACTERS = [
   {
-    id:"mizu",name:"MIZU",rarity:"Ender",unlockTrophies:0,hp:1420,damage:11,speed:3.7,color:"#4bcce8",accent:"#b7f7ff",shape:"abyss",voicePitch:118,flight:false,
-    voiceLines:["Dalgalar benimle!","Çok yavaşsın!","Derinliğin gücünü hisset!","Bu akıntıdan kaçamazsın!","Şimdi dibe bat!"],superShout:"YAAAAH!",
-    role:"Dalgıç",description:"Zırhlı çene, uzun kuyruk ve basınç çekirdeği.",
+    id:"mizu",name:"NORMAL BÖCEK",rarity:"Başlangıç",unlockTrophies:0,hp:1420,damage:11,speed:3.7,color:"#e5a34b",accent:"#ffe0a3",shape:"beetle",voicePitch:118,flight:false,
+    voiceLines:["Ben bu mutfağın en hızlısıyım!","Vızır vızır geliyorum!","Kabuk sağlam, moral daha sağlam!","Beni yakalayamazsın!","Hadi bakalım!"],superShout:"BÖCEK GÜCÜ!",
+    role:"Dengeli",description:"Klasik, çevik ve her mücadeleye hazır başlangıç böceği.",
     skills:[
-      {name:"Basınç Isırığı",icon:"◈",damage:46,cooldown:7,range:2.2,effect:"bite"},
-      {name:"Gelgit Atılımı",icon:"➤",damage:64,cooldown:12,range:3.0,effect:"dash"},
-      {name:"Derinlik Dalgası",icon:"◉",damage:79,cooldown:18,range:3.8,effect:"wave"},
-      {name:"Leviathan Işını",icon:"✦",damage:106,cooldown:27,range:6.2,effect:"beam"}
+      {name:"Kabuk Tokadı",icon:"✦",damage:46,cooldown:7,range:2.2,effect:"bite"},
+      {name:"Hızlı Kaçış",icon:"➤",damage:64,cooldown:12,range:3.0,effect:"dash"},
+      {name:"Vız Vız Dalgası",icon:"◉",damage:79,cooldown:18,range:3.8,effect:"wave"},
+      {name:"Kocaman Zıplama",icon:"✧",damage:106,cooldown:27,range:6.2,effect:"beam"}
     ]
   },
   {
-    id:"brik",name:"BRIK",rarity:"Süper Ender",unlockTrophies:250,hp:1680,damage:9,speed:2.65,color:"#9a83ed",accent:"#ded5ff",shape:"bastion",voicePitch:82,flight:false,
-    voiceLines:["Beni yerimden oynatamazsın!","Bu duvarı aşamazsın!","Şimdi gücümü hissedeceksin!","Sarsılmaya hazır ol!","Yıkılmaz iradem var!"],superShout:"HUUUAAA!",
-    role:"Ağır Tank",description:"Taş kabuk, dev çekiç kolu ve kristal zırh.",
+    id:"brik",name:"DİVA",rarity:"Süper Ender",unlockTrophies:250,hp:1380,damage:10,speed:3.8,color:"#ed72b9",accent:"#ffe0f2",shape:"specter",voicePitch:150,flight:false,
+    voiceLines:["Sahne benim!","Işığı açın, Diva geliyor!","Bu tarzı kimse geçemez!","Harika görünüyorum!","Alkışları duyamıyorum!"],superShout:"DİVA SAHNEDE!",
+    role:"Gösteri Yıldızı",description:"Parlak kanatları ve yıldız aksesuarıyla arenanın en gösterişli böceği.",
     skills:[
-      {name:"Sismik Yumruk",icon:"✊",damage:53,cooldown:8,range:2.3,effect:"slam"},
-      {name:"Duvar Koşusu",icon:"⬟",damage:68,cooldown:13,range:2.8,effect:"dash"},
-      {name:"Kristal Kubbe",icon:"⬡",damage:0,cooldown:19,range:0,effect:"shield"},
-      {name:"Yer Kıran",icon:"✹",damage:119,cooldown:29,range:3.6,effect:"quake"}
+      {name:"Yıldız Pırıltısı",icon:"✦",damage:49,cooldown:7,range:2.5,effect:"claw"},
+      {name:"Podyum Atılımı",icon:"➤",damage:66,cooldown:12,range:3.5,effect:"dash"},
+      {name:"Işıltılı Halka",icon:"◎",damage:82,cooldown:18,range:4.2,effect:"wave"},
+      {name:"Diva Dalgası",icon:"✧",damage:118,cooldown:28,range:6.1,effect:"beam"}
     ]
   },
   {
-    id:"pyro",name:"PYRO",rarity:"Ender",unlockTrophies:600,hp:1290,damage:14,speed:3.55,color:"#ff754e",accent:"#ffd28b",shape:"cinder",voicePitch:145,flight:false,
-    voiceLines:["Alevler yükseliyor!","Daha yeni ısınıyorum!","Ateşin gücünü gör!","Kıvılcımlardan kaçamazsın!","Her şeyi küle çevireceğim!"],superShout:"YAAAAAA!",
-    role:"Alev Avcısı",description:"Tek devasa metal kol, lav plakaları ve kor boynuzları.",
+    id:"pyro",name:"MİVA",rarity:"Ender",unlockTrophies:600,hp:1290,damage:14,speed:3.55,color:"#ff754e",accent:"#ffd28b",shape:"cinder",voicePitch:145,flight:false,
+    voiceLines:["Miva geldi, yol ver!","Kıpır kıpır enerji!","Şimdi parlayacağım!","Beni durduramazsın!","Hızımı yakala!"],superShout:"MİVA ZAMANI!",
+    role:"Enerjik",description:"Turuncu kabuğu ve kıvılcım desenleriyle hızlı bir arena böceği.",
     skills:[
       {name:"Köz Pençesi",icon:"✧",damage:48,cooldown:7,range:2.25,effect:"claw"},
       {name:"Alev Sıçrayışı",icon:"♨",damage:72,cooldown:12,range:3.5,effect:"dash"},
       {name:"Kor Halkası",icon:"◎",damage:86,cooldown:18,range:3.4,effect:"burst"},
-      {name:"Magma Topu",icon:"●",damage:123,cooldown:28,range:6.5,effect:"projectile"}
+      {name:"Magma Pufu",icon:"●",damage:123,cooldown:28,range:6.5,effect:"projectile"}
     ]
   },
   {
-    id:"moss",name:"MOSSBACK",rarity:"Süper Ender",unlockTrophies:1000,hp:1580,damage:10,speed:2.95,color:"#79c879",accent:"#d1f3a1",shape:"thorn",voicePitch:96,flight:false,
-    voiceLines:["Doğa benimle savaşıyor!","Köklerimden kaçamazsın!","Orman seni unutmayacak!","Her hatanın bedeli var!","Dikenlerim seni durduracak!"],superShout:"GRAAAAA!",
-    role:"Kök Muhafızı",description:"Kabuklu böcek gövdesi, sarmaşık zırh ve kemiksi kollar.",
+    id:"moss",name:"MUZO",rarity:"Süper Ender",unlockTrophies:1000,hp:1580,damage:10,speed:2.95,color:"#79c879",accent:"#d1f3a1",shape:"thorn",voicePitch:96,flight:false,
+    voiceLines:["Muzo burada!","Yaprakların arasından geldim!","Kabuk sağlamdır!","Beni geçmek kolay değil!","Hadi biraz eğlenelim!"],superShout:"MUZO GÜMBÜRTÜSÜ!",
+    role:"Dayanıklı",description:"Kalın yeşil kabuğu ve yaprak desenleriyle sağlam bir takım arkadaşı.",
     skills:[
       {name:"Kök Tokadı",icon:"♣",damage:44,cooldown:7,range:2.4,effect:"claw"},
       {name:"Sarmaşık Kapanı",icon:"⌘",damage:61,cooldown:12,range:4.2,effect:"snare"},
-      {name:"Diken Zırhı",icon:"✣",damage:0,cooldown:18,range:0,effect:"shield"},
-      {name:"Orman Çöküşü",icon:"❖",damage:112,cooldown:27,range:3.7,effect:"quake"}
+      {name:"Diken Kabuğu",icon:"✣",damage:0,cooldown:18,range:0,effect:"shield"},
+      {name:"Yaprak Dalgası",icon:"❖",damage:112,cooldown:27,range:3.7,effect:"quake"}
     ]
   },
   {
-    id:"zeph",name:"ZEPH",rarity:"Ender",unlockTrophies:1600,hp:1180,damage:12,speed:4.25,color:"#e8c65c",accent:"#fff0ad",shape:"mantis",voicePitch:172,flight:true,
-    voiceLines:["Rüzgârı yakalayamazsın!","Gökyüzü benim alanım!","Hızımı görebiliyor musun!","Bir hamle yeter!","Şimdi göğe yüksel!"],superShout:"SHAAAAA!",
-    role:"Hava Avcısı",description:"Yüzen metal manta, tırpan uzuvlar ve itici motorlar.",
+    id:"zeph",name:"ŞAKİR",rarity:"Ender",unlockTrophies:1600,hp:1180,damage:12,speed:4.25,color:"#e8c65c",accent:"#fff0ad",shape:"mantis",voicePitch:172,flight:true,
+    voiceLines:["Şak diye geldim!","Beni gören oldu mu?","Kanatlar hazır!","Hızlı olan kazanır!","Uçuş başlıyor!"],superShout:"ŞAKİR UÇUYOR!",
+    role:"Hızlı Uçucu",description:"Hafif kanatlarıyla hızla yer değiştiren sarı bir böcek.",
     skills:[
-      {name:"Hava Tırpanı",icon:"⌁",damage:47,cooldown:7,range:2.7,effect:"claw"},
-      {name:"Jet Atılımı",icon:"➶",damage:68,cooldown:11,range:3.8,effect:"dash"},
-      {name:"Fırtına Halkası",icon:"⟲",damage:84,cooldown:17,range:4.2,effect:"wave"},
+      {name:"Kanat Çırpışı",icon:"⌁",damage:47,cooldown:7,range:2.7,effect:"claw"},
+      {name:"Jet Sıçrayışı",icon:"➶",damage:68,cooldown:11,range:3.8,effect:"dash"},
+      {name:"Rüzgâr Halkası",icon:"⟲",damage:84,cooldown:17,range:4.2,effect:"wave"},
       {name:"Gök Gürültüsü",icon:"ϟ",damage:114,cooldown:26,range:5.8,effect:"beam",flight:true}
     ]
   },
   {
-    id:"wisp",name:"WISP",rarity:"Efsanevi",unlockTrophies:null,hp:1260,damage:13,speed:3.8,color:"#a98cff",accent:"#e4d9ff",shape:"specter",voicePitch:132,flight:true,
-    voiceLines:["Beni asla göremezsin!","Boşluk seni fark etti!","Bir gölgeyi yakalayamazsın!","Sislerin içinde kaybol!","Yok oluş benim sanatım!"],superShout:"VAAAAAA!",
-    role:"Ruh Makinesi",description:"Yüzen hayalet çekirdek, akrep kuyruğu ve kayıp zırh parçaları.",
+    id:"wisp",name:"GÖLGE",rarity:"Efsanevi",unlockTrophies:null,hp:1260,damage:13,speed:3.8,color:"#a98cff",accent:"#e4d9ff",shape:"specter",voicePitch:132,flight:true,
+    voiceLines:["Beni bulabilecek misin?","Gölge gibi geçtim!","Pıt diye kayboldum!","Işıklar sönsün!","Yine görünmez oldum!"],superShout:"GÖLGE DALGASI!",
+    role:"Gizemli",description:"Mor parıltılı kabuğu ve sessiz kanatlarıyla gizemli bir böcek.",
     skills:[
       {name:"Faz Pençesi",icon:"◇",damage:53,cooldown:7,range:2.5,effect:"claw"},
       {name:"Hayalet Sıçrayış",icon:"⋈",damage:70,cooldown:12,range:3.5,effect:"dash",flight:true},
       {name:"Ruh Yankısı",icon:"◉",damage:90,cooldown:18,range:4.0,effect:"wave"},
-      {name:"Boşluk Yarığı",icon:"✧",damage:132,cooldown:29,range:6.8,effect:"beam"}
+      {name:"Boşluk Pırıltısı",icon:"✧",damage:132,cooldown:29,range:6.8,effect:"beam"}
     ]
-  }
-  ,{
-    id:"aydinlatici",name:"AYDINLATICI BÖCEK",rarity:"Efsanevi",unlockTrophies:null,hp:1360,damage:42,speed:3.55,color:"#e6bd45",accent:"#fff3a6",shape:"beetle",voicePitch:124,flight:false,
-    voiceLines:["Işık halkası hazır!","Prizma parlıyor!","Parıltı zamanı!","Işıklar üzerimde!","Enerji doldu!"],superShout:"PRİZMA PATLAMASI!",
-    role:"Işık Ustası",description:"Etrafına renkli ışık halkaları yayar; süperinde geniş bir prizma dalgası oluşturur.",
+  },
+  {
+    id:"aydinlatici",name:"AYDINLATICI BÖCEK",rarity:"Efsanevi",unlockTrophies:null,hp:1360,damage:12,speed:3.55,color:"#e6bd45",accent:"#fff3a6",shape:"beetle",voicePitch:124,flight:false,radio:true,
+    voiceLines:["Burayı bi aydınlat hele!","Telsiz çekiyor mu?","Prizma hazır, ekip hazır!","Işıklar üzerimde!","Merkez, parıltı geliyor!"],superShout:"PRİZMA PATLAMASI!",
+    role:"Işık Ustası",description:"El telsiziyle ekibi yönlendirir; renkli prizma ışıklarıyla arenayı aydınlatır.",
     skills:[
-      {name:"Işık Küresi",icon:"✦",damage:42,cooldown:1,range:5.7,effect:"beam"},
+      {name:"Işık Küresi",icon:"✦",damage:42,cooldown:7,range:5.7,effect:"beam"},
       {name:"Kanat Sıçrayışı",icon:"➤",damage:55,cooldown:12,range:3.2,effect:"dash"},
       {name:"Prizma İşareti",icon:"◎",damage:70,cooldown:18,range:5.5,effect:"mark"},
       {name:"Prizma Dalgası",icon:"✧",damage:95,cooldown:27,range:7,effect:"wave"}
     ]
+  },
+  {
+    id:"kivilcim",name:"KIVILCIM",rarity:"Ender",unlockTrophies:300,hp:1250,damage:13,speed:4.05,color:"#f2d34f",accent:"#fff8b0",shape:"mantis",voicePitch:164,flight:false,
+    voiceLines:["Çıt çıt, geldim!","Enerjim hiç bitmez!","Kıvılcım saçıyorum!"],superShout:"ÇITIR ENERJİ!",
+    role:"Çevik",description:"Sarı benekli kabuğuyla seri hareket eden minik bir yarışçı.",
+    skills:[{name:"Çıtırtı",icon:"✦",damage:45,cooldown:7,range:2.4,effect:"claw"},{name:"Sürat Turu",icon:"➤",damage:62,cooldown:11,range:3.5,effect:"dash"},{name:"Parıltı Çemberi",icon:"◎",damage:78,cooldown:18,range:4,effect:"wave"},{name:"Kıvılcım Yağmuru",icon:"✧",damage:110,cooldown:27,range:5.8,effect:"beam"}]
+  },
+  {
+    id:"minik",name:"MİNİK",rarity:"Ender",unlockTrophies:900,hp:1100,damage:10,speed:4.5,color:"#76d7d0",accent:"#d5fffb",shape:"abyss",voicePitch:190,flight:false,
+    voiceLines:["Ben küçüğüm ama hızlıyım!","Hop hop!","Beni yakalamak zor!"],superShout:"MİNİK FIRTINA!",
+    role:"Çok Hızlı",description:"Küçük gövdesiyle dar aralıklardan kıvrılarak geçen bir böcek.",
+    skills:[{name:"Minik Isırık",icon:"◈",damage:40,cooldown:6,range:2,effect:"bite"},{name:"Zıp Zıp",icon:"➤",damage:58,cooldown:10,range:3.4,effect:"dash"},{name:"Baloncuk",icon:"◉",damage:72,cooldown:17,range:4.2,effect:"wave"},{name:"Hız Patlaması",icon:"✧",damage:105,cooldown:26,range:6,effect:"beam"}]
+  },
+  {
+    id:"pasli",name:"PASLI",rarity:"Süper Ender",unlockTrophies:1250,hp:1700,damage:9,speed:2.7,color:"#ad855d",accent:"#f0d0a0",shape:"bastion",voicePitch:88,flight:false,
+    voiceLines:["Eskiyim ama sağlamım!","Tıkır tıkır çalışıyorum!","Pas tutmam ben!"],superShout:"TIKIR TIKIR!",
+    role:"Ağır Kabuk",description:"Kalın, çizgili kabuğu sayesinde dayanıklı bir eski mahalle böceği.",
+    skills:[{name:"Kabuk Vuruşu",icon:"✊",damage:50,cooldown:8,range:2.3,effect:"slam"},{name:"Ağır İlerleyiş",icon:"⬟",damage:64,cooldown:13,range:2.8,effect:"dash"},{name:"Metal Kalkan",icon:"⬡",damage:0,cooldown:19,range:0,effect:"shield"},{name:"Yer Sarsıntısı",icon:"✹",damage:116,cooldown:29,range:3.6,effect:"quake"}]
+  },
+  {
+    id:"kral",name:"KRA(L) BÖCEK",rarity:"Efsanevi",unlockTrophies:2000,hp:1500,damage:13,speed:3.2,color:"#e6b94f",accent:"#fff0aa",shape:"bastion",voicePitch:104,flight:false,
+    voiceLines:["Taç bende kalacak!","Kraliyet kabuğu geliyor!","Herkes sıraya!"],superShout:"KRAL GELDİ!",
+    role:"Lider",description:"Altın taçlı kabuğuyla takımına moral veren bir arena lideri.",
+    skills:[{name:"Taç Sallantısı",icon:"♛",damage:50,cooldown:7,range:2.4,effect:"claw"},{name:"Kraliyet Atılımı",icon:"➤",damage:67,cooldown:12,range:3.2,effect:"dash"},{name:"Taç Kalkanı",icon:"⬡",damage:0,cooldown:18,range:0,effect:"shield"},{name:"Altın Dalga",icon:"✧",damage:125,cooldown:28,range:6.2,effect:"wave"}]
+  },
+  {
+    id:"lokum",name:"LOKUM",rarity:"Efsanevi",unlockTrophies:null,hp:1320,damage:12,speed:3.65,color:"#f5a2ad",accent:"#ffe5cf",shape:"thorn",voicePitch:138,flight:false,
+    voiceLines:["Tatlı tatlı geldim!","Lokum gibi hareket!","Biraz renk katalım!"],superShout:"LOKUM PATİRTISI!",
+    role:"Destek",description:"Pembe kabuklu, tatlı desenli ve renkli dalgalar kullanan bir böcek.",
+    skills:[{name:"Şeker Pırıltısı",icon:"✦",damage:46,cooldown:7,range:2.4,effect:"claw"},{name:"Lokum Zıplayışı",icon:"➤",damage:62,cooldown:12,range:3.3,effect:"dash"},{name:"Şeker Kalkanı",icon:"⬡",damage:0,cooldown:18,range:0,effect:"shield"},{name:"Renk Dalgası",icon:"✧",damage:116,cooldown:27,range:6,effect:"wave"}]
   }
 ];
 
-
 export const MAPS = [
-  {id:"reef",name:"ABYSS REEF",subtitle:"Sunken arena",sky:"#081c2a",glow:"#287d91",floor:"#183b4a",accent:"#70e3ee",hazard:"#4bcce8"},
-  {id:"ember",name:"EMBER SHRINE",subtitle:"Ash and fire",sky:"#2a100d",glow:"#a84429",floor:"#48251d",accent:"#ff9860",hazard:"#ff754e"},
-  {id:"neon",name:"NEON RIFT",subtitle:"Electric night",sky:"#140d2b",glow:"#7044bf",floor:"#2b1d4c",accent:"#c6a0ff",hazard:"#a98cff"},
-  {id:"grove",name:"SKY GARDEN",subtitle:"Ancient canopy",sky:"#10251f",glow:"#3e805d",floor:"#254b3b",accent:"#c1e88b",hazard:"#79c879"},
-  {id:"crystal",name:"CRYSTAL PIT",subtitle:"Frozen prism",sky:"#101b31",glow:"#4d78ae",floor:"#263b5d",accent:"#a6e6ff",hazard:"#7dc6ff"}
+  {id:"reef",name:"MUTFAK MEYDANI",subtitle:"Renkli mutfak arenası",sky:"#16314c",glow:"#f1a64f",floor:"#496f44",accent:"#ffe08a",hazard:"#f8c45a"},
+  {id:"ember",name:"BALKON BAHÇESİ",subtitle:"Çiçekli balkon yolu",sky:"#23445a",glow:"#f38b56",floor:"#426f4b",accent:"#ffe69b",hazard:"#ffad73"},
+  {id:"neon",name:"GECE PAZARI",subtitle:"Neon ışıklı sokak",sky:"#24244f",glow:"#ee70ba",floor:"#38386f",accent:"#f5a8e0",hazard:"#bd91ff"},
+  {id:"grove",name:"KANAL PARKI",subtitle:"Yeşil ve kıvrımlı yollar",sky:"#153e35",glow:"#68c97e",floor:"#35684a",accent:"#c4f39a",hazard:"#81e1a3"},
+  {id:"crystal",name:"OYUNCAK ATÖLYESİ",subtitle:"Parlak renkli atölye",sky:"#233d61",glow:"#75c5ee",floor:"#3c557e",accent:"#b6ecff",hazard:"#7dcfff"}
 ];
 
 export const SKINS = [
-  {id:"classic",name:"ORIGINAL",costCoins:0,costGems:0,color:null,accent:null},
-  {id:"gilded",name:"GILDED",costCoins:450,costGems:0,color:"#e7b84f",accent:"#fff0a5"},
-  {id:"frost",name:"FROSTBYTE",costCoins:0,costGems:35,color:"#7dc9e9",accent:"#e5fbff"},
-  {id:"nova",name:"NOVA",costCoins:650,costGems:0,color:"#bb83ef",accent:"#f5d8ff"},
-  {id:"inferno",name:"INFERNO",costCoins:0,costGems:55,color:"#f06a4f",accent:"#ffe0a0"}
+  {id:"classic",name:"ORİJİNAL",costCoins:0,costGems:0,color:null,accent:null},
+  {id:"gilded",name:"ALTIN KABUK",costCoins:450,costGems:0,color:"#e7b84f",accent:"#fff0a5"},
+  {id:"frost",name:"BUZ MAVİSİ",costCoins:0,costGems:35,color:"#7dc9e9",accent:"#e5fbff"},
+  {id:"nova",name:"NEON",costCoins:650,costGems:0,color:"#bb83ef",accent:"#f5d8ff"},
+  {id:"inferno",name:"MERCAN",costCoins:0,costGems:55,color:"#f06a4f",accent:"#ffe0a0"}
 ];
 
 export function getCharacter(id) {
