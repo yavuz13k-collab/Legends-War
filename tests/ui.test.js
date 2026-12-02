@@ -33,7 +33,7 @@ test("all direct game DOM lookups point to real HTML IDs", async () => {
 test("every fighter has a distinct face and the arena has a match reveal and emote picker", async () => {
   const game = await read("../src/game.js");
   const html = await read("../index.html");
-  assert.match(game, /function fighterSvg\([\s\S]*?unique face and hybrid armor/);
+  assert.match(game, /function fighterSvg\([\s\S]*?original cartoon cockroach fighter/);
   assert.match(game, /function drawCharacterFace\(/);
   assert.match(game, /drawCharacterFace\(character,color,accent,now\)/);
   assert.match(html, /id="match-intro"/);
