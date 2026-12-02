@@ -1388,7 +1388,21 @@ function renderAccount(account){
     try{if(account.authToken)localStorage.setItem("legend-wars-auth-token",account.authToken);}catch{}
     if(account.displayName&&profile.name!==account.displayName){profile.name=account.displayName;saveProfile();$("player-name").value=profile.name;}
     showAccountStatus("Giriş yapıldı: "+account.username);
-    if(state.socket?.connected||state.socket instanceof BrowserRoomSocket)state.socket.emit("friends:list");
+    if(state.socket?.connected||state.socket instanceof BrowserRoomSocket){
+      state.socket.emit("friends:list");
+      state.socket.emit("group:state");
+    }
+    $("account-password")&&($("account-password").value="");
+    const inviteHost=$("group-invite-list");
+    if(inviteHost){
+      inviteHost.replaceChildren();
+      (account.invites||[]).forEach(invite=>{
+        const button=document.createElement("button");button.className="primary-btn";
+        button.textContent="DAVETİ KABUL ET · "+invite.name;
+        button.addEventListener("click",()=>emitSocial("group:accept",{code:invite.code}));
+        inviteHost.append(button);
+      });
+    }
   }else{
     try{localStorage.removeItem("legend-wars-auth-token");}catch{}
     showAccountStatus("Oturum kapalı.");
@@ -1500,7 +1514,11 @@ function connectSocket() {
       finishMatch(won,data.reason||"last-player");
     });
     state.socket.on("account:ready",(account)=>renderAccount(account));
-    state.socket.on("account:error",({message})=>showAccountStatus(message||"Hesap hatası."));
+    state.socket.on("account:error",({message})=>{
+      const value=message||"Hesap hatası.";showAccountStatus(value);
+      if($("friends-status")&&state.screen==="friends-screen")$("friends-status").textContent=value;
+      if($("group-status")&&state.screen==="group-screen")$("group-status").textContent=value;
+    });
     state.socket.on("account:logged-out",()=>renderAccount(null));
     state.socket.on("friends:state",(data)=>renderFriends(data));
     state.socket.on("friends:error",({message})=>{$("friends-status").textContent=message||"Arkadaş işlemi başarısız.";});
@@ -1754,24 +1772,54 @@ function drawArenaMap(now) {
     ctx.fillRect(x,y,2,2);
   }
   ctx.globalAlpha=1;
-  // Layered arena silhouettes change with the selected map.
-  for(let i=0;i<9;i++){
-    const x=i*122-22,shift=(i%2)*24;
-    ctx.fillStyle=i%2?"#0a1120":"#0d1422";
-    ctx.beginPath();ctx.moveTo(x,300);ctx.lineTo(x+7,150+shift);ctx.lineTo(x+30,108+shift);ctx.lineTo(x+54,150+shift);ctx.lineTo(x+62,300);ctx.closePath();ctx.fill();
-    ctx.strokeStyle=map.accent;ctx.globalAlpha=.16;ctx.lineWidth=2;
-    ctx.beginPath();ctx.moveTo(x+30,145+shift);ctx.lineTo(x+30,260);ctx.stroke();ctx.globalAlpha=1;
-  }
+  // Original bright environments for each cockroach arena.
   if(map.id==="reef"){
-    for(let i=0;i<7;i++){const x=70+i*135;ctx.strokeStyle="#6bd9e4";ctx.globalAlpha=.19;ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(x,280);ctx.quadraticCurveTo(x-35,180,x+14,95);ctx.stroke();ctx.globalAlpha=1;}
+    // Kitchen shelves, jars and a giant plate.
+    for(let i=0;i<6;i++){
+      const x=44+i*165;
+      ctx.fillStyle=i%2?"#76553f":"#9b6b45";ctx.fillRect(x,112,96,13);
+      ctx.fillStyle="#ffd78a";ctx.fillRect(x+12,71,22,41);
+      ctx.fillStyle="#65c8c4";ctx.fillRect(x+42,79,28,33);
+      ctx.fillStyle="#f9a65e";ctx.beginPath();ctx.arc(x+23,71,11,Math.PI,0);ctx.fill();
+      ctx.fillStyle="#c9f2e4";ctx.fillRect(x+48,85,16,4);
+    }
+    ctx.fillStyle="#d8d5c1";ctx.beginPath();ctx.ellipse(480,250,225,48,0,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle="#fff0c6";ctx.lineWidth=7;ctx.stroke();
   }else if(map.id==="ember"){
-    for(let i=0;i<8;i++){const x=40+i*125;ctx.fillStyle="#8f402a";ctx.beginPath();ctx.moveTo(x,292);ctx.lineTo(x+16,180+(i%3)*22);ctx.lineTo(x+48,292);ctx.fill();ctx.fillStyle="#ff9b56";ctx.globalAlpha=.25;ctx.fillRect(x+20,210,5,55);ctx.globalAlpha=1;}
+    // Balcony railing, flower pots and warm sunset lamps.
+    ctx.strokeStyle="#d0a27a";ctx.lineWidth=13;ctx.beginPath();ctx.moveTo(22,240);ctx.lineTo(938,240);ctx.stroke();
+    for(let i=0;i<7;i++){
+      const x=70+i*135;
+      ctx.fillStyle="#b66d4b";ctx.fillRect(x,181,40,48);
+      ctx.fillStyle=i%2?"#77cf75":"#e5a9b7";ctx.beginPath();ctx.arc(x+20,165,21,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle="#88d989";ctx.beginPath();ctx.ellipse(x+7,148,12,22,-.5,0,Math.PI*2);ctx.ellipse(x+32,146,12,22,.5,0,Math.PI*2);ctx.fill();
+    }
   }else if(map.id==="neon"){
-    for(let i=0;i<9;i++){const x=20+i*116;ctx.strokeStyle=map.accent;ctx.globalAlpha=.22;ctx.lineWidth=3;ctx.strokeRect(x,94+(i%2)*28,75,142);ctx.globalAlpha=1;}
+    // Colorful night-market awnings and glowing signboards.
+    for(let i=0;i<8;i++){
+      const x=15+i*122,y=76+(i%2)*24;
+      ctx.fillStyle=i%2?"#e77bb2":"#70dcd3";ctx.fillRect(x,y,82,54);
+      ctx.fillStyle="#fff0b5";ctx.fillRect(x+7,y+12,68,5);
+      ctx.fillStyle="#151b3d";ctx.fillRect(x+9,y+26,64,22);
+      ctx.fillStyle=map.accent;ctx.fillRect(x+17,y+32,48,4);
+    }
   }else if(map.id==="grove"){
-    for(let i=0;i<8;i++){const x=45+i*126;ctx.fillStyle="#173c32";ctx.fillRect(x,105,10,190);ctx.fillStyle="#327250";ctx.beginPath();ctx.arc(x+5,110,31,0,Math.PI*2);ctx.arc(x-17,137,23,0,Math.PI*2);ctx.arc(x+26,139,25,0,Math.PI*2);ctx.fill();}
+    // Garden leaves and soft stepping stones.
+    for(let i=0;i<11;i++){
+      const x=24+i*92,y=155+(i%3)*18;
+      ctx.fillStyle=i%2?"#4a9a67":"#78b96b";
+      ctx.beginPath();ctx.ellipse(x,y,20,37,(i%2?-.5:.5),0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle="#d8f2a8";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y+26);ctx.lineTo(x+2,y-20);ctx.stroke();
+    }
   }else{
-    for(let i=0;i<10;i++){const x=30+i*102;ctx.fillStyle="#294663";ctx.globalAlpha=.56;ctx.beginPath();ctx.moveTo(x,295);ctx.lineTo(x+14,135+(i%3)*20);ctx.lineTo(x+31,295);ctx.closePath();ctx.fill();ctx.globalAlpha=1;}
+    // Toy workshop shelves, colorful blocks and soft glowing crystals.
+    for(let i=0;i<9;i++){
+      const x=28+i*110,y=135+(i%2)*28;
+      ctx.fillStyle=["#f3a85e","#71d2c7","#8c9fea","#ef8db7"][i%4];
+      ctx.fillRect(x,y,54,56);
+      ctx.strokeStyle="#fff1c4";ctx.lineWidth=3;ctx.strokeRect(x,y,54,56);
+      ctx.fillStyle="#fff9de";ctx.beginPath();ctx.arc(x+27,y+28,8,0,Math.PI*2);ctx.fill();
+    }
   }
   // Platform, rails and depth lanes.
   polygon([[90,275],[870,275],[945,455],[15,455]],"#07101b","#38536c",5);
