@@ -199,7 +199,425 @@ export class GameRooms extends DurableObject {
     return session;
   }
 
-  webSocketMessage(ws, message) {
+
+  async readAccount(username) {
+    return await this.ctx.storage.get("account:" + username);
+  }
+
+  async writeAccount(account) {
+    await this.ctx.storage.put("account:" + account.username, account);
+  }
+
+  sendAccountError(ws, message) {
+    this.send(ws, "account:error", { message });
+  }
+
+  async accountSummary(account) {
+    const friends = [];
+    for (const username of account.friends || []) {
+      const friend = await this.readAccount(username);
+      if (friend) friends.push({ username: friend.username, displayName: friend.displayName });
+    }
+    const incoming = [];
+    for (const username of account.incoming || []) {
+      const requester = await this.readAccount(username);
+      if (requester) incoming.push({ username: requester.username, displayName: requester.displayName });
+    }
+    return {
+      username: account.username,
+      displayName: account.displayName,
+      friends,
+      incoming,
+      outgoing: account.outgoing || [],
+      groupCode: account.groupCode || null,
+      avatar: account.avatar || "◈"
+    };
+  }
+
+  async issueAccountSession(ws, session, account) {
+    const tokenBytes = crypto.getRandomValues(new Uint8Array(32));
+    const token = btoa(String.fromCharCode(...tokenBytes)).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
+    const now = Date.now();
+    await this.ctx.storage.put("auth:" + token, {
+      username: account.username,
+      expiresAt: now + 90 * 24 * 60 * 60 * 1000
+    });
+    session.username = account.username;
+    session.authToken = token;
+    ws.serializeAttachment(session);
+    this.sessions.set(ws, session);
+    this.send(ws, "account:ready", {
+      ...(await this.accountSummary(account)),
+      authToken: token
+    });
+  }
+
+  async hashAccountPassword(password, salt) {
+    const key = await crypto.subtle.importKey(
+      "raw",
+      new TextEncoder().encode(password),
+      "PBKDF2",
+      false,
+      ["deriveBits"]
+    );
+    const result = await crypto.subtle.deriveBits(
+      { name: "PBKDF2", salt, iterations: 160000, hash: "SHA-256" },
+      key,
+      256
+    );
+    return btoa(String.fromCharCode(...new Uint8Array(result)));
+  }
+
+  async leaveAccountGroup(account) {
+    if (!account?.groupCode) return;
+    const code = account.groupCode;
+    const group = await this.ctx.storage.get("group:" + code);
+    account.groupCode = null;
+    if (!group) {
+      await this.writeAccount(account);
+      return;
+    }
+    group.members = (group.members || []).filter((name) => name !== account.username);
+    if (!group.members.length) {
+      await this.ctx.storage.delete("group:" + code);
+      await this.writeAccount(account);
+      return;
+    }
+    if (group.owner === account.username) group.owner = group.members[0];
+    await this.ctx.storage.put("group:" + code, group);
+    await this.writeAccount(account);
+    await this.broadcastGroupState(group);
+  }
+
+  async publicGroup(group) {
+    const members = [];
+    for (const username of group.members || []) {
+      const account = await this.readAccount(username);
+      if (!account) continue;
+      const online = [...this.sessions.entries()].some(([, session]) => session.username === username);
+      members.push({
+        username,
+        displayName: account.displayName,
+        online,
+        isOwner: group.owner === username
+      });
+    }
+    return {
+      code: group.code,
+      name: group.name,
+      owner: group.owner,
+      members,
+      maxMembers: 10
+    };
+  }
+
+  async broadcastGroupState(group) {
+    const state = await this.publicGroup(group);
+    for (const username of group.members || []) {
+      for (const [ws, session] of this.sessions) {
+        if (session.username === username) this.send(ws, "group:state", state);
+      }
+    }
+  }
+
+  async joinAccountGroup(account, code) {
+    const group = await this.ctx.storage.get("group:" + code);
+    if (!group) throw new Error("Takım kodu bulunamadı.");
+    if (group.members.length >= 10 && !group.members.includes(account.username)) {
+      throw new Error("Takım dolu (en fazla 10 kişi).");
+    }
+    if (account.groupCode && account.groupCode !== code) await this.leaveAccountGroup(account);
+    if (!group.members.includes(account.username)) group.members.push(account.username);
+    account.groupCode = code;
+    account.invites = (account.invites || []).filter((invite) => invite.code !== code);
+    await this.ctx.storage.put("group:" + code, group);
+    await this.writeAccount(account);
+    await this.broadcastGroupState(group);
+  }
+
+  async handleSocialEvent(ws, session, event, data) {
+    if (!["account:register","account:login","account:resume","account:logout","account:update",
+      "friends:list","friends:add","friends:accept","friends:remove",
+      "group:create","group:join","group:accept","group:invite","group:leave","group:rename"].includes(event)) {
+      return false;
+    }
+
+    if (event === "account:register" || event === "account:login") {
+      const now = Date.now();
+      if (now - (session.lastAuthAt || 0) < 700) {
+        this.sendAccountError(ws, "Bir saniye bekleyip tekrar dene.");
+        return true;
+      }
+      session.lastAuthAt = now;
+      const username = String(data.username || "").trim().toLowerCase();
+      const password = String(data.password || "");
+      if (!/^[a-z0-9_]{3,16}$/.test(username)) {
+        this.sendAccountError(ws, "Kullanıcı adı 3-16 karakter olmalı; harf, sayı ve _ kullan.");
+        return true;
+      }
+      if (password.length < 8 || password.length > 128) {
+        this.sendAccountError(ws, "Şifre 8-128 karakter arasında olmalı.");
+        return true;
+      }
+
+      if (event === "account:register") {
+        if (await this.readAccount(username)) {
+          this.sendAccountError(ws, "Bu kullanıcı adı alınmış.");
+          return true;
+        }
+        const salt = crypto.getRandomValues(new Uint8Array(16));
+        const passwordHash = await this.hashAccountPassword(password, salt);
+        const account = {
+          username,
+          displayName: sanitizeName(data.displayName || username),
+          passwordSalt: btoa(String.fromCharCode(...salt)),
+          passwordHash,
+          friends: [],
+          incoming: [],
+          outgoing: [],
+          invites: [],
+          groupCode: null,
+          avatar: "◈",
+          createdAt: now
+        };
+        await this.writeAccount(account);
+        await this.issueAccountSession(ws, session, account);
+        return true;
+      }
+
+      const account = await this.readAccount(username);
+      if (!account) {
+        this.sendAccountError(ws, "Kullanıcı adı veya şifre hatalı.");
+        return true;
+      }
+      const saltBytes = Uint8Array.from(atob(account.passwordSalt), (char) => char.charCodeAt(0));
+      const candidate = await this.hashAccountPassword(password, saltBytes);
+      let mismatch = candidate.length ^ account.passwordHash.length;
+      for (let i = 0; i < Math.max(candidate.length, account.passwordHash.length); i += 1) {
+        mismatch |= (candidate.charCodeAt(i) || 0) ^ (account.passwordHash.charCodeAt(i) || 0);
+      }
+      if (mismatch !== 0) {
+        this.sendAccountError(ws, "Kullanıcı adı veya şifre hatalı.");
+        return true;
+      }
+      await this.issueAccountSession(ws, session, account);
+      return true;
+    }
+
+    if (event === "account:resume") {
+      const token = String(data.token || "");
+      if (!/^[A-Za-z0-9_-]{40,50}$/.test(token)) {
+        this.sendAccountError(ws, "Oturum bulunamadı. Yeniden giriş yap.");
+        return true;
+      }
+      const auth = await this.ctx.storage.get("auth:" + token);
+      if (!auth || auth.expiresAt < Date.now()) {
+        await this.ctx.storage.delete("auth:" + token);
+        this.sendAccountError(ws, "Oturumun süresi dolmuş. Yeniden giriş yap.");
+        return true;
+      }
+      const account = await this.readAccount(auth.username);
+      if (!account) {
+        this.sendAccountError(ws, "Hesap bulunamadı. Yeniden giriş yap.");
+        return true;
+      }
+      await this.issueAccountSession(ws, session, account);
+      return true;
+    }
+
+    if (event === "account:logout") {
+      if (session.authToken) await this.ctx.storage.delete("auth:" + session.authToken);
+      session.username = null;
+      session.authToken = null;
+      ws.serializeAttachment(session);
+      this.sessions.set(ws, session);
+      this.send(ws, "account:logged-out", {});
+      return true;
+    }
+
+    if (!session.username) {
+      this.send(ws, "account:error", { message: "Önce oyuncu hesabına giriş yap." });
+      return true;
+    }
+    const account = await this.readAccount(session.username);
+    if (!account) {
+      this.sendAccountError(ws, "Hesap bulunamadı. Yeniden giriş yap.");
+      return true;
+    }
+
+    if (event === "account:update") {
+      account.displayName = sanitizeName(data.displayName || account.displayName);
+      account.avatar = String(data.avatar || account.avatar).slice(0, 4);
+      await this.writeAccount(account);
+      this.send(ws, "account:ready", {
+        ...(await this.accountSummary(account)),
+        authToken: session.authToken
+      });
+      return true;
+    }
+
+    if (event === "friends:list") {
+      this.send(ws, "friends:state", await this.accountSummary(account));
+      return true;
+    }
+
+    if (event === "friends:add") {
+      const targetName = String(data.username || "").trim().toLowerCase();
+      if (!/^[a-z0-9_]{3,16}$/.test(targetName) || targetName === account.username) {
+        this.send(ws, "friends:error", { message: "Geçerli bir oyuncu adı gir." });
+        return true;
+      }
+      const target = await this.readAccount(targetName);
+      if (!target) {
+        this.send(ws, "friends:error", { message: "Bu oyuncu hesabı bulunamadı." });
+        return true;
+      }
+      if ((account.friends || []).includes(targetName)) {
+        this.send(ws, "friends:error", { message: "Bu oyuncu zaten arkadaşın." });
+        return true;
+      }
+      if (!(account.outgoing || []).includes(targetName)) account.outgoing.push(targetName);
+      if (!(target.incoming || []).includes(account.username)) target.incoming.push(account.username);
+      await this.writeAccount(account);
+      await this.writeAccount(target);
+      this.send(ws, "friends:state", await this.accountSummary(account));
+      for (const [targetSocket, targetSession] of this.sessions) {
+        if (targetSession.username === targetName) this.send(targetSocket, "friends:request", {
+          username: account.username, displayName: account.displayName
+        });
+      }
+      return true;
+    }
+
+    if (event === "friends:accept") {
+      const from = String(data.username || "").trim().toLowerCase();
+      const requester = await this.readAccount(from);
+      if (!requester || !(account.incoming || []).includes(from)) {
+        this.send(ws, "friends:error", { message: "Bekleyen arkadaşlık isteği bulunamadı." });
+        return true;
+      }
+      account.incoming = account.incoming.filter((name) => name !== from);
+      requester.outgoing = (requester.outgoing || []).filter((name) => name !== account.username);
+      account.friends = [...new Set([...(account.friends || []), from])];
+      requester.friends = [...new Set([...(requester.friends || []), account.username])];
+      await this.writeAccount(account);
+      await this.writeAccount(requester);
+      this.send(ws, "friends:state", await this.accountSummary(account));
+      for (const [friendSocket, friendSession] of this.sessions) {
+        if (friendSession.username === from) this.send(friendSocket, "friends:state", await this.accountSummary(requester));
+      }
+      return true;
+    }
+
+    if (event === "friends:remove") {
+      const targetName = String(data.username || "").trim().toLowerCase();
+      const target = await this.readAccount(targetName);
+      account.friends = (account.friends || []).filter((name) => name !== targetName);
+      if (target) {
+        target.friends = (target.friends || []).filter((name) => name !== account.username);
+        await this.writeAccount(target);
+      }
+      await this.writeAccount(account);
+      this.send(ws, "friends:state", await this.accountSummary(account));
+      return true;
+    }
+
+    if (event === "group:create") {
+      if (account.groupCode) {
+        this.send(ws, "group:error", { message: "Zaten bir takımdasın. Önce mevcut takımdan ayrıl." });
+        return true;
+      }
+      const allGroups = await this.ctx.storage.list({ prefix: "group:" });
+      const used = new Set([...allGroups.keys()].map((key) => String(key).slice(6)));
+      const code = createRoomCode(used, () => {
+        const random = new Uint32Array(1); crypto.getRandomValues(random);
+        return random[0] / 4294967296;
+      });
+      const group = {
+        code,
+        name: sanitizeName(data.name || (account.displayName + " Takımı")).slice(0, 20),
+        owner: account.username,
+        members: [account.username],
+        createdAt: Date.now()
+      };
+      account.groupCode = code;
+      await this.ctx.storage.put("group:" + code, group);
+      await this.writeAccount(account);
+      this.send(ws, "group:state", await this.publicGroup(group));
+      return true;
+    }
+
+    if (event === "group:join" || event === "group:accept") {
+      const code = String(data.code || "").replace(/\\D/g, "").slice(0, 6);
+      if (!/^\\d{6}$/.test(code)) {
+        this.send(ws, "group:error", { message: "Altı haneli takım kodu gir." });
+        return true;
+      }
+      if (event === "group:accept" && !(account.invites || []).some((invite) => invite.code === code)) {
+        this.send(ws, "group:error", { message: "Bu takım için davetin yok." });
+        return true;
+      }
+      try {
+        await this.joinAccountGroup(account, code);
+      } catch (error) {
+        this.send(ws, "group:error", { message: error.message || "Takıma katılınamadı." });
+      }
+      return true;
+    }
+
+    if (event === "group:invite") {
+      const targetName = String(data.username || "").trim().toLowerCase();
+      const target = await this.readAccount(targetName);
+      if (!target || !(account.friends || []).includes(targetName)) {
+        this.send(ws, "group:error", { message: "Yalnızca arkadaşlarını takıma davet edebilirsin." });
+        return true;
+      }
+      if (!account.groupCode) {
+        this.send(ws, "group:error", { message: "Önce bir takım kur veya takıma katıl." });
+        return true;
+      }
+      const group = await this.ctx.storage.get("group:" + account.groupCode);
+      if (!group) {
+        this.send(ws, "group:error", { message: "Takım bulunamadı." });
+        return true;
+      }
+      target.invites = (target.invites || []).filter((invite) => invite.code !== group.code);
+      target.invites.push({ code: group.code, name: group.name, from: account.username });
+      await this.writeAccount(target);
+      this.send(ws, "group:invite-sent", { username: targetName });
+      for (const [targetSocket, targetSession] of this.sessions) {
+        if (targetSession.username === targetName) this.send(targetSocket, "group:invite", {
+          code: group.code, name: group.name, from: account.username
+        });
+      }
+      return true;
+    }
+
+    if (event === "group:leave") {
+      if (!account.groupCode) {
+        this.send(ws, "group:error", { message: "Bir takımda değilsin." });
+        return true;
+      }
+      await this.leaveAccountGroup(account);
+      this.send(ws, "group:state", null);
+      return true;
+    }
+
+    if (event === "group:rename") {
+      const group = account.groupCode ? await this.ctx.storage.get("group:" + account.groupCode) : null;
+      if (!group || group.owner !== account.username) {
+        this.send(ws, "group:error", { message: "Takım adını yalnızca kurucu değiştirebilir." });
+        return true;
+      }
+      group.name = sanitizeName(data.name || group.name).slice(0, 20);
+      await this.ctx.storage.put("group:" + group.code, group);
+      await this.broadcastGroupState(group);
+      return true;
+    }
+    return true;
+  }
+
+  async webSocketMessage(ws, message) {
     let packet;
     try {
       const raw = typeof message === "string"
@@ -213,6 +631,7 @@ export class GameRooms extends DurableObject {
 
     const session = this.findSession(ws);
     const data = packet?.data && typeof packet.data === "object" ? packet.data : {};
+    if (await this.handleSocialEvent(ws, session, packet?.event, data)) return;
 
     if (packet.event === "room:create") {
       this.leaveRoom(ws);
