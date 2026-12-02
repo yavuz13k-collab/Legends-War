@@ -1,4 +1,4 @@
-import { copyFile, cp, mkdir, readFile, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -9,7 +9,6 @@ await mkdir(publicDirectory, { recursive: true });
 for (const file of ["style.css", "game.js", "shared.js", "icon.svg", "runtime-config.js", "manifest.webmanifest", "service-worker.js", "pwa-register.js", "download.html", "download.js", "promo-preview.svg"]) {
   await copyFile(path.join(root, file), path.join(publicDirectory, file));
 }
-await cp(path.join(root, "icons"), path.join(publicDirectory, "icons"), { recursive: true });
 const browserModules = ["game.js", "config.js", "player.js", "enemy.js", "ui.js"];
 const publicSourceDirectory = path.join(publicDirectory, "src");
 await mkdir(publicSourceDirectory, { recursive: true });
