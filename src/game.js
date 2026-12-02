@@ -53,7 +53,7 @@ const settings=normalizeSettings(loadJson(SETTINGS_KEY,{}));
 
 const state={
   profile,settings,screen:"menu-screen",keys:new Set(),held:new Set(),stick:{x:0,z:0},pendingSkill:-1,pendingHeal:false,pendingJump:false,
-  socket:null,roomCode:"",onlineRoom:null,mode:"solo",localGame:null,resultShown:false,lastFrame:performance.now(),
+  socket:null,roomCode:"",onlineRoom:null,mode:"solo",localGame:null,resultShown:false,lastFrame:performance.now(),account:null,friendsData:null,groupData:null,
   cameraShake:0,hitStopUntil:0,vfx:[],floatingTexts:[],animations:Object.create(null),audio:null,ambient:null,lastNetworkSend:0,matchIntroUntil:0,
   joystickPointer:null,buttonPointers:new Map(),renderPositions:Object.create(null),currentMap:MAPS[0],lastRender:0,onlineAttackCd:0,onlineSuperCharge:null,voiceCooldowns:Object.create(null),voiceLineTimes:Object.create(null),superOwnerId:null,pendingSkinId:null,rebindAction:null,emoteBubbles:[]
 };
@@ -1358,12 +1358,88 @@ function finishMatch(won,reason) {
   $("result-restart-btn")?.classList.toggle("hidden",state.mode!=="solo");
   if(won)playSound("reward");
 }
+
+function currentAuthToken(){
+  try{return localStorage.getItem("legend-wars-auth-token")||"";}catch{return "";}
+}
+function emitSocial(event,data={}){
+  const socket=connectSocket();
+  if(!socket)return false;
+  if(socket.connected){socket.emit(event,data);return true;}
+  if(socket instanceof BrowserRoomSocket){socket.emit(event,data);return true;}
+  $("account-status").textContent="Sunucuya bağlanılıyor. Tekrar dene.";
+  return false;
+}
+function showAccountStatus(message){
+  const node=$("account-status");if(node)node.textContent=message;
+}
+function renderAccount(account){
+  state.account=account||null;
+  const label=account?account.displayName+" (@"+account.username+")":"Misafir";
+  if($("account-status-name"))$("account-status-name").textContent=label;
+  $("account-logout-btn")?.classList.toggle("hidden",!account);
+  if(account){
+    try{if(account.authToken)localStorage.setItem("legend-wars-auth-token",account.authToken);}catch{}
+    if(account.displayName&&profile.name!==account.displayName){profile.name=account.displayName;saveProfile();$("player-name").value=profile.name;}
+    showAccountStatus("Giriş yapıldı: "+account.username);
+    if(state.socket?.connected||state.socket instanceof BrowserRoomSocket)state.socket.emit("friends:list");
+  }else{
+    try{localStorage.removeItem("legend-wars-auth-token");}catch{}
+    showAccountStatus("Oturum kapalı.");
+  }
+}
+function renderFriends(data){
+  state.friendsData=data||{friends:[],incoming:[]};
+  const friends=$("friend-list"),requests=$("friend-request-list");
+  if(!friends||!requests)return;
+  friends.replaceChildren();requests.replaceChildren();
+  for(const friend of data.friends||[]){
+    const row=document.createElement("div");row.className="social-row";
+    const label=document.createElement("span");label.textContent=friend.displayName+" (@"+friend.username+")";
+    const invite=document.createElement("button");invite.className="secondary-btn";invite.textContent="TAKIMA DAVET";invite.addEventListener("click",()=>emitSocial("group:invite",{username:friend.username}));
+    const remove=document.createElement("button");remove.className="copy-btn";remove.textContent="SİL";remove.addEventListener("click",()=>emitSocial("friends:remove",{username:friend.username}));
+    row.append(label,invite,remove);friends.append(row);
+  }
+  if(!friends.childElementCount){const empty=document.createElement("p");empty.className="muted";empty.textContent="Henüz arkadaşın yok.";friends.append(empty);}
+  for(const request of data.incoming||[]){
+    const row=document.createElement("div");row.className="social-row";
+    const label=document.createElement("span");label.textContent=request.displayName+" (@"+request.username+")";
+    const accept=document.createElement("button");accept.className="primary-btn";accept.textContent="KABUL ET";accept.addEventListener("click",()=>emitSocial("friends:accept",{username:request.username}));
+    row.append(label,accept);requests.append(row);
+  }
+  if(!requests.childElementCount){const empty=document.createElement("p");empty.className="muted";empty.textContent="Bekleyen istek yok.";requests.append(empty);}
+}
+function renderGroup(group){
+  state.groupData=group||null;
+  $("group-panel")?.classList.toggle("hidden",!group);
+  if(!group)return;
+  $("group-name-label").textContent=group.name;
+  $("group-code-label").textContent=group.code;
+  $("group-rename").value=group.name;
+  const list=$("group-member-list");list.replaceChildren();
+  for(const member of group.members||[]){
+    const row=document.createElement("div");row.className="social-row";
+    const label=document.createElement("span");label.textContent=(member.online?"● ":"○ ")+member.displayName+" (@"+member.username+")"+(member.isOwner?" · KURUCU":"");
+    row.append(label);list.append(row);
+  }
+}
+function resumeAccount(){
+  const token=currentAuthToken();
+  if(token)state.socket?.emit("account:resume",{token});
+}
+function doAccountAction(kind){
+  const username=$("account-username").value.trim().toLowerCase();
+  const password=$("account-password").value;
+  const displayName=profile.name;
+  emitSocial(kind==="register"?"account:register":"account:login",{username,password,displayName});
+}
+
 function connectSocket() {
   if(!state.socket) {
     state.socket = window.io
       ? window.io({reconnection:true,timeout:8000})
       : new BrowserRoomSocket();
-    state.socket.on("connect",()=>{$("online-status").textContent=t("connected");});
+    state.socket.on("connect",()=>{$("online-status").textContent=t("connected");resumeAccount();});
     state.socket.on("connect_error",()=>{$("online-status").textContent=t("not_connected");});
     state.socket.on("room:created",({code})=>{
       state.roomCode=code;
@@ -1407,6 +1483,21 @@ function connectSocket() {
       const won=data.winnerId===null?null:data.winnerId===state.socket.id;
       finishMatch(won,data.reason||"last-player");
     });
+    state.socket.on("account:ready",(account)=>renderAccount(account));
+    state.socket.on("account:error",({message})=>showAccountStatus(message||"Hesap hatası."));
+    state.socket.on("account:logged-out",()=>renderAccount(null));
+    state.socket.on("friends:state",(data)=>renderFriends(data));
+    state.socket.on("friends:error",({message})=>{$("friends-status").textContent=message||"Arkadaş işlemi başarısız.";});
+    state.socket.on("friends:request",({username,displayName})=>{$("friends-status").textContent=(displayName||username)+" sana arkadaşlık isteği gönderdi.";state.socket.emit("friends:list");});
+    state.socket.on("group:state",(group)=>renderGroup(group));
+    state.socket.on("group:error",({message})=>{$("group-status").textContent=message||"Takım işlemi başarısız.";});
+    state.socket.on("group:invite",({code,name,from})=>{
+      $("group-status").textContent=(from||"Bir arkadaşın")+" seni "+(name||"bir takıma")+" davet etti. Kod: "+code;
+      const accept=document.createElement("button");accept.className="primary-btn";accept.textContent="DAVETİ KABUL ET";
+      accept.addEventListener("click",()=>state.socket.emit("group:accept",{code}));
+      $("group-invite-list").replaceChildren(accept);
+    });
+    state.socket.on("group:invite-sent",({username})=>{$("group-status").textContent=username+" oyuncusuna takım daveti gönderildi.";});
     state.socket.on("disconnect",()=>{$("online-status").textContent="Connection lost. Reconnecting…";});
   }
   return state.socket;
@@ -2068,6 +2159,7 @@ function bindInterface() {
     if(name)profile.name=name;
     $("player-name").value=profile.name;
     saveProfile();$("profile-status").textContent=t("profile_saved");playSound("select");
+    if(state.account)emitSocial("account:update",{displayName:profile.name,avatar:profile.avatar});
   });
   $("avatar-picker").querySelectorAll("[data-avatar]").forEach((button)=>{
     button.addEventListener("click",()=>{
@@ -2077,6 +2169,22 @@ function bindInterface() {
     });
   });
   document.querySelectorAll("[data-screen]").forEach((button)=>button.addEventListener("click",()=>{showScreen(button.dataset.screen);$("quick-menu")?.classList.add("hidden");}));
+  $("account-register-btn")?.addEventListener("click",()=>doAccountAction("register"));
+  $("account-login-btn")?.addEventListener("click",()=>doAccountAction("login"));
+  $("account-logout-btn")?.addEventListener("click",()=>emitSocial("account:logout"));
+  $("friend-add-btn")?.addEventListener("click",()=>{
+    const username=$("friend-name").value.trim().toLowerCase();
+    if(!username){$("friends-status").textContent="Oyuncu kullanıcı adını yaz.";return;}
+    emitSocial("friends:add",{username});
+  });
+  $("group-create-btn")?.addEventListener("click",()=>emitSocial("group:create",{name:$("group-name").value.trim()}));
+  $("group-join-btn")?.addEventListener("click",()=>emitSocial("group:join",{code:$("group-code").value.trim()}));
+  $("group-leave-btn")?.addEventListener("click",()=>emitSocial("group:leave"));
+  $("group-rename-btn")?.addEventListener("click",()=>emitSocial("group:rename",{name:$("group-rename").value.trim()}));
+  $("group-copy-btn")?.addEventListener("click",async()=>{
+    try{await navigator.clipboard.writeText($("group-code-label").textContent);$("group-copy-btn").textContent="KOPYALANDI";}
+    catch{$("group-copy-btn").textContent=$("group-code-label").textContent;}
+  });
   $("copy-code-btn").addEventListener("click",async()=>{
     try{await navigator.clipboard.writeText(state.roomCode);$("copy-code-btn").textContent="COPIED";}
     catch{$("copy-code-btn").textContent=state.roomCode;}
