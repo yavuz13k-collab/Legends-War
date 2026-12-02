@@ -91,13 +91,13 @@ export function getCharacter(id) {
 }
 
 export function sanitizeName(value) {
-  const cleaned = String(value ?? "Player")
-    .normalize("NFKC")
-    .replace(/[<>\u0000-\u001f]/g, "")
-    .trim()
-    .replace(/\s+/g, " ")
-    .slice(0, 16);
-  return cleaned || "Player";
+  const cleaned = String(value ?? "")
+    .normalize("NFKC").replace(/[<>\u0000-\u001f]/g, "")
+    .trim().replace(/\s+/g, " ").slice(0, 16);
+  const normalized=cleaned.toLocaleLowerCase("tr-TR").replace(/[0-9@!$*._-]/g,"");
+  const blocked=["amk","aq","orospu","sik","yarrak","pic","piç","got","göt","ibne","kahpe","fuck","shit","bitch","asshole"];
+  if(blocked.some(word=>normalized.includes(word)))return "";
+  return cleaned;
 }
 
 export function createRoomCode(existingRooms, random = Math.random) {
