@@ -2,7 +2,7 @@ export const MATCH_SECONDS = 180;
 export const HEAL_CHARGES = 3;
 export const CHARACTERS = [
   {
-    id:"mizu",name:"MIZU",rarity:"Ender",unlockTrophies:0,hp:1420,damage:12,speed:3.7,basicRange:4.45,color:"#4bcce8",accent:"#b7f7ff",shape:"abyss",voicePitch:118,flight:false,
+    id:"mizu",basicMoves:["jab","waterWhip","spinKick","wavePunch"],name:"MIZU",rarity:"Ender",unlockTrophies:0,hp:1420,damage:12,speed:3.7,basicRange:4.45,color:"#4bcce8",accent:"#b7f7ff",shape:"abyss",voicePitch:118,flight:false,
     voiceLines:["Dalgalar benimle!","Çok yavaşsın!","Derinliğin gücünü hisset!","Bu akıntıdan kaçamazsın!","Şimdi dibe bat!"],superShout:"YAAAAH!",
     role:"Dalgıç",description:"Zırhlı çene, uzun kuyruk ve basınç çekirdeği.",
     skills:[
@@ -13,7 +13,7 @@ export const CHARACTERS = [
     ]
   },
   {
-    id:"brik",name:"BRIK",rarity:"Süper Ender",unlockTrophies:250,hp:1680,damage:10,speed:2.65,basicRange:4.1,color:"#9a83ed",accent:"#ded5ff",shape:"bastion",voicePitch:82,flight:false,
+    id:"brik",basicMoves:["hammer","frontKick","stonePunch","runPunch"],name:"BRIK",rarity:"Süper Ender",unlockTrophies:250,hp:1680,damage:10,speed:2.65,basicRange:4.1,color:"#9a83ed",accent:"#ded5ff",shape:"bastion",voicePitch:82,flight:false,
     voiceLines:["Beni yerimden oynatamazsın!","Bu duvarı aşamazsın!","Şimdi gücümü hissedeceksin!","Sarsılmaya hazır ol!","Yıkılmaz iradem var!"],superShout:"HUUUAAA!",
     role:"Ağır Tank",description:"Taş kabuk, dev çekiç kolu ve kristal zırh.",
     skills:[
@@ -24,7 +24,7 @@ export const CHARACTERS = [
     ]
   },
   {
-    id:"pyro",name:"PYRO",rarity:"Ender",unlockTrophies:600,hp:1290,damage:15,speed:3.55,basicRange:4.35,color:"#ff754e",accent:"#ffd28b",shape:"cinder",voicePitch:145,flight:false,
+    id:"pyro",basicMoves:["claw","spinKick","flameRush","runPunch"],name:"PYRO",rarity:"Ender",unlockTrophies:600,hp:1290,damage:15,speed:3.55,basicRange:4.35,color:"#ff754e",accent:"#ffd28b",shape:"cinder",voicePitch:145,flight:false,
     voiceLines:["Alevler yükseliyor!","Daha yeni ısınıyorum!","Ateşin gücünü gör!","Kıvılcımlardan kaçamazsın!","Her şeyi küle çevireceğim!"],superShout:"YAAAAAA!",
     role:"Alev Avcısı",description:"Tek devasa metal kol, lav plakaları ve kor boynuzları.",
     skills:[
@@ -35,7 +35,7 @@ export const CHARACTERS = [
     ]
   },
   {
-    id:"moss",name:"MOSSBACK",rarity:"Süper Ender",unlockTrophies:1000,hp:1580,damage:11,speed:2.95,basicRange:4.2,color:"#79c879",accent:"#d1f3a1",shape:"thorn",voicePitch:96,flight:false,
+    id:"moss",basicMoves:["rootSwipe","frontKick","thornPunch","runPunch"],name:"MOSSBACK",rarity:"Süper Ender",unlockTrophies:1000,hp:1580,damage:11,speed:2.95,basicRange:4.2,color:"#79c879",accent:"#d1f3a1",shape:"thorn",voicePitch:96,flight:false,
     voiceLines:["Doğa benimle savaşıyor!","Köklerimden kaçamazsın!","Orman seni unutmayacak!","Her hatanın bedeli var!","Dikenlerim seni durduracak!"],superShout:"GRAAAAA!",
     role:"Kök Muhafızı",description:"Kabuklu böcek gövdesi, sarmaşık zırh ve kemiksi kollar.",
     skills:[
@@ -46,7 +46,7 @@ export const CHARACTERS = [
     ]
   },
   {
-    id:"zeph",name:"ZEPH",rarity:"Ender",unlockTrophies:1600,hp:1180,damage:13,speed:4.25,basicRange:4.55,color:"#e8c65c",accent:"#fff0ad",shape:"mantis",voicePitch:172,flight:true,
+    id:"zeph",basicMoves:["airSlash","spinKick","windKick","runPunch"],name:"ZEPH",rarity:"Ender",unlockTrophies:1600,hp:1180,damage:13,speed:4.25,basicRange:4.55,color:"#e8c65c",accent:"#fff0ad",shape:"mantis",voicePitch:172,flight:true,
     voiceLines:["Rüzgârı yakalayamazsın!","Gökyüzü benim alanım!","Hızımı görebiliyor musun!","Bir hamle yeter!","Şimdi göğe yüksel!"],superShout:"SHAAAAA!",
     role:"Hava Avcısı",description:"Yüzen metal manta, tırpan uzuvlar ve itici motorlar.",
     skills:[
@@ -57,7 +57,7 @@ export const CHARACTERS = [
     ]
   },
   {
-    id:"wisp",name:"WISP",rarity:"Efsanevi",unlockTrophies:null,hp:1260,damage:14,speed:3.8,basicRange:4.5,color:"#a98cff",accent:"#e4d9ff",shape:"specter",voicePitch:132,flight:true,
+    id:"wisp",basicMoves:["phaseStrike","spinKick","ghostClaw","runPunch"],name:"WISP",rarity:"Efsanevi",unlockTrophies:null,hp:1260,damage:14,speed:3.8,basicRange:4.5,color:"#a98cff",accent:"#e4d9ff",shape:"specter",voicePitch:132,flight:true,
     voiceLines:["Beni asla göremezsin!","Boşluk seni fark etti!","Bir gölgeyi yakalayamazsın!","Sislerin içinde kaybol!","Yok oluş benim sanatım!"],superShout:"VAAAAAA!",
     role:"Ruh Makinesi",description:"Yüzen hayalet çekirdek, akrep kuyruğu ve kayıp zırh parçaları.",
     skills:[
