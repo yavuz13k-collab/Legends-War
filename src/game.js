@@ -1222,7 +1222,7 @@ function performGroundSlam(attacker,target) {
 function soloSkill(attacker,target,slot,charged=false) {
   const character=getCharacter(attacker.characterId);
   const skill=character.skills[slot];
-  if(!skill||attacker.cooldowns[slot]>0||performance.now()<(attacker.stunnedUntil||0))return;
+  if(!skill||attacker.guard||performance.now()<(attacker.shieldUntil||0)||attacker.cooldowns[slot]>0||performance.now()<(attacker.stunnedUntil||0))return;
   if(slot===3&&!charged){
     if(state.superOwnerId&&state.superOwnerId!==attacker.id)return;
     if(!attacker.superCharge){
