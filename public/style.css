@@ -1245,3 +1245,81 @@ body{position:fixed;inset:0}
  #app-root #menu-screen .home-hero-visual svg{height:min(43vh,245px)}
  #app-root #menu-screen .lw-home-profile{bottom:4px}
 }
+
+
+/* MOBILE ARCADE HOME V3: stable viewport + visible landscape layout */
+html,body{width:100%;min-height:100%;overscroll-behavior:none}
+#app-root{height:100dvh;min-height:0;width:100%;overflow:hidden}
+#app-root>.lw-topbar{flex:0 0 50px;height:50px;min-height:50px}
+#app-root>.main-content{flex:1 1 auto;min-height:0;height:calc(100dvh - 50px);overflow:hidden;padding:0!important}
+#app-root #menu-screen.active{display:block;height:100%;min-height:0;max-height:100%;overflow:hidden;isolation:isolate;padding-bottom:env(safe-area-inset-bottom)}
+#app-root #menu-screen .home-dashboard{height:100%;min-height:0}
+#app-root #menu-screen .home-main-stage{height:100%;min-height:0;padding:66px 12px 84px;gap:5px}
+#app-root #menu-screen .home-hero-display{flex:1 1 auto;min-height:0;max-height:none;width:min(100%,900px)}
+#app-root #menu-screen .home-hero-visual{height:100%;min-height:0}
+#app-root #menu-screen .home-hero-visual svg{height:min(56vh,440px);max-height:100%;width:auto;overflow:visible}
+#app-root #menu-screen .home-play-row{flex:0 0 auto;margin:3px auto 0;gap:9px}
+#app-root #menu-screen .home-play-row button{min-height:54px}
+#app-root #menu-screen .lw-home-controls{top:9px}
+#app-root #menu-screen .lw-home-profile{bottom:max(7px,env(safe-area-inset-bottom));z-index:8}
+#app-root #menu-screen .home-hero-trophy{z-index:5}
+#app-root #menu-screen .lw-home-fighter{overflow:visible;transform-box:fill-box;transform-origin:50% 75%;animation:lw-fighter-breathe 2.2s ease-in-out infinite;filter:drop-shadow(0 12px 8px #09264a88)}
+#app-root #menu-screen .lw-home-fighter .lw-home-part{transform-box:fill-box;transform-origin:center;will-change:transform}
+#app-root #menu-screen .lw-home-fighter .lw-home-part-1{animation:lw-leg-back 1.15s ease-in-out infinite}
+#app-root #menu-screen .lw-home-fighter .lw-home-part-2{animation:lw-leg-front 1.15s ease-in-out infinite}
+#app-root #menu-screen .lw-home-fighter .lw-home-part-3{animation:lw-leg-back 1.15s ease-in-out infinite reverse}
+#app-root #menu-screen .lw-home-fighter .lw-home-part-4{animation:lw-leg-front 1.15s ease-in-out infinite reverse}
+#app-root #menu-screen .lw-home-fighter .lw-home-part-5,
+#app-root #menu-screen .lw-home-fighter .lw-home-part-6,
+#app-root #menu-screen .lw-home-fighter .lw-home-part-7,
+#app-root #menu-screen .lw-home-fighter .lw-home-part-8{animation:lw-torso-armor 2.2s ease-in-out infinite;transform-origin:50% 80%}
+#app-root #menu-screen .lw-home-fighter .lw-home-part-9,
+#app-root #menu-screen .lw-home-fighter .lw-home-part-10,
+#app-root #menu-screen .lw-home-fighter .lw-home-part-11,
+#app-root #menu-screen .lw-home-fighter .lw-home-part-12,
+#app-root #menu-screen .lw-home-fighter .lw-home-part-13,
+#app-root #menu-screen .lw-home-fighter .lw-home-part-14{animation:lw-guard-arms 1.5s ease-in-out infinite;transform-origin:80% 20%}
+#app-root #menu-screen .lw-home-fighter .lw-home-part-15,
+#app-root #menu-screen .lw-home-fighter .lw-home-part-16,
+#app-root #menu-screen .lw-home-fighter .lw-home-part-17,
+#app-root #menu-screen .lw-home-fighter .lw-home-part-18{animation:lw-head-nod 2.6s ease-in-out infinite;transform-origin:70% 90%}
+@keyframes lw-fighter-breathe{0%,100%{transform:translateY(2px) scale(1)}50%{transform:translateY(-5px) scale(1.012)}}
+@keyframes lw-leg-back{0%,100%{transform:rotate(1deg)}50%{transform:rotate(-3deg)}}
+@keyframes lw-leg-front{0%,100%{transform:rotate(-1deg)}50%{transform:rotate(3deg)}}
+@keyframes lw-torso-armor{0%,100%{transform:rotate(-.6deg)}50%{transform:rotate(1deg)}}
+@keyframes lw-guard-arms{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2.5deg)}}
+@keyframes lw-head-nod{0%,100%{transform:rotate(0)}50%{transform:rotate(-2deg)}}
+@media(max-width:680px) and (orientation:portrait){
+ #app-root>.lw-topbar{flex-basis:46px;height:46px;min-height:46px}
+ #app-root>.main-content{height:calc(100dvh - 46px)}
+ #app-root #menu-screen .home-main-stage{padding:59px 7px 92px}
+ #app-root #menu-screen .home-hero-display{max-height:none}
+ #app-root #menu-screen .home-hero-visual svg{height:min(47vh,350px);max-width:78vw}
+ #app-root #menu-screen .home-play-row{grid-template-columns:1fr 1fr;gap:6px}
+ #app-root #menu-screen .home-play-row button{min-height:48px;padding:5px 7px}
+ #app-root #menu-screen .home-play-row .map-open-btn{grid-column:1/-1;min-height:36px}
+ #app-root #menu-screen .lw-home-profile{left:7px;right:7px;bottom:max(5px,env(safe-area-inset-bottom));padding:5px 7px;gap:4px;font-size:9px}
+ #app-root #menu-screen .lw-home-controls button{min-height:39px;padding:7px 9px}
+}
+@media(orientation:landscape) and (max-height:560px){
+ #app-root>.lw-topbar{flex-basis:38px;height:38px;min-height:38px;padding:0 10px}
+ #app-root>.lw-topbar .brand{font-size:13px}
+ #app-root>.lw-topbar .brand-mark{width:29px;height:29px}
+ #app-root>.main-content{height:calc(100dvh - 38px)}
+ #app-root #menu-screen .lw-home-controls{top:4px;left:8px;right:8px}
+ #app-root #menu-screen .lw-home-controls button{min-height:34px;padding:5px 9px;font-size:9px}
+ #app-root #menu-screen .lw-home-controls .lw-shop-open{min-width:105px}
+ #app-root #menu-screen .home-main-stage{padding:43px 8px 47px;gap:2px}
+ #app-root #menu-screen .home-hero-display{max-height:calc(100% - 48px)}
+ #app-root #menu-screen .home-hero-visual svg{height:min(53vh,205px);max-width:38vw}
+ #app-root #menu-screen .hero-halo{width:min(34vh,190px);border-width:5px}
+ #app-root #menu-screen .home-play-row{width:min(74%,700px);grid-template-columns:1fr 1fr .72fr;gap:6px;margin-top:0}
+ #app-root #menu-screen .home-play-row button{min-height:37px;padding:3px 5px;font-size:9px;border-radius:10px}
+ #app-root #menu-screen .home-play-row .map-open-btn{grid-column:auto}
+ #app-root #menu-screen .lw-home-profile{left:8px;right:auto;bottom:4px;max-width:34vw;padding:4px 6px;gap:4px;font-size:8px}
+ #app-root #menu-screen .lw-home-profile .lw-home-coins{display:none}
+ #app-root #menu-screen .home-hero-trophy{top:14%;right:6%;padding:4px 7px;font-size:10px}
+}
+@media(prefers-reduced-motion:reduce){
+ #app-root #menu-screen .lw-home-fighter,#app-root #menu-screen .lw-home-fighter .lw-home-part{animation:none!important}
+}
