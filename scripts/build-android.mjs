@@ -9,7 +9,6 @@ await mkdir(webDir, { recursive: true });
 for (const file of ["index.html", "style.css", "shared.js", "icon.svg", "manifest.webmanifest", "service-worker.js", "pwa-register.js", "download.html", "download.js", "promo-preview.svg"]) {
   await cp(path.join(root, file), path.join(webDir, file));
 }
-await cp(path.join(root, "icons"), path.join(webDir, "icons"), { recursive: true });
 await cp(path.join(root, "src"), path.join(webDir, "src"), { recursive: true });
 
 const serverUrl = (process.env.LEGEND_WARS_SERVER_URL || "").trim();
