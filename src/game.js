@@ -1158,7 +1158,7 @@ function updateHud() {
   $("player-hp-label").textContent=Math.ceil(mine.hp).toLocaleString()+" / "+mine.maxHp.toLocaleString();
   $("enemy-hp-label").textContent=Math.ceil(rival.hp).toLocaleString()+" / "+rival.maxHp.toLocaleString();
   const remaining=state.mode==="solo"?state.localGame?.remaining:state.onlineRoom?.remaining;
-  if(Number.isFinite(remaining))$("match-time").textContent=formatTime(remaining);
+  if(Number.isFinite(remaining)){const clock=formatTime(remaining);$("match-time").textContent=clock;const centreClock=document.querySelector("#arena-screen .versus");if(centreClock)centreClock.textContent=clock;}
   const cooldowns=mine.cooldowns||[0,0,0,0];
   cooldowns.forEach((value,index)=>{const node=$("cooldown-"+index);node.style.transform="scaleY("+Math.min(1,Math.max(0,value/(char.skills[index].cooldown||1)))+")";});
   $("heal-count").textContent=mine.healCharges??3;
@@ -1270,12 +1270,14 @@ function soloBasic(attacker,target) {
   if(attacker.attackCd>0||now<(attacker.stunnedUntil||0)||now<(attacker.knockedDownUntil||0)||now<(target.knockedDownUntil||0))return;
   attacker.attackCd=.56;
   attacker.attackAnim=.42;
-  const sequence=["jab","frontKick","spinKick","runPunch"];
+  const character=getCharacter(attacker.characterId);
+  const sequence=character.basicMoves||["jab","frontKick","spinKick","runPunch"];
   const combo=(attacker.attackComboIndex||0)%sequence.length;
   const kind=sequence[combo];
   attacker.attackComboIndex=(combo+1)%sequence.length;
-  state.animations[attacker.id]={kind,until:performance.now()+({jab:360,frontKick:590,spinKick:720,runPunch:500}[kind])};
-  playSound(kind==="jab"?"swing":"kick",getCharacter(attacker.characterId));
+  const moveTimes={jab:360,frontKick:590,spinKick:720,runPunch:500,waterWhip:620,wavePunch:540,hammer:760,stonePunch:650,claw:420,flameRush:560,rootSwipe:590,thornPunch:660,airSlash:480,windKick:620,phaseStrike:500,ghostClaw:610};
+  state.animations[attacker.id]={kind,until:performance.now()+(moveTimes[kind]||520)};
+  playSound(["jab","phaseStrike"].includes(kind)?"swing":"kick",character);
   if(kind==="runPunch"&&!attacker.moving)attacker.x=Math.max(-4.4,Math.min(4.4,attacker.x+(attacker.facing||1)*.16));
   const range=getCharacter(attacker.characterId).basicRange||1.6;
   const close=Math.abs(attacker.x-target.x)<range&&Math.abs(attacker.z-target.z)<1.05&&Math.abs(attacker.y-target.y)<1.4;
@@ -1812,7 +1814,7 @@ function drawStickman(player,now) {
   state.renderPositions[player.id]={x:player.x,z:player.z};
   const anim=state.animations[player.id];
   const kind=anim&&anim.until>now?anim.kind:"idle";
-  const durations={jab:.34,frontKick:.58,spinKick:.72,runPunch:.48,skill1:.48,skill2:.55,skill3:.55,skill4:1,charge:2,hit:.4,slam:.62,down:1.45};
+  const durations={jab:.34,frontKick:.58,spinKick:.72,runPunch:.48,waterWhip:.62,wavePunch:.54,hammer:.76,stonePunch:.65,claw:.42,flameRush:.56,rootSwipe:.59,thornPunch:.66,airSlash:.48,windKick:.62,phaseStrike:.5,ghostClaw:.61,skill1:.48,skill2:.55,skill3:.55,skill4:1,charge:2,hit:.4,slam:.62,down:1.45};
   const duration=durations[kind]||.5;
   const progress=anim&&anim.until>now?Math.max(0,Math.min(1,1-(anim.until-now)/(duration*1000))):0;
   const pulse=Math.sin(progress*Math.PI);
@@ -1830,7 +1832,7 @@ function drawStickman(player,now) {
   const down=now<(player.knockedDownUntil||0);
   const headWobble=now<(player.headWobbleUntil||0)?Math.sin(now*.025)*.24:0;
   const bob=(player.y||0)*-74+(down?8:Math.sin(now*.004+(character.voicePitch||90)*.02)*1.7)+Math.abs(run)*2.3+(character.flight?Math.sin(now*.004+(player.flightPhase||0))*4:0)+airborne*2;
-  const kick=kind==="frontKick"||kind==="spinKick";
+  const kick=["frontKick","spinKick","windKick","airSlash"].includes(kind);
   const spin=kind==="spinKick"?pulse:0;
   const lean=stunned?.5:kind==="runPunch"?-.22*pulse:kind==="frontKick"?-.08*pulse:kind==="spinKick"?-.18*pulse:kind==="jab"?-.1*pulse:hit?.18+shoulderRoll*.004:(character.flight?player.flightTilt||0:0)+idleCycle*.012+shoulderRoll*.006;
   ctx.save();
@@ -1937,8 +1939,12 @@ function drawStickman(player,now) {
   let leadElbow=[27+shoulderRoll,-112+idleCycle*1.6],leadHand=[29+shoulderRoll*1.4,-126+idleCycle*2.1],rearElbow=[-29-shoulderRoll,-109-idleCycle*1.4],rearHand=[-12-shoulderRoll*1.2,-134-idleCycle*1.8];
   if(running){leadElbow[0]+=run*1.1;leadElbow[1]-=Math.abs(run)*.42;leadHand[0]+=run*1.8;leadHand[1]-=Math.abs(run)*.7;rearElbow[0]-=run;rearElbow[1]+=Math.abs(run)*.35;rearHand[0]-=run*1.6;rearHand[1]+=Math.abs(run)*.6;}
   if(airborne>.05){leadElbow[1]-=airborne*7;leadHand[1]-=airborne*10;rearElbow[1]-=airborne*5;rearHand[1]-=airborne*8;}
-  if(kind==="jab"||kind==="basic"||kind==="skill1"){
+  if(["jab","basic","skill1","phaseStrike","ghostClaw","claw","rootSwipe","waterWhip"].includes(kind)){
     leadElbow=[38+17*pulse,-113-7*pulse];leadHand=[35+74*pulse,-131-4*pulse];
+  }else if(["hammer","stonePunch","wavePunch","flameRush","thornPunch"].includes(kind)){
+    leadElbow=[48+24*pulse,-104-12*pulse];leadHand=[76+34*pulse,-96-24*pulse];rearElbow=[-38,-100];rearHand=[-52,-124];
+  }else if(kind==="airSlash"||kind==="windKick"){
+    leadElbow=[44,-126-12*pulse];leadHand=[80+18*pulse,-151-14*pulse];rearElbow=[-38,-120];rearHand=[-57,-142];
   }else if(kind==="runPunch"){
     leadElbow=[34+18*pulse,-105];leadHand=[31+82*pulse,-127-8*pulse];
   }else if(kind==="spinKick"){
@@ -1957,9 +1963,9 @@ function drawStickman(player,now) {
   plate([[leadElbow[0]-7,leadElbow[1]-5],[leadElbow[0]+7,leadElbow[1]-4],[leadElbow[0]+5,leadElbow[1]+6],[leadElbow[0]-6,leadElbow[1]+6]],"#243848");
   fist(leadHand[0],leadHand[1],10);fist(rearHand[0],rearHand[1],9);
   // Kicks leave a readable curved trail, never a static punch-only pose.
-  if(kick&&settings.effects!=="low"){
+  if((kick||["waterWhip","wavePunch","flameRush","rootSwipe","thornPunch","airSlash","windKick","ghostClaw"].includes(kind))&&settings.effects!=="low"){
     ctx.save();ctx.globalAlpha=.2+.5*pulse;ctx.strokeStyle=accent;ctx.shadowColor=accent;ctx.shadowBlur=15;ctx.lineWidth=7;
-    ctx.beginPath();ctx.ellipse(39,-65,60,31,kind==="spinKick"?-.52:-.12,Math.PI*1.12,Math.PI*1.9);ctx.stroke();ctx.restore();
+    ctx.beginPath();ctx.ellipse(39,-65,kind==="hammer"||kind==="stonePunch"?48:60,kind==="windKick"?44:31,kind==="spinKick"?-.52:kind==="airSlash"?.55:-.12,Math.PI*1.12,Math.PI*1.9);ctx.stroke();ctx.restore();
   }
   if(charging){
     ctx.save();ctx.globalAlpha=.4+charge*.4;ctx.strokeStyle=accent;ctx.lineWidth=2+charge*2;ctx.shadowColor=accent;ctx.shadowBlur=16;
