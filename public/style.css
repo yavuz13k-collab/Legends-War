@@ -1182,3 +1182,66 @@ body{position:fixed;inset:0}
 .lw-home-profile{left:8px;right:8px;bottom:8px;max-width:none;gap:6px;padding:7px 9px;justify-content:space-between}.lw-home-profile .lw-home-coins{display:none}
 .lw-shop-card{max-height:88dvh;padding:14px;border-radius:16px}.lw-shop-tabs button{min-height:50px}}
 @media(orientation:landscape) and (max-height:560px){#menu-screen .home-main-stage{padding:48px 12px 56px}#menu-screen .home-hero-visual svg{height:min(47vh,260px)}.lw-home-profile{bottom:5px;left:8px;padding:5px 8px}.lw-home-controls{top:4px}}
+
+
+/* HOME MENU V2 — colorful, full-screen arcade layout */
+#app-root{background:radial-gradient(ellipse at 50% 35%,#4b9bb7 0%,#245b83 38%,#172c55 72%,#101936 100%)}
+#app-root .lw-topbar{height:62px;min-height:62px;width:100%;max-width:none;padding:0 clamp(12px,3vw,38px);border:0;background:linear-gradient(180deg,#12264beF,#12264b88);box-shadow:0 4px 18px #07152b55;position:relative;z-index:30}
+#app-root .lw-topbar .brand{font-size:clamp(17px,2vw,24px);text-shadow:0 2px 0 #17345d}
+#app-root .lw-topbar .brand-mark{border:2px solid #ffe17b;border-radius:12px;background:linear-gradient(145deg,#ffbd3d,#e66b32);color:#fff;box-shadow:0 3px 0 #9c4329,0 5px 15px #0005}
+#app-root .hamburger-btn{border:2px solid #ffe17b!important;border-radius:12px!important;background:linear-gradient(180deg,#ffb83f,#ec762e)!important;box-shadow:0 4px 0 #a94d2a,0 7px 15px #0005}
+#app-root .main-content{width:100%;max-width:none;min-height:0;flex:1;padding:0!important;margin:0;position:relative}
+#app-root #menu-screen.active{height:calc(100dvh - 62px);min-height:440px;overflow:hidden;position:relative;background:
+ radial-gradient(ellipse at 50% 37%,#82d7e7 0%,#3b9bc2 27%,#2673a6 53%,#22518a 78%,#1a3769 100%)}
+#app-root #menu-screen.active:before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.42;background:
+ radial-gradient(circle at 12% 18%,#fff 0 2px,transparent 3px),
+ radial-gradient(circle at 82% 24%,#fff 0 2px,transparent 3px),
+ radial-gradient(circle at 24% 57%,#fff 0 1px,transparent 2px),
+ radial-gradient(circle at 91% 66%,#fff 0 2px,transparent 3px),
+ linear-gradient(145deg,transparent 38%,#0d376b55 39% 40%,transparent 41%),
+ repeating-linear-gradient(115deg,transparent 0 68px,#d8f7ff12 70px 72px,transparent 74px 140px)}
+#app-root #menu-screen .lw-home-controls{top:18px;left:clamp(12px,3vw,42px);right:clamp(12px,3vw,42px);z-index:20}
+#app-root #menu-screen .lw-home-controls .lw-fighter-select,
+#app-root #menu-screen .lw-home-controls .lw-shop-open{border:2px solid #fff1a7;border-radius:14px;background:linear-gradient(180deg,#ffcf4c,#f18a32);color:#fff;text-shadow:0 2px 1px #8d4b20;box-shadow:0 5px 0 #a95129,0 9px 18px #10264d66;font-size:clamp(11px,1.4vw,15px);min-height:50px}
+#app-root #menu-screen .lw-home-controls .lw-shop-open{left:50%;min-width:154px;background:linear-gradient(180deg,#a9e85b,#4baf55);border-color:#d9ff9e;box-shadow:0 5px 0 #28743b,0 9px 18px #10264d66}
+#app-root #menu-screen .home-dashboard{height:100%;position:relative;z-index:2}
+#app-root #menu-screen .home-main-stage{width:100%;max-width:1120px;padding:72px 18px 92px;justify-content:flex-end;gap:8px}
+#app-root #menu-screen .home-hero-display{position:relative;max-width:760px;max-height:calc(100% - 112px);flex:1;min-height:170px;overflow:visible}
+#app-root #menu-screen .hero-backdrop{position:absolute;inset:0;border:0;border-radius:0;background:radial-gradient(ellipse at 50% 64%,#ffe78c77 0%,#a5edff3b 36%,transparent 70%);box-shadow:none;overflow:visible}
+#app-root #menu-screen .hero-halo{position:absolute;left:50%;top:13%;width:min(54vw,430px);aspect-ratio:1;transform:translateX(-50%);border:10px solid #fdf4b7aa;border-radius:50%;background:radial-gradient(circle,#fff7c955 0%,#b7f4ff22 60%,transparent 70%);box-shadow:0 0 0 12px #ffffff20,0 0 65px #e4fbff88}
+#app-root #menu-screen .hero-floor{position:absolute;left:10%;right:10%;bottom:2%;height:18%;border-radius:50%;background:radial-gradient(ellipse,#12315b88 0%,#173b6a44 45%,transparent 72%);border-bottom:8px solid #d8f4ff88;transform:perspective(250px) rotateX(55deg)}
+#app-root #menu-screen .home-hero-visual{position:relative;z-index:3;filter:drop-shadow(0 18px 12px #10274b88);animation:lw-hero-bob 2.8s ease-in-out infinite}
+#app-root #menu-screen .home-hero-visual svg{height:min(54vh,470px);max-height:100%;width:auto;overflow:visible}
+#app-root #menu-screen .home-hero-trophy{top:16%;right:8%;padding:8px 13px;border:2px solid #fff2a8;border-radius:14px;background:linear-gradient(180deg,#ffcf4f,#e78b2e);color:#fff;text-shadow:0 2px #8d4b20;box-shadow:0 4px 0 #a95129}
+#app-root #menu-screen .home-play-row{width:min(100%,850px);grid-template-columns:1fr 1fr .72fr;gap:12px;margin:4px auto 0}
+#app-root #menu-screen .home-play-row button{min-height:62px;border:2px solid #fff5bd;border-radius:15px;background:linear-gradient(180deg,#ffd65d,#ed8d31);color:#fff;text-shadow:0 2px 1px #92501f;box-shadow:0 6px 0 #a95027,0 10px 18px #10264d66;font-size:clamp(11px,1.35vw,15px);font-weight:1000}
+#app-root #menu-screen .home-play-row .home-online-btn{background:linear-gradient(180deg,#9de8ff,#369bd2);border-color:#d7f7ff;box-shadow:0 6px 0 #1b5f9a,0 10px 18px #10264d66}
+#app-root #menu-screen .home-play-row .map-open-btn{background:linear-gradient(180deg,#b5ec68,#55b451);border-color:#e6ffb6;box-shadow:0 6px 0 #28753d,0 10px 18px #10264d66}
+#app-root #menu-screen .home-play-row button:active,
+#app-root #menu-screen .lw-home-controls button:active{transform:translateY(4px);filter:brightness(.96);box-shadow:0 2px 0 #17345d}
+#app-root #menu-screen .lw-home-profile{left:clamp(10px,2.5vw,30px);bottom:14px;max-width:min(90vw,620px);border:2px solid #d7f4ff;border-radius:15px;background:linear-gradient(110deg,#153c68f2,#1c6485ed);box-shadow:0 5px 0 #102b50,0 9px 18px #10264d66;color:#fff}
+#app-root #menu-screen .lw-home-profile .lw-home-trophies{background:linear-gradient(180deg,#ffd65d,#e88a31);border:1px solid #fff1a7;border-radius:9px;color:#fff}
+#app-root #menu-screen .lw-home-profile #profile-avatar{color:#ffe17b}
+#app-root #quick-menu{z-index:60;border:2px solid #ffe49a;border-radius:14px;background:#15385eee;box-shadow:0 12px 28px #06152caa}
+@keyframes lw-hero-bob{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-9px) rotate(1deg)}}
+@media(max-width:680px){
+ #app-root .lw-topbar{height:48px;min-height:48px;padding:0 10px}
+ #app-root #menu-screen.active{height:calc(100dvh - 48px);min-height:390px}
+ #app-root #menu-screen .lw-home-controls{top:10px;left:9px;right:9px}
+ #app-root #menu-screen .lw-home-controls button{min-height:43px;padding:8px 10px;font-size:10px}
+ #app-root #menu-screen .lw-home-controls .lw-shop-open{min-width:105px}
+ #app-root #menu-screen .home-main-stage{padding:62px 8px 90px;gap:5px}
+ #app-root #menu-screen .home-hero-display{max-height:calc(100% - 105px)}
+ #app-root #menu-screen .home-hero-visual svg{height:min(45vh,340px);max-width:78vw}
+ #app-root #menu-screen .hero-halo{width:min(66vw,300px);border-width:7px}
+ #app-root #menu-screen .home-hero-trophy{top:12%;right:2%;padding:6px 9px;font-size:11px}
+ #app-root #menu-screen .home-play-row{grid-template-columns:1fr 1fr;gap:7px}
+ #app-root #menu-screen .home-play-row button{min-height:49px;font-size:10px}
+ #app-root #menu-screen .home-play-row .map-open-btn{grid-column:1/-1;min-height:38px}
+ #app-root #menu-screen .lw-home-profile{left:8px;right:8px;bottom:7px;max-width:none;padding:6px 8px;gap:5px;font-size:10px}
+}
+@media(orientation:landscape) and (max-height:560px){
+ #app-root #menu-screen .home-main-stage{padding:52px 10px 58px}
+ #app-root #menu-screen .home-hero-visual svg{height:min(43vh,245px)}
+ #app-root #menu-screen .lw-home-profile{bottom:4px}
+}
