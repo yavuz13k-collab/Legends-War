@@ -234,6 +234,7 @@ function updateProfileUI() {
   if($("daily-gift-button"))$("daily-gift-button").textContent=giftReady?"GÜNLÜK HEDİYEYİ AL":"BUGÜN ALINDI";
   const needed=xpNeeded();
   $("xp-fill").style.width=Math.min(100,profile.xp/needed*100)+"%";
+  if($("home-xp-fill"))$("home-xp-fill").style.width=Math.min(100,profile.xp/needed*100)+"%";
   $("xp-label").textContent=profile.xp+" / "+needed+" XP";
   $("pass-xp-label").textContent=profile.passXp+" XP";
   $("pass-xp-fill").style.width=Math.min(100,profile.passXp/1500*100)+"%";
