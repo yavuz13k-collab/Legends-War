@@ -1,5 +1,5 @@
 export const MATCH_SECONDS = 180;
-export const HEAL_CHARGES = 3;
+export const HEAL_CHARGES = 1;
 export const CHARACTERS = [
   {
     id:"mizu",basicMoves:["jab","waterWhip","spinKick","wavePunch"],name:"MIZU",rarity:"Ender",unlockTrophies:0,hp:1420,damage:12,speed:3.7,basicRange:4.45,color:"#4bcce8",accent:"#b7f7ff",shape:"abyss",voicePitch:118,flight:false,
