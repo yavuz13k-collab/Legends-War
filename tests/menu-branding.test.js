@@ -17,9 +17,9 @@ test("home menu has responsive, accessible and reduced-motion safeguards", async
   const css = await read("../style.css");
   assert.match(css, /HOME MENU V5 QUALITY GUARD/);
   assert.match(css, /HOME MENU V6 — centered fighter, fixed side rails, bottom match controls/);
-  assert.match(css, /home-hero-display\\{position:absolute;inset:0/);
-  assert.match(css, /home-play-row\\{position:absolute;z-index:24/);
-  assert.match(css, /lw-home-profile\\{position:absolute;z-index:26;top:/);
+  assert.match(css, /home-hero-display\{position:absolute;inset:0/);
+  assert.match(css, /home-play-row\{position:absolute;z-index:24/);
+  assert.match(css, /lw-home-profile\{position:absolute;z-index:26;top:/);
   assert.match(css, /@media\(max-width:760px\)/);
   assert.match(css, /orientation:landscape/);
   assert.match(css, /prefers-reduced-motion:reduce/);
@@ -56,4 +56,13 @@ test("each fighter has a distinct four-move basic combo and arena center shows t
   for (const id of ["mizu","brik","pyro","moss","zeph","wisp"]) assert.match(shared, new RegExp('id:"'+id+'",basicMoves:\\['));
   assert.match(game, /character\.basicMoves\|\|/);
   assert.match(game, /centreClock\.textContent=clock/);
+});
+
+test("combat rendering has 50 procedural variants, readable two-arm slam and accumulating armor wear", async () => {
+  const game = await read("../src/game.js");
+  assert.match(game, /Math\.floor\(Math\.random\(\)\*50\)/);
+  assert.match(game, /rearElbow=\[-27-18\*strike/);
+  assert.match(game, /slamKneel/);
+  assert.match(game, /damageWear=Math\.min\(1/);
+  assert.match(game, /wear>\.04/);
 });
