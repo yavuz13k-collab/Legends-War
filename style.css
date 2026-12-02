@@ -1615,3 +1615,8 @@ html,body{width:100%;min-height:100%;overscroll-behavior:none}
 @keyframes lw-core-glow{0%,100%{opacity:.85}50%{opacity:1;filter:brightness(1.45)}}
 @media(orientation:landscape) and (max-height:560px){#app-root #menu-screen .home-hero-visual{animation-duration:3.3s}}
 @media(prefers-reduced-motion:reduce){#app-root #menu-screen .home-hero-visual,#app-root #menu-screen .lw-home-fighter,#app-root #menu-screen .lw-home-fighter *{animation:none!important;transition:none!important}}
+
+
+/* Aerial ground-slam charge counter */
+.slam-charge-count{display:block;font-style:normal;font-size:clamp(8px,1.15vw,10px);font-weight:1000;letter-spacing:.04em;color:#8ef4ff;text-shadow:0 1px 5px #06111d;line-height:1;margin-top:1px;pointer-events:none}
+.jump-btn{overflow:visible}
