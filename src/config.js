@@ -11,7 +11,7 @@ export const GAME_CONFIG = Object.freeze({
   touchFrameRate: 30,
   mediumTouchFrameRate: 40,
   desktopFrameRate: 60,
-  healCharges: HEAL_CHARGES
+  healCharges: 1
 });
 
 export const DEFAULT_BINDINGS = Object.freeze({
