@@ -230,7 +230,8 @@ export class GameRooms extends DurableObject {
       incoming,
       outgoing: account.outgoing || [],
       groupCode: account.groupCode || null,
-      avatar: account.avatar || "◈"
+      avatar: account.avatar || "◈",
+      invites: (account.invites || []).map((invite) => ({ code: invite.code, name: invite.name, from: invite.from }))
     };
   }
 
@@ -338,7 +339,7 @@ export class GameRooms extends DurableObject {
   async handleSocialEvent(ws, session, event, data) {
     if (!["account:register","account:login","account:resume","account:logout","account:update",
       "friends:list","friends:add","friends:accept","friends:remove",
-      "group:create","group:join","group:accept","group:invite","group:leave","group:rename"].includes(event)) {
+      "group:create","group:join","group:accept","group:invite","group:leave","group:rename","group:state"].includes(event)) {
       return false;
     }
 
@@ -458,6 +459,12 @@ export class GameRooms extends DurableObject {
 
     if (event === "friends:list") {
       this.send(ws, "friends:state", await this.accountSummary(account));
+      return true;
+    }
+
+    if (event === "group:state") {
+      const group = account.groupCode ? await this.ctx.storage.get("group:" + account.groupCode) : null;
+      this.send(ws, "group:state", group ? await this.publicGroup(group) : null);
       return true;
     }
 
