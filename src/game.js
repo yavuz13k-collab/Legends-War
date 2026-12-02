@@ -866,12 +866,12 @@ function openCrate(crateId) {
   }
   saveProfile();renderCharacters();renderCrates();playSound("crate");
 }
-let setupAvatar="⚔";
+let setupAvatar="";
 function showProfileSetup(){
   const modal=$("profile-setup");if(!modal)return;
   $("setup-name").value=profile.name==="RiftRunner"?"":profile.name;
-  setupAvatar=profile.avatar||"⚔";
-  $("setup-avatar-picker").querySelectorAll("[data-avatar]").forEach(button=>button.classList.toggle("selected",button.dataset.avatar===setupAvatar));
+  setupAvatar="";
+  $("setup-avatar-picker").querySelectorAll("[data-avatar]").forEach(button=>button.classList.remove("selected"));
   modal.classList.remove("hidden");
 }
 function finishProfileSetup(){
@@ -1334,6 +1334,7 @@ function updateFunHazards(players) {
 function updateSolo(dt) {
   const game=state.localGame;if(!game||game.end)return;
   if(performance.now()<state.hitStopUntil)return;
+  if(performance.now()<(state.slowMotionUntil||0))dt*=.28;
   game.elapsed+=dt;game.remaining=Math.max(0,game.remaining-dt);
   const player=game.players[0],bot=game.players[1];
   const move=readMovementInput(state);
@@ -2183,14 +2184,19 @@ function drawVfx(dt) {
 }
 function renderGame(dt) {
   const players=getRenderedPlayers();
-  const centre=players.length===2?(players[0].x+players[1].x)/2:0;
-  state.cameraX+=(centre-state.cameraX)*(1-Math.exp(-Math.max(1/120,dt)*8.5));
+  const cinematicPlayer=players.find(player=>player.id===state.cinematicTargetId);
+  const centre=cinematicPlayer?cinematicPlayer.x:(players.length===2?(players[0].x+players[1].x)/2:0);
+  state.cameraX+=(centre-state.cameraX)*(1-Math.exp(-Math.max(1/120,dt)* (cinematicPlayer?15:8.5)));
   let shakeX=0,shakeY=0;
   if(settings.shake&&state.cameraShake>.1){
     shakeX=(Math.random()-.5)*state.cameraShake;shakeY=(Math.random()-.5)*state.cameraShake;
     state.cameraShake=Math.max(0,state.cameraShake-dt*28);
   }else state.cameraShake=0;
-  ctx.save();ctx.translate(shakeX,shakeY);
+  ctx.save();
+  const cinematic=!!cinematicPlayer&&performance.now()<(state.slowMotionUntil||0);
+  if(!cinematic&&state.cinematicTargetId&&performance.now()>=(state.slowMotionUntil||0))state.cinematicTargetId=null;
+  if(cinematic){ctx.translate(480,350);ctx.scale(1.2,1.2);ctx.translate(-480,-350);}
+  ctx.translate(shakeX,shakeY);
   drawArenaMap(performance.now());
   drawFunHazards();
   [...players].sort((a,b)=>(a.z||0)-(b.z||0)).forEach(player=>drawStickman(player,performance.now(),dt));
