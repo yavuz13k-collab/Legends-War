@@ -66,3 +66,18 @@ test("combat rendering has 50 procedural variants, readable two-arm slam and acc
   assert.match(game, /damageWear=Math\.min\(1/);
   assert.match(game, /wear>\.04/);
 });
+
+test("splash intro keeps the full Turkish word centered and readable on small screens", async () => {
+  const html = await read("../index.html");
+  const css = await read("../style.css");
+  assert.ok(html.includes('aria-label="EĞLENCESİNE">EĞLENCESİNE'));
+  assert.match(css, /SPLASH INTRO TEXT FIX/);
+  assert.match(css, /intro-word-main\{[^}]*font-family:Arial,sans-serif/);
+  assert.match(css, /@media\(max-width:390px\)/);
+});
+
+test("six fighters use six distinct visual silhouettes", async () => {
+  const shared = await read("../shared.js");
+  const shapes = [...shared.matchAll(/shape:"([^"]+)"/g)].map(match => match[1]);
+  assert.ok(new Set(shapes).size >= 6, "Fighter silhouettes should not all share one shape");
+});
