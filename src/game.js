@@ -361,11 +361,15 @@ async function enterGame() {
 }
 
 const TROPHY_STEPS=[
-  {at:250,title:"First Forge",reward:"Unlock BRIK",character:"brik"},
-  {at:600,title:"Ash Walker",reward:"Unlock PYRO",character:"pyro"},
-  {at:1000,title:"Root Guardian",reward:"Unlock MOSSBACK",character:"moss"},
-  {at:1600,title:"Sky Reaver",reward:"Unlock ZEPH",character:"zeph"},
-  {at:2200,title:"Vault Key",reward:"1 Void Crate",crate:"void"}
+  {at:250,title:"Diva Sahneye Çıkıyor",reward:"DİVA açılır",character:"brik"},
+  {at:350,title:"Kıvılcım Yarışı",reward:"KIVILCIM açılır",character:"kivilcim"},
+  {at:600,title:"Miva'nın Enerjisi",reward:"MİVA açılır",character:"pyro"},
+  {at:800,title:"Minik Ama Cesur",reward:"MİNİK açılır",character:"minik"},
+  {at:1000,title:"Muzo'nun Bahçesi",reward:"MUZO açılır",character:"moss"},
+  {at:1250,title:"Paslı'nın Atölyesi",reward:"PASLI açılır",character:"pasli"},
+  {at:1600,title:"Şakir Uçuşta",reward:"ŞAKİR açılır",character:"zeph"},
+  {at:2000,title:"Kralın Taçı",reward:"KRA(L) BÖCEK açılır",character:"kral"},
+  {at:2200,title:"Kasa Anahtarı",reward:"1 Efsanevi Kasa",crate:"void"}
 ];
 const PASS_REWARDS=[
   {xp:100,name:"Shard Cache",icon:"✧",coins:40},
@@ -473,7 +477,7 @@ function renderCharacters() {
     const name=document.createElement("h3"); name.textContent=character.name;
     const desc=document.createElement("p"); desc.textContent=character.role+" · "+character.description;
     const stats=document.createElement("div"); stats.className="character-card-stats"; stats.textContent="HP "+character.hp+"  ·  ATK "+character.damage;
-    const select=document.createElement("button"); select.type="button"; select.textContent=owned?(profile.selected===character.id?"SELECTED":"SELECT"):(character.id==="wisp"?"VOID CRATE ONLY":character.unlockTrophies+" TROPHIES");
+    const select=document.createElement("button"); select.type="button"; select.textContent=owned?(profile.selected===character.id?"SELECTED":"SELECT"):(character.unlockTrophies===null?"KASA ÖDÜLÜ":character.unlockTrophies+" KUPA");
     select.disabled=!owned;
     select.addEventListener("click",()=>{
       if(!owned)return;
@@ -789,7 +793,9 @@ function pauseMenuMusic(){
 }
 function syncMenuMusic(){
   const audio=$("menu-music-playback");if(!audio)return;
-  const shouldPlay=settings.music&&state.screen!=="arena-screen"&&!$("splash-screen")?.classList.contains("hidden")===false&&Boolean(audio.src);
+  const splash=$("splash-screen");
+  const splashReady=!splash||splash.classList.contains("hidden");
+  const shouldPlay=settings.music&&state.screen==="menu-screen"&&splashReady&&Boolean(audio.src);
   if(!shouldPlay){pauseMenuMusic();return;}
   if(audio.paused)audio.play().catch(()=>{$("menu-music-status")&&($("menu-music-status").textContent="Müzik için ana menüde bir kez dokun.");});
 }
@@ -1460,6 +1466,16 @@ function connectSocket() {
         player.shieldUntil=player.shield?performance.now()+130:0;
       });
       const count=(room.players||[]).length;
+      const roster=$("online-room-roster");
+      if(roster){
+        roster.replaceChildren();
+        (room.players||[]).forEach((player,index)=>{
+          const row=document.createElement("div");row.className="social-row";
+          const name=document.createElement("span");name.textContent=(index+1)+". "+player.name+" · "+getCharacter(player.characterId).name;
+          const marker=document.createElement("b");marker.textContent=player.id===room.hostId?"KURUCU":"OYUNCU";
+          row.append(name,marker);roster.append(row);
+        });
+      }
       const isHost=room.hostId===state.socket?.id;
       const canStart=room.status==="waiting"&&isHost&&count>=2;
       $("start-room-btn")?.classList.toggle("hidden",!canStart);
@@ -1808,6 +1824,7 @@ function drawCharacterFace(character,color,accent,now) {
     case "mantis": eye(-6,-1,-.15,4.2);eye(6,-1,.15,4.2);ctx.fillStyle=accent;ctx.shadowColor=accent;ctx.shadowBlur=8;ctx.beginPath();ctx.arc(0,-8,2.1,0,Math.PI*2);ctx.fill();ctx.strokeStyle=accent;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-5,6);ctx.lineTo(0,9);ctx.lineTo(5,6);ctx.stroke();break;
     case "beetle": eye(-6,-1,-.2,5);eye(6,-1,.2,5);ctx.strokeStyle=accent;ctx.lineWidth=2.4;ctx.beginPath();ctx.moveTo(-5,7);ctx.quadraticCurveTo(0,11,5,7);ctx.stroke();break;
     case "specter": ctx.fillStyle=accent;ctx.shadowColor=accent;ctx.shadowBlur=settings.graphics==="low"?0:11;ctx.beginPath();ctx.ellipse(-6,0,2.5,7,-.12,0,Math.PI*2);ctx.ellipse(6,0,2.5,7,.12,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle=accent;ctx.lineWidth=2.2;ctx.beginPath();ctx.moveTo(-4,7);ctx.quadraticCurveTo(0,11,4,7);ctx.stroke();break;
+    default: eye(-6,-1,0,5);eye(6,-1,0,5);ctx.strokeStyle=accent;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-5,7);ctx.quadraticCurveTo(0,10,5,7);ctx.stroke();break;
   }
   ctx.restore();
 }
