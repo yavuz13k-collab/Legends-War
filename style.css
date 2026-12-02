@@ -1904,3 +1904,36 @@ html:fullscreen #arena-screen.active,body.game-fullscreen #arena-screen.active{w
  #arena-screen .joystick-knob{left:35px;top:35px;width:46px;height:46px}
  #arena-screen .jump-btn{width:92px;height:92px;min-height:92px}
 }
+
+/* ONLINE PANEL FIX: keep create/join controls reachable on short phone screens. */
+#app-root #online-screen.active{
+  min-height:0;
+  height:100%;
+  overflow-x:hidden;
+  overflow-y:auto!important;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+  align-items:stretch;
+  padding-bottom:max(18px,env(safe-area-inset-bottom));
+}
+#app-root #online-screen>.back-btn{flex:0 0 auto}
+#app-root #online-screen>.online-card{
+  flex:0 0 auto;
+  min-height:max-content;
+  max-height:none;
+  height:auto;
+  overflow:visible;
+  width:min(680px,100%);
+  margin:0 auto 18px;
+  padding-bottom:max(22px,env(safe-area-inset-bottom));
+}
+#app-root #online-screen .stack-buttons{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:420px){
+  #app-root #online-screen .stack-buttons{grid-template-columns:minmax(0,1fr)}
+  #app-root #online-screen>.online-card{padding:14px 14px 22px}
+}
+@media(max-height:560px){
+  #app-root #online-screen>.online-card{padding-top:10px;padding-bottom:18px}
+  #app-root #online-screen .panel-card h2{margin:5px 0}
+  #app-root #online-screen .field-label{margin-top:8px}
+}
