@@ -27,11 +27,12 @@ export function updateEnemyAI({player,bot,dt,state,getCharacter,moveFighter,doBa
     doHeal(bot);bot.guard=true;
   }
   if(currentTime<(bot.knockedDownUntil||0))return;
-  if(bot.y>0.18&&bot.slamCharges>0){
-    if(!bot.slamWindupUntil)bot.slamWindupUntil=currentTime+820;
-    if(currentTime>=bot.slamWindupUntil)doSlam?.(bot,player);
-  }else if(bot.y<=0.001&&bot.slamCharges>0&&!bot.slamWindupUntil&&distance<3.2&&random()<0.018){
-    bot.vy=8.1;bot.slamWindupUntil=currentTime+820;
+  if(bot.slamReadyAt===undefined)bot.slamReadyAt=currentTime+5500+random()*3500;
+  if(bot.y>0.18&&bot.slamCharges>0&&currentTime>=bot.slamReadyAt){
+    if(!bot.slamWindupUntil)bot.slamWindupUntil=currentTime+1450;
+    if(currentTime>=bot.slamWindupUntil){doSlam?.(bot,player);bot.slamReadyAt=currentTime+9000+random()*5000;}
+  }else if(bot.y<=0.001&&bot.slamCharges>0&&!bot.slamWindupUntil&&currentTime>=bot.slamReadyAt&&distance<3.2&&random()<0.008){
+    bot.vy=8.1;bot.slamWindupUntil=currentTime+1450;
   }
   if(distance<1.85&&absZ<1&&Math.abs(player.y-bot.y)<1.4)doBasic(bot,player);
   bot.aiTimer=Math.max(0,bot.aiTimer-dt);
