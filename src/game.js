@@ -56,7 +56,7 @@ const state={
   profile,settings,screen:"menu-screen",keys:new Set(),held:new Set(),stick:{x:0,z:0},pendingSkill:-1,pendingHeal:false,pendingJump:false,
   socket:null,roomCode:"",onlineRoom:null,mode:"solo",localGame:null,resultShown:false,lastFrame:performance.now(),socialHeartbeat:null,profileReady:false,
   cameraShake:0,hitStopUntil:0,vfx:[],floatingTexts:[],animations:Object.create(null),comboIndex:Object.create(null),audio:null,ambient:null,lastNetworkSend:0,matchIntroUntil:0,
-  joystickPointer:null,buttonPointers:new Map(),renderPositions:Object.create(null),currentMap:MAPS[0],lastRender:0,onlineAttackCd:0,onlineSuperCharge:null,voiceCooldowns:Object.create(null),voiceLineTimes:Object.create(null),superOwnerId:null,pendingSkinId:null,rebindAction:null,emoteBubbles:[]
+  joystickPointer:null,buttonPointers:new Map(),renderPositions:Object.create(null),currentMap:MAPS[0],lastRender:0,onlineAttackCd:0,onlineSuperCharge:null,voiceCooldowns:Object.create(null),voiceLineTimes:Object.create(null),superOwnerId:null,pendingSkinId:null,rebindAction:null,emoteBubbles:[],cinematicEndAt:0,cinematicCount:0
 };
 
 
@@ -1125,7 +1125,7 @@ function startArena(mode) {
     bot.powerScale=.78+trophyFactor*.28+Math.min(.1,profile.level*.004);
     bot.aiRank=Math.min(1,.25+trophyFactor*.65+profile.level*.006);
     bot.maxHp=Math.round(bot.maxHp*(.94+trophyFactor*.12));bot.hp=bot.maxHp;
-    state.localGame={players:[createFighter("you",selectedCharacter(),-2.7,0,profile.name),bot],remaining:MATCH_SECONDS,end:false,elapsed:0,hazards:profile.funMode?createFunHazards():[]};
+    state.cinematicCount=0;state.cinematicEndAt=0;state.cinematicTargetId=null;state.slowMotionUntil=0;state.localGame={players:[createFighter("you",selectedCharacter(),-2.7,0,profile.name),bot],remaining:MATCH_SECONDS,end:false,elapsed:0,hazards:profile.funMode?createFunHazards():[]};
     updateHud();
   }else state.localGame=null;
   showMatchIntro();playSound("select");
@@ -1204,17 +1204,17 @@ function performGroundSlam(attacker,target) {
   if(!attacker||attacker.slamCharges<=0||attacker.y<0.12||now<(attacker.knockedDownUntil||0))return false;
   attacker.slamCharges-=1;attacker.y=0;attacker.vy=0;attacker.moving=false;
   attacker.attackCd=Math.max(attacker.attackCd||0,1.1);
-  attacker.slamWindupUntil=0;state.slowMotionUntil=now+1050;state.cinematicTargetId=attacker.id;
-  state.animations[attacker.id]={kind:"slam",until:now+1180};
+  attacker.slamWindupUntil=0;state.slowMotionUntil=now+1450;state.cinematicEndAt=now+2300;state.cinematicTargetId=target.id;
+  state.animations[attacker.id]={kind:"slam",until:now+1800};
   const point=screenPoint(attacker,state.cameraX||0);
   addVfx(point.x,point.y-4,paletteFor(getCharacter(attacker.characterId),attacker.id==="you"?characterSkin(attacker.characterId):"classic").accent,"slam",0);
   state.cameraShake=Math.max(state.cameraShake,34);state.hitStopUntil=Math.max(state.hitStopUntil,110);
   playSound("hit",getCharacter(attacker.characterId));
-  const distance=Math.hypot(attacker.x-target.x,(attacker.z-target.z)*.85);
-  if(Math.abs(target.y)<1.5&&target.hp>0&&now>=(target.knockedDownUntil||0)){
+  if(target.hp>0&&now>=(target.knockedDownUntil||0)){
     applySoloDamage(attacker,target,95*(attacker.powerScale||1),"slam");
-    target.knockedDownUntil=now+1900;target.headWobbleUntil=now+1500;target.stunnedUntil=target.knockedDownUntil;
+    target.knockedDownUntil=now+2100;target.headWobbleUntil=now+1600;target.stunnedUntil=target.knockedDownUntil;
     target.vy=0;target.y=0;target.knockback=(Math.sign(target.x-attacker.x||attacker.facing))*5.5;
+    state.cinematicTargetId=target.id;state.cinematicEndAt=now+2300;
     state.animations[target.id]={kind:"down",until:target.knockedDownUntil};
   }
   return true;
@@ -1237,6 +1237,7 @@ function soloSkill(attacker,target,slot,charged=false) {
   if(slot===3)state.superOwnerId=null;
   attacker.superCharge=null;
   attacker.cooldowns[slot]=skill.cooldown;
+  if(slot===3&&state.cinematicCount<3){state.cinematicCount++;state.slowMotionUntil=performance.now()+950;state.cinematicEndAt=performance.now()+2100;state.cinematicTargetId=target.id;}
   attacker.attackAnim=slot===3?.88:.46;
   state.animations[attacker.id]={kind:"skill"+(slot+1),until:performance.now()+(slot===3?1000:500)};
   if(skill.effect==="shield") {
@@ -1274,7 +1275,7 @@ function advanceSuperCharge(player,target,dt) {
 }
 function soloBasic(attacker,target) {
   const now=performance.now();
-  if(attacker.attackCd>0||now<(attacker.stunnedUntil||0)||now<(attacker.knockedDownUntil||0)||now<(target.knockedDownUntil||0))return;
+  if(attacker.guard||now<(attacker.shieldUntil||0)||attacker.attackCd>0||now<(attacker.stunnedUntil||0)||now<(attacker.knockedDownUntil||0)||now<(target.knockedDownUntil||0))return;
   attacker.attackCd=.56;
   attacker.attackAnim=.42;
   const character=getCharacter(attacker.characterId);
@@ -1465,7 +1466,8 @@ function sendOnlineInput(now) {
   if(now-state.lastNetworkSend<GAME_CONFIG.onlineInputIntervalMs)return;
   state.lastNetworkSend=now;
   const move=readMovementInput(state);
-  if(state.pendingSkill===3&&!state.onlineSuperCharge){
+  const guarding=state.held.has("guard")||state.keys.has(settings.bindings.guard);
+  if(state.pendingSkill===3&&!state.onlineSuperCharge&&!guarding){
     state.onlineSuperCharge={started:now,elapsed:0};
     playAnimeShout(selectedCharacter(),state.socket?.id||"you");playSound("super",selectedCharacter());
   }
@@ -1477,8 +1479,8 @@ function sendOnlineInput(now) {
   }
   state.socket.emit("game:input",{
     x:move.x,z:move.z,jump:state.pendingJump,
-    attack:state.held.has("attack")||state.keys.has(settings.bindings.attack),
-    skill:skillToSend,guard:state.held.has("guard")||state.keys.has(settings.bindings.guard),
+    attack:!guarding&&(state.held.has("attack")||state.keys.has(settings.bindings.attack)),
+    skill:guarding?-1:skillToSend,guard:guarding,
     heal:state.pendingHeal
   });
   state.pendingJump=false;state.pendingSkill=-1;state.pendingHeal=false;
@@ -2194,8 +2196,8 @@ function renderGame(dt) {
   }else state.cameraShake=0;
   ctx.save();
   const cinematic=!!cinematicPlayer&&performance.now()<(state.slowMotionUntil||0);
-  if(!cinematic&&state.cinematicTargetId&&performance.now()>=(state.slowMotionUntil||0))state.cinematicTargetId=null;
-  if(cinematic){ctx.translate(480,350);ctx.scale(1.2,1.2);ctx.translate(-480,-350);}
+  if(!cinematic&&state.cinematicTargetId&&performance.now()>=(state.cinematicEndAt||state.slowMotionUntil||0))state.cinematicTargetId=null;
+  if(cinematic){ctx.translate(480,350);ctx.scale(1.38,1.38);ctx.translate(-480,-350);}
   ctx.translate(shakeX,shakeY);
   drawArenaMap(performance.now());
   drawFunHazards();
