@@ -1323,3 +1323,260 @@ html,body{width:100%;min-height:100%;overscroll-behavior:none}
 @media(prefers-reduced-motion:reduce){
  #app-root #menu-screen .lw-home-fighter,#app-root #menu-screen .lw-home-fighter .lw-home-part{animation:none!important}
 }
+
+
+/* HOME MENU V4 — one aligned HUD, clear actions, lively 2.5D fighter */
+#app-root #menu-screen.active{
+  display:block;height:100%;min-height:0;max-height:100%;overflow:hidden;isolation:isolate;
+  background:
+    radial-gradient(ellipse at 50% 37%,#9be4ee 0%,#4baacb 30%,#2879aa 58%,#1b4d82 82%,#142f5e 100%);
+}
+#app-root #menu-screen.active:before{
+  content:"";position:absolute;inset:0;z-index:0;pointer-events:none;opacity:.35;
+  background:
+    radial-gradient(circle at 12% 18%,#fff 0 2px,transparent 3px),
+    radial-gradient(circle at 82% 24%,#fff 0 2px,transparent 3px),
+    radial-gradient(circle at 24% 57%,#fff 0 1px,transparent 2px),
+    radial-gradient(circle at 91% 66%,#fff 0 2px,transparent 3px),
+    repeating-linear-gradient(115deg,transparent 0 74px,#e5fbff12 76px 78px,transparent 80px 148px);
+}
+#app-root #menu-screen .lw-home-controls{
+  position:absolute;z-index:22;top:13px;left:clamp(12px,3vw,36px);right:clamp(12px,3vw,36px);
+  display:flex;align-items:center;justify-content:space-between;gap:12px;pointer-events:none;
+}
+#app-root #menu-screen .lw-home-controls button{
+  position:static;transform:none;pointer-events:auto;display:flex;align-items:center;gap:10px;
+  min-width:174px;min-height:54px;padding:7px 14px;border:2px solid #fff3b4;border-radius:15px;
+  color:#fff;text-align:left;text-shadow:0 1px 2px #3b421b;background:linear-gradient(180deg,#ffcf58,#ea852e);
+  box-shadow:0 5px 0 #a64d28,0 10px 20px #10264d55;transition:transform .15s,filter .15s,box-shadow .15s;
+}
+#app-root #menu-screen .lw-home-controls .lw-shop-open{
+  left:auto;min-width:174px;background:linear-gradient(180deg,#a9e965,#47a953);border-color:#e3ffb3;
+  box-shadow:0 5px 0 #28743a,0 10px 20px #10264d55;
+}
+#app-root #menu-screen .lw-control-icon{
+  width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;border-radius:10px;
+  color:#fff7d5;background:#ffffff25;border:1px solid #ffffff66;
+}
+#app-root #menu-screen .lw-control-icon svg,
+#app-root #menu-screen .lw-menu-button-icon svg,
+#app-root #menu-screen .lw-home-profile svg{
+  width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;
+}
+#app-root #menu-screen .lw-control-copy{display:flex;min-width:0;flex-direction:column;gap:2px}
+#app-root #menu-screen .lw-control-copy b{font-size:12px;letter-spacing:1px}
+#app-root #menu-screen .lw-control-copy small{font-size:9px;opacity:.9;white-space:nowrap}
+#app-root #menu-screen .lw-control-arrow{margin-left:auto;font-size:27px;line-height:1;opacity:.9}
+#app-root #menu-screen .lw-home-controls button:hover,
+#app-root #menu-screen .home-play-row button:hover{filter:brightness(1.07);transform:translateY(-2px)}
+#app-root #menu-screen .home-dashboard{position:relative;z-index:2;height:100%;min-height:0}
+#app-root #menu-screen .home-main-stage{
+  width:min(1180px,100%);height:100%;min-height:0;margin:0 auto;padding:78px 22px 91px;
+  display:flex;flex-direction:column;align-items:stretch;justify-content:stretch;gap:9px;
+}
+#app-root #menu-screen .home-hero-display{
+  position:relative;flex:1 1 auto;min-height:0;max-height:none;width:100%;margin:0 auto;overflow:visible;
+}
+#app-root #menu-screen .hero-backdrop{
+  position:absolute;inset:0;overflow:visible;border:0;border-radius:0;background:transparent;box-shadow:none;
+}
+#app-root #menu-screen .hero-halo{
+  position:absolute;left:50%;top:7%;width:min(46vh,430px);aspect-ratio:1;transform:translateX(-50%);
+  border:9px solid #fff5c6b8;border-radius:50%;background:radial-gradient(circle,#fff9ca60 0%,#c6f5ff25 56%,transparent 72%);
+  box-shadow:0 0 0 12px #ffffff19,0 0 70px #e4fbff8a;animation:lw-halo-breathe 3.2s ease-in-out infinite;
+}
+#app-root #menu-screen .hero-floor{
+  position:absolute;left:22%;right:22%;bottom:2%;height:17%;border-radius:50%;
+  background:radial-gradient(ellipse,#12315b99 0%,#173b6a44 48%,transparent 74%);
+  border-bottom:7px solid #d8f4ff88;transform:perspective(250px) rotateX(55deg);
+}
+#app-root #menu-screen .home-hero-visual{
+  position:absolute;inset:0;z-index:3;display:flex;align-items:center;justify-content:center;
+  filter:drop-shadow(0 17px 13px #10274b88);animation:lw-hero-float 2.15s ease-in-out infinite;
+}
+#app-root #menu-screen .home-hero-visual svg{
+  display:block;height:min(56vh,450px);max-height:100%;max-width:min(48vw,560px);width:auto;overflow:visible;
+}
+#app-root #menu-screen .lw-hero-nameplate{
+  position:absolute;z-index:5;left:clamp(10px,5vw,68px);bottom:7%;display:flex;flex-direction:column;gap:3px;
+  min-width:148px;padding:10px 16px;border:1px solid #f3f6c5;border-left:4px solid #ffe17a;border-radius:12px;
+  color:#fff;background:linear-gradient(110deg,#12365beF,#1a577bcf);box-shadow:0 5px 0 #102b50,0 10px 24px #10264d55;
+}
+#app-root #menu-screen .lw-hero-nameplate small{font-size:8px;font-weight:1000;letter-spacing:1.7px;color:#ffe28b}
+#app-root #menu-screen .lw-hero-nameplate b{font:1000 clamp(20px,3vw,29px)/.95 Impact,"Arial Narrow",system-ui,sans-serif;letter-spacing:1px}
+#app-root #menu-screen .lw-hero-nameplate span{font-size:10px;color:#d2edf2}
+#app-root #menu-screen .home-hero-trophy{
+  position:absolute;z-index:7;top:9%;right:clamp(10px,5vw,68px);display:flex;align-items:center;gap:7px;
+  padding:8px 12px;border:2px solid #fff2a8;border-radius:13px;background:linear-gradient(180deg,#ffcf4f,#e78b2e);
+  color:#fff;text-shadow:0 2px #8d4b20;box-shadow:0 4px 0 #a95129,0 8px 16px #10264d55;font-size:13px;
+}
+#app-root #menu-screen .home-hero-trophy svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#app-root #menu-screen .home-hero-trophy small{font-size:8px;font-weight:1000;letter-spacing:1px}
+#app-root #menu-screen .lw-hero-sparks{position:absolute;inset:8% 16% 15%;z-index:2;pointer-events:none}
+#app-root #menu-screen .lw-hero-sparks i{position:absolute;width:7px;height:7px;border-radius:50%;background:#fff8bc;box-shadow:0 0 14px 4px #efffffaa;animation:lw-spark-rise 2.8s ease-in-out infinite}
+#app-root #menu-screen .lw-hero-sparks i:nth-child(1){left:12%;top:55%;animation-delay:-.5s}
+#app-root #menu-screen .lw-hero-sparks i:nth-child(2){left:83%;top:36%;animation-delay:-1.3s}
+#app-root #menu-screen .lw-hero-sparks i:nth-child(3){left:24%;top:16%;width:5px;height:5px;animation-delay:-2s}
+#app-root #menu-screen .lw-hero-sparks i:nth-child(4){right:12%;top:70%;width:5px;height:5px;animation-delay:-.9s}
+#app-root #menu-screen .lw-hero-sparks i:nth-child(5){left:56%;top:8%;width:4px;height:4px;animation-delay:-1.7s}
+#app-root #menu-screen .home-play-row{
+  width:min(920px,100%);flex:0 0 auto;align-self:center;margin:0;display:grid;grid-template-columns:1fr 1fr .82fr;gap:11px;
+}
+#app-root #menu-screen .home-play-row button{
+  min-width:0;min-height:64px;padding:8px 13px;border:2px solid #fff4bc;border-radius:15px;
+  display:flex;align-items:center;gap:11px;color:#fff;text-align:left;text-shadow:0 1px 2px #8c501b;
+  background:linear-gradient(180deg,#ffd965,#ec8b32);box-shadow:0 6px 0 #a95027,0 10px 18px #10264d55;
+  transition:transform .15s,filter .15s,box-shadow .15s;
+}
+#app-root #menu-screen .home-play-row .home-online-btn{
+  background:linear-gradient(180deg,#a1eaff,#369bd2);border-color:#def8ff;
+  box-shadow:0 6px 0 #1b5f9a,0 10px 18px #10264d55;
+}
+#app-root #menu-screen .home-play-row .map-open-btn{
+  background:linear-gradient(180deg,#b8ed72,#55b451);border-color:#e6ffb6;
+  box-shadow:0 6px 0 #28753d,0 10px 18px #10264d55;
+}
+#app-root #menu-screen .lw-menu-button-icon{
+  width:39px;height:39px;flex:0 0 39px;display:grid;place-items:center;border-radius:11px;
+  color:#fff;background:#ffffff26;border:1px solid #ffffff69;
+}
+#app-root #menu-screen .lw-menu-button-icon svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#app-root #menu-screen .lw-button-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
+#app-root #menu-screen .lw-button-copy strong{font-size:clamp(10px,1.15vw,13px);font-weight:1000;letter-spacing:.5px;white-space:nowrap}
+#app-root #menu-screen .lw-button-copy small{font-size:9px;opacity:.9;white-space:nowrap}
+#app-root #menu-screen .lw-button-arrow{font-size:25px;line-height:1}
+#app-root #menu-screen .lw-home-profile{
+  position:absolute;z-index:15;left:50%;right:auto;bottom:max(8px,env(safe-area-inset-bottom));transform:translateX(-50%);
+  width:min(1180px,calc(100% - 36px));max-width:none;min-height:61px;margin:0;padding:7px 12px;
+  display:grid;grid-template-columns:1.2fr .62fr 1fr .9fr;align-items:center;gap:12px;
+  border:2px solid #d7f4ff;border-radius:15px;background:linear-gradient(105deg,#153c68f5,#1c6485f2);
+  box-shadow:0 5px 0 #102b50,0 9px 18px #10264d66;color:#fff;font-size:11px;
+}
+#app-root #menu-screen .lw-home-profile button{min-width:0;border:0;background:transparent;color:#fff;display:flex;align-items:center;justify-content:flex-start;gap:8px;font-weight:900;text-align:left}
+#app-root #menu-screen .lw-home-profile #lw-profile-open{overflow:hidden}
+#app-root #menu-screen .lw-home-profile #profile-avatar{width:35px;height:35px;flex:0 0 35px;display:grid;place-items:center;border:1px solid #fff5a2;border-radius:10px;background:#ffffff21;color:#ffe17b;font-size:19px}
+#app-root #menu-screen .lw-profile-copy{min-width:0;display:flex;flex-direction:column;gap:2px}
+#app-root #menu-screen .lw-profile-copy small{font-size:7px;letter-spacing:1.3px;color:#c8e6ef}
+#app-root #menu-screen .lw-profile-copy b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
+#app-root #menu-screen .lw-profile-chevron{margin-left:auto;font-size:21px;color:#c7eaf2}
+#app-root #menu-screen .lw-home-trophies{justify-content:center;gap:7px!important}
+#app-root #menu-screen .lw-home-trophies svg{color:#ffdb74}
+#app-root #menu-screen .lw-home-trophies span{display:flex;flex-direction:column;gap:1px}
+#app-root #menu-screen .lw-home-trophies b{font-size:13px}
+#app-root #menu-screen .lw-home-trophies small{font-size:7px;letter-spacing:1px;color:#d7eaf0}
+#app-root #menu-screen .lw-home-level{min-width:0;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:5px 8px;color:#e7f6fa;font-size:9px}
+#app-root #menu-screen .lw-level-badge{padding:4px 6px;border-radius:6px;background:#ffcf58;color:#54331a;font-size:9px;font-weight:1000;white-space:nowrap}
+#app-root #menu-screen .lw-xp-copy{text-align:right;white-space:nowrap;font-size:8px;color:#e1f5f8}
+#app-root #menu-screen .lw-xp-track{grid-column:1/-1;height:5px;border-radius:6px;overflow:hidden;background:#092847;border:1px solid #ffffff35}
+#app-root #menu-screen .lw-xp-track i{display:block;width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#ffe17a,#8fed9b);box-shadow:0 0 8px #8fed9b;transition:width .3s}
+#app-root #menu-screen .lw-home-coins{display:flex;justify-content:flex-end;gap:14px;color:#fff;font-size:11px}
+#app-root #menu-screen .lw-currency{display:flex;align-items:center;gap:5px;white-space:nowrap}
+#app-root #menu-screen .lw-currency svg{width:18px;height:18px;color:#ffdb73}
+#app-root #menu-screen .lw-currency.lw-gem svg{color:#a8e9ff}
+#app-root #menu-screen .lw-home-profile button:hover{filter:brightness(1.18)}
+#app-root #menu-screen .lw-home-fighter{overflow:visible;transform-box:fill-box;transform-origin:50% 76%}
+#app-root #menu-screen .lw-home-fighter .lw-puppet-shadow{transform-box:fill-box;transform-origin:center;animation:lw-shadow-pulse 2.1s ease-in-out infinite}
+#app-root #menu-screen .lw-home-fighter .lw-puppet-leg,
+#app-root #menu-screen .lw-home-fighter .lw-puppet-arm,
+#app-root #menu-screen .lw-home-fighter .lw-puppet-torso,
+#app-root #menu-screen .lw-home-fighter .lw-puppet-head,
+#app-root #menu-screen .lw-home-fighter .lw-puppet-crest{transform-box:fill-box;will-change:transform}
+#app-root #menu-screen .lw-home-fighter .lw-puppet-leg-back{transform-origin:78% 15%;animation:lw-leg-swing-back 1.28s ease-in-out infinite}
+#app-root #menu-screen .lw-home-fighter .lw-puppet-leg-front{transform-origin:35% 16%;animation:lw-leg-swing-front 1.28s ease-in-out infinite}
+#app-root #menu-screen .lw-home-fighter .lw-puppet-arm-back{transform-origin:72% 18%;animation:lw-arm-guard-back 1.45s ease-in-out infinite}
+#app-root #menu-screen .lw-home-fighter .lw-puppet-arm-front{transform-origin:76% 20%;animation:lw-arm-guard-front 1.45s ease-in-out infinite}
+#app-root #menu-screen .lw-home-fighter .lw-puppet-torso{transform-origin:50% 82%;animation:lw-torso-sway 2.05s ease-in-out infinite}
+#app-root #menu-screen .lw-home-fighter .lw-puppet-head{transform-origin:70% 90%;animation:lw-head-bob 2.35s ease-in-out infinite}
+#app-root #menu-screen .lw-home-fighter .lw-puppet-crest{transform-origin:52% 85%;animation:lw-crest-flick 1.7s ease-in-out infinite}
+#app-root #menu-screen .lw-shape-abyss .lw-puppet-crest{animation-duration:1.45s}
+#app-root #menu-screen .lw-shape-bastion .lw-puppet-torso{animation-duration:2.6s}
+#app-root #menu-screen .lw-shape-mantis .lw-puppet-arm-front{animation-duration:1.1s}
+#app-root #menu-screen .lw-shape-specter .lw-puppet-head{animation-duration:1.75s}
+@keyframes lw-hero-float{0%,100%{transform:translateY(2px) rotate(-1deg)}50%{transform:translateY(-9px) rotate(1deg)}}
+@keyframes lw-halo-breathe{0%,100%{opacity:.68;scale:1}50%{opacity:1;scale:1.045}}
+@keyframes lw-shadow-pulse{0%,100%{transform:scaleX(1);opacity:.45}50%{transform:scaleX(.83);opacity:.3}}
+@keyframes lw-leg-swing-back{0%,100%{transform:rotate(1deg) translateY(0)}45%{transform:rotate(-7deg) translateY(-3px)}70%{transform:rotate(-2deg)}}
+@keyframes lw-leg-swing-front{0%,100%{transform:rotate(-1deg) translateY(0)}45%{transform:rotate(5deg) translateY(2px)}70%{transform:rotate(2deg)}}
+@keyframes lw-arm-guard-back{0%,100%{transform:rotate(-2deg)}35%{transform:rotate(3deg)}62%{transform:rotate(-4deg)}}
+@keyframes lw-arm-guard-front{0%,100%{transform:rotate(2deg)}38%{transform:rotate(-6deg)}72%{transform:rotate(2deg)}}
+@keyframes lw-torso-sway{0%,100%{transform:rotate(-.7deg) translateY(0)}50%{transform:rotate(1.1deg) translateY(-2px)}}
+@keyframes lw-head-bob{0%,100%{transform:rotate(0)}46%{transform:rotate(-3deg)}68%{transform:rotate(1deg)}}
+@keyframes lw-crest-flick{0%,100%{transform:rotate(0)}35%{transform:rotate(4deg)}68%{transform:rotate(-3deg)}}
+@keyframes lw-spark-rise{0%,100%{transform:translateY(5px) scale(.65);opacity:.15}50%{transform:translateY(-12px) scale(1);opacity:.85}}
+@media(max-width:760px){
+  #app-root #menu-screen .lw-home-controls{top:8px;left:8px;right:8px;gap:7px}
+  #app-root #menu-screen .lw-home-controls button{min-width:0;min-height:45px;padding:6px 9px;gap:7px}
+  #app-root #menu-screen .lw-control-icon{width:30px;height:30px;flex-basis:30px}
+  #app-root #menu-screen .lw-control-copy b{font-size:10px}
+  #app-root #menu-screen .lw-control-copy small{font-size:8px}
+  #app-root #menu-screen .home-main-stage{padding:64px 9px 88px;gap:5px}
+  #app-root #menu-screen .home-hero-visual svg{height:min(47vh,360px);max-width:78vw}
+  #app-root #menu-screen .hero-halo{width:min(58vw,320px);border-width:7px}
+  #app-root #menu-screen .lw-hero-nameplate{left:8px;bottom:6%;min-width:118px;padding:7px 10px}
+  #app-root #menu-screen .lw-hero-nameplate b{font-size:20px}
+  #app-root #menu-screen .home-hero-trophy{top:7%;right:8px;padding:6px 8px;gap:5px;font-size:11px}
+  #app-root #menu-screen .home-play-row{grid-template-columns:1fr 1fr;gap:7px;width:100%}
+  #app-root #menu-screen .home-play-row button{min-height:52px;padding:6px 8px;gap:7px;border-radius:12px}
+  #app-root #menu-screen .lw-menu-button-icon{width:32px;height:32px;flex-basis:32px}
+  #app-root #menu-screen .lw-menu-button-icon svg{width:19px;height:19px}
+  #app-root #menu-screen .lw-button-copy strong{font-size:9px}
+  #app-root #menu-screen .lw-button-copy small{font-size:7px}
+  #app-root #menu-screen .lw-button-arrow{font-size:21px}
+  #app-root #menu-screen .home-play-row .map-open-btn{grid-column:1/-1;min-height:43px}
+  #app-root #menu-screen .lw-home-profile{width:calc(100% - 16px);min-height:49px;padding:5px 7px;grid-template-columns:1.15fr .62fr .95fr .8fr;gap:5px;border-radius:12px}
+  #app-root #menu-screen .lw-home-profile #profile-avatar{width:29px;height:29px;flex-basis:29px;font-size:16px}
+  #app-root #menu-screen .lw-profile-copy b{font-size:9px}
+  #app-root #menu-screen .lw-home-trophies{gap:4px!important}
+  #app-root #menu-screen .lw-home-trophies svg{width:17px;height:17px}
+  #app-root #menu-screen .lw-home-trophies b{font-size:11px}
+  #app-root #menu-screen .lw-home-level{gap:3px 5px}
+  #app-root #menu-screen .lw-xp-copy{font-size:7px}
+  #app-root #menu-screen .lw-home-coins{gap:6px;font-size:9px}
+  #app-root #menu-screen .lw-currency{gap:3px}
+  #app-root #menu-screen .lw-currency svg{width:15px;height:15px}
+}
+@media(orientation:landscape) and (max-height:560px){
+  #app-root>.lw-topbar{flex-basis:38px;height:38px;min-height:38px;padding:0 10px}
+  #app-root>.lw-topbar .brand{font-size:13px}
+  #app-root>.lw-topbar .brand-mark{width:29px;height:29px}
+  #app-root>.main-content{height:calc(100dvh - 38px)}
+  #app-root #menu-screen .lw-home-controls{top:4px;left:9px;right:9px}
+  #app-root #menu-screen .lw-home-controls button{min-height:34px;padding:3px 8px;gap:6px}
+  #app-root #menu-screen .lw-control-icon{width:25px;height:25px;flex-basis:25px}
+  #app-root #menu-screen .lw-control-icon svg{width:16px;height:16px}
+  #app-root #menu-screen .lw-control-copy small{display:none}
+  #app-root #menu-screen .home-main-stage{
+    padding:42px 9px 54px;display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,.54fr);grid-template-rows:minmax(0,1fr);gap:9px;
+  }
+  #app-root #menu-screen .home-hero-display{height:100%;min-height:0}
+  #app-root #menu-screen .home-hero-visual svg{height:min(58vh,240px);max-width:42vw}
+  #app-root #menu-screen .hero-halo{width:min(45vh,220px);border-width:5px}
+  #app-root #menu-screen .lw-hero-nameplate{left:8px;bottom:2%;min-width:98px;padding:5px 8px}
+  #app-root #menu-screen .lw-hero-nameplate small{font-size:6px}
+  #app-root #menu-screen .lw-hero-nameplate b{font-size:16px}
+  #app-root #menu-screen .lw-hero-nameplate span{font-size:8px}
+  #app-root #menu-screen .home-hero-trophy{top:6%;right:6px;padding:4px 7px;font-size:9px}
+  #app-root #menu-screen .home-play-row{width:100%;height:100%;align-self:stretch;display:flex;flex-direction:column;justify-content:center;gap:7px}
+  #app-root #menu-screen .home-play-row button{min-height:40px;padding:5px 8px;border-radius:10px}
+  #app-root #menu-screen .lw-menu-button-icon{width:28px;height:28px;flex-basis:28px}
+  #app-root #menu-screen .lw-menu-button-icon svg{width:17px;height:17px}
+  #app-root #menu-screen .lw-button-copy strong{font-size:9px}
+  #app-root #menu-screen .lw-button-copy small{display:none}
+  #app-root #menu-screen .lw-button-arrow{font-size:18px}
+  #app-root #menu-screen .home-play-row .map-open-btn{grid-column:auto}
+  #app-root #menu-screen .lw-home-profile{left:8px;right:8px;bottom:3px;width:auto;min-height:40px;padding:3px 7px;grid-template-columns:1.15fr .62fr .95fr .8fr;gap:5px}
+  #app-root #menu-screen .lw-home-profile #profile-avatar{width:26px;height:26px;flex-basis:26px}
+  #app-root #menu-screen .lw-profile-copy small{display:none}
+}
+@media(max-width:380px) and (orientation:portrait){
+  #app-root #menu-screen .lw-control-copy small{display:none}
+  #app-root #menu-screen .home-play-row button{min-height:47px}
+  #app-root #menu-screen .lw-home-profile{grid-template-columns:1fr .65fr .85fr .74fr}
+  #app-root #menu-screen .lw-home-profile .lw-home-coins{gap:4px}
+}
+@media(prefers-reduced-motion:reduce){
+  #app-root #menu-screen .home-hero-visual,
+  #app-root #menu-screen .lw-home-fighter *,
+  #app-root #menu-screen .hero-halo,
+  #app-root #menu-screen .lw-hero-sparks i{animation:none!important}
+}

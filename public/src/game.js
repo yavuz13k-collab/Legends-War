@@ -263,31 +263,47 @@ function fighterSvg(character,skinId=characterSkin(character.id)) {
   };
   const crest=profiles[character.shape]||"";
   return '<svg class="fighter-svg fighter-svg-side" viewBox="0 0 220 250" role="img" aria-label="'+character.name+' yan profilden zırhlı savaşçı">'+
-    '<defs><linearGradient id="armor-'+character.id+'" x1="0" y1="0" x2="1" y2="1"><stop stop-color="'+accent+'"/><stop offset=".42" stop-color="'+color+'"/><stop offset="1" stop-color="#101722"/></linearGradient></defs>'+
-    '<ellipse cx="112" cy="235" rx="58" ry="10" fill="#000" opacity=".48"/>'+
-    '<path d="M101 161 L83 192 L63 220 L78 229 L100 211 L121 184" fill="none" stroke="#111923" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>'+
-    '<path d="M117 161 L132 191 L158 207 L176 209 L182 195 L157 185 L145 156" fill="none" stroke="#111923" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/>'+
-    '<path d="M101 161 L83 192 L63 220 L78 229 L100 211 L121 184" fill="none" stroke="url(#armor-'+character.id+')" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>'+
-    '<path d="M117 161 L132 191 L158 207 L176 209" fill="none" stroke="url(#armor-'+character.id+')" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>'+
-    '<path d="M96 93 L125 91 L146 119 L136 174 L105 182 L82 153 L82 119 Z" fill="#111923" stroke="'+accent+'" stroke-width="4"/>'+
-    '<path d="M101 101 L128 101 L138 124 L128 156 L101 163 L90 139 Z" fill="url(#armor-'+character.id+')" stroke="'+accent+'" stroke-width="2.5"/>'+
-    '<path d="M107 113 L132 119 L125 143 L103 139 Z" fill="#0c1720" stroke="'+accent+'" stroke-width="2"/>'+
-    '<path d="M95 98 L76 91 L65 111 L89 128 Z" fill="'+color+'" stroke="'+accent+'" stroke-width="3"/>'+
-    '<path d="M126 100 L150 86 L164 105 L143 125 Z" fill="'+color+'" stroke="'+accent+'" stroke-width="3"/>'+
-    '<path d="M126 103 L149 82 L160 67" fill="none" stroke="#111923" stroke-width="12" stroke-linecap="round"/>'+
-    '<path d="M126 103 L149 82 L160 67" fill="none" stroke="url(#armor-'+character.id+')" stroke-width="7" stroke-linecap="round"/>'+
-    '<path d="M154 67 L166 58 L179 65 L177 78 L164 83 L153 77 Z" fill="#172330" stroke="'+accent+'" stroke-width="3"/>'+
-    '<path d="M166 64 L175 65" stroke="'+accent+'" stroke-width="3" stroke-linecap="round"/>'+
-    '<path d="M89 101 L68 81 L51 87 L60 105 L83 119" fill="none" stroke="#111923" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>'+
-    '<path d="M89 101 L68 81 L51 87 L60 105 L83 119" fill="none" stroke="'+color+'" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>'+
-    '<path d="M48 79 L37 72 L25 80 L29 93 L43 98 L54 90 Z" fill="#172330" stroke="'+accent+'" stroke-width="3"/>'+
-    '<path d="M32 79 L42 78 M31 86 L43 85 M35 92 L45 91" stroke="'+accent+'" stroke-width="2" stroke-linecap="round"/>'+
-    '<path d="M123 59 Q139 42 160 51 L176 65 L171 86 L151 98 L129 88 L120 72 Z" fill="#111923" stroke="'+accent+'" stroke-width="4"/>'+
-    '<path d="M143 54 Q164 47 178 66 L191 72 L176 81 L154 76 Z" fill="url(#armor-'+character.id+')" stroke="'+accent+'" stroke-width="2.5"/>'+
-    '<path d="M166 66 L177 65" stroke="'+accent+'" stroke-width="4" stroke-linecap="round"/><path d="M160 74 L171 74" stroke="#05090e" stroke-width="4" stroke-linecap="round"/>'+
-    '<path d="M124 58 L109 40 L129 47 L140 24 L147 51" fill="'+color+'" stroke="'+accent+'" stroke-width="3"/>'+crest+
-    '<path d="M102 127 L89 143 L97 154 L110 143 M134 128 L147 144 L140 156 L128 145" fill="none" stroke="'+accent+'" stroke-width="3"/>'+
-    '<path d="M67 221 L54 228 L77 234 L88 225 M168 207 L183 204 L193 214 L177 218" fill="#101a24" stroke="'+accent+'" stroke-width="3"/>'+
+    '<ellipse class="lw-puppet-shadow" cx="112" cy="235" rx="58" ry="10" fill="#000" opacity=".48"/>'+
+    '<g class="lw-puppet-leg lw-puppet-leg-back">'+
+      '<path d="M101 161 L83 192 L63 220 L78 229 L100 211 L121 184" fill="none" stroke="#111923" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>'+
+      '<path d="M101 161 L83 192 L63 220 L78 229 L100 211 L121 184" fill="none" stroke="'+color+'" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>'+
+      '<path d="M67 221 L54 228 L77 234 L88 225" fill="#101a24" stroke="'+accent+'" stroke-width="3"/>'+
+    '</g>'+
+    '<g class="lw-puppet-leg lw-puppet-leg-front">'+
+      '<path d="M117 161 L132 191 L158 207 L176 209 L182 195 L157 185 L145 156" fill="none" stroke="#111923" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/>'+
+      '<path d="M117 161 L132 191 L158 207 L176 209" fill="none" stroke="'+color+'" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>'+
+      '<path d="M168 207 L183 204 L193 214 L177 218" fill="#101a24" stroke="'+accent+'" stroke-width="3"/>'+
+    '</g>'+
+    '<g class="lw-puppet-arm lw-puppet-arm-back">'+
+      '<path d="M126 103 L149 82 L160 67" fill="none" stroke="#111923" stroke-width="12" stroke-linecap="round"/>'+
+      '<path d="M126 103 L149 82 L160 67" fill="none" stroke="'+color+'" stroke-width="7" stroke-linecap="round"/>'+
+      '<path d="M154 67 L166 58 L179 65 L177 78 L164 83 L153 77 Z" fill="#172330" stroke="'+accent+'" stroke-width="3"/>'+
+      '<path d="M166 64 L175 65" stroke="'+accent+'" stroke-width="3" stroke-linecap="round"/>'+
+    '</g>'+
+    '<g class="lw-puppet-torso">'+
+      '<path d="M96 93 L125 91 L146 119 L136 174 L105 182 L82 153 L82 119 Z" fill="#111923" stroke="'+accent+'" stroke-width="4"/>'+
+      '<path d="M101 101 L128 101 L138 124 L128 156 L101 163 L90 139 Z" fill="'+color+'" stroke="'+accent+'" stroke-width="2.5"/>'+
+      '<path d="M107 113 L132 119 L125 143 L103 139 Z" fill="#0c1720" stroke="'+accent+'" stroke-width="2"/>'+
+      '<path d="M95 98 L76 91 L65 111 L89 128 Z" fill="'+color+'" stroke="'+accent+'" stroke-width="3"/>'+
+      '<path d="M126 100 L150 86 L164 105 L143 125 Z" fill="'+color+'" stroke="'+accent+'" stroke-width="3"/>'+
+      '<path d="M102 127 L89 143 L97 154 L110 143 M134 128 L147 144 L140 156 L128 145" fill="none" stroke="'+accent+'" stroke-width="3"/>'+
+    '</g>'+
+    '<g class="lw-puppet-arm lw-puppet-arm-front">'+
+      '<path d="M89 101 L68 81 L51 87 L60 105 L83 119" fill="none" stroke="#111923" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>'+
+      '<path d="M89 101 L68 81 L51 87 L60 105 L83 119" fill="none" stroke="'+color+'" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>'+
+      '<path d="M48 79 L37 72 L25 80 L29 93 L43 98 L54 90 Z" fill="#172330" stroke="'+accent+'" stroke-width="3"/>'+
+      '<path d="M32 79 L42 78 M31 86 L43 85 M35 92 L45 91" stroke="'+accent+'" stroke-width="2" stroke-linecap="round"/>'+
+    '</g>'+
+    '<g class="lw-puppet-head">'+
+      '<path d="M123 59 Q139 42 160 51 L176 65 L171 86 L151 98 L129 88 L120 72 Z" fill="#111923" stroke="'+accent+'" stroke-width="4"/>'+
+      '<path d="M143 54 Q164 47 178 66 L191 72 L176 81 L154 76 Z" fill="'+color+'" stroke="'+accent+'" stroke-width="2.5"/>'+
+      '<path d="M166 66 L177 65" stroke="'+accent+'" stroke-width="4" stroke-linecap="round"/>'+
+      '<path d="M160 74 L171 74" stroke="#05090e" stroke-width="4" stroke-linecap="round"/>'+
+    '</g>'+
+    '<g class="lw-puppet-crest">'+
+      '<path d="M124 58 L109 40 L129 47 L140 24 L147 51" fill="'+color+'" stroke="'+accent+'" stroke-width="3"/>'+
+      crest+
+    '</g>'+
   '</svg>';
 }
 function renderHomeHero() {
@@ -298,12 +314,14 @@ function renderHomeHero() {
   // The menu fighter is a layered SVG puppet: animate separate limbs and armor plates.
   const fighter=visual.querySelector("svg");
   if(fighter){
-    fighter.classList.add("lw-home-fighter");
-    fighter.querySelectorAll("path").forEach((part,index)=>{
-      part.classList.add("lw-home-part");
-      part.classList.add("lw-home-part-"+(index+1));
-    });
+    fighter.classList.add("lw-home-fighter","lw-shape-"+(character.shape||"abyss"));
   }
+  const nameNode=$("home-character-name");
+  if(nameNode)nameNode.textContent=character.name||"SAVAŞÇI";
+  const roleNode=$("home-character-role");
+  if(roleNode)roleNode.textContent=character.role||"ARENA SAVAŞÇISI";
+  const rarityNode=$("home-character-rarity");
+  if(rarityNode)rarityNode.textContent=String(character.rarity||"ENDer").toLocaleUpperCase("tr-TR");
   const trophyNode=$("home-selected-trophies");
   if(trophyNode)trophyNode.textContent=String(profile.characterTrophies?.[character.id]||0);
   const map=MAPS.find(m=>m.id===profile.selectedMap)||MAPS[0];

@@ -67,20 +67,66 @@
     </header>
 
     <main class="main-content">
-      <section class="screen active" id="menu-screen">
-        <div class="lw-home-controls"><button class="lw-fighter-select" data-screen="characters-screen">⚔ LEGEND SAVAŞÇI SEÇ</button><button id="lw-shop-open" class="lw-shop-open">🛒 DÜKKÂN</button></div>
-        <div class="home-dashboard"><section class="home-main-stage">
-          <div class="home-hero-display"><div class="hero-backdrop"><div class="hero-halo"></div><div class="hero-floor"></div><div id="home-hero-visual" class="home-hero-visual"></div></div><div class="home-hero-trophy"><span>🏆</span><b id="home-selected-trophies">0</b></div></div>
-          <div class="home-play-row"><button id="solo-btn" class="primary-btn home-play-btn"><span class="menu-button-icon">⚔</span><span data-i18n="solo_play">TEK OYUNCULU</span><b>▶</b></button><button id="online-btn" class="secondary-btn home-online-btn"><span class="menu-button-icon">◉</span><span data-i18n="online_play">ARKADAŞINLA OYNA</span><b>⌁</b></button><button class="map-open-btn" data-screen="maps-screen"><span class="menu-button-icon">⌖</span><b id="home-map-name">ABYSS REEF</b><small>HARİTA SEÇ</small></button></div>
-        </section></div>
-        <div class="lw-home-profile"><button id="lw-profile-open" aria-label="Profil"><span id="profile-avatar">◈</span><b id="profile-name">RiftRunner</b></button><button class="lw-home-trophies" data-screen="trophies-screen">🏆 <b id="trophy-count">0</b> KUPA</button><span class="lw-home-level"><b id="level-badge">LV 1</b> · <span id="xp-label">0 / 100 XP</span></span><span class="lw-home-coins">🪙 <b id="coin-count">0</b>　◆ <b id="gem-count">0</b></span></div>
+            <section class="screen active" id="menu-screen" aria-label="Ana menü">
+        <div class="lw-home-controls" aria-label="Ana menü kısayolları">
+          <button class="lw-fighter-select" data-screen="characters-screen" type="button">
+            <span class="lw-control-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 20 6v5c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6l8-3Z"/><path d="m8 12 2.5 2.5L16 9"/></svg></span>
+            <span class="lw-control-copy"><b>SAVAŞÇI</b><small>Karakterini seç</small></span><span class="lw-control-arrow" aria-hidden="true">›</span>
+          </button>
+          <button id="lw-shop-open" class="lw-shop-open" type="button">
+            <span class="lw-control-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8h16l-1 12H5L4 8Z"/><path d="M8 9V6a4 4 0 0 1 8 0v3"/><path d="M9 13h.01M15 13h.01"/></svg></span>
+            <span class="lw-control-copy"><b>DÜKKÂN</b><small>Ödüller ve kostümler</small></span><span class="lw-control-arrow" aria-hidden="true">›</span>
+          </button>
+        </div>
+        <div class="home-dashboard">
+          <section class="home-main-stage">
+            <div class="home-hero-display">
+              <div class="hero-backdrop">
+                <div class="hero-halo"></div><div class="hero-floor"></div>
+                <div class="lw-hero-sparks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+                <div id="home-hero-visual" class="home-hero-visual"></div>
+                <div class="lw-hero-nameplate">
+                  <small id="home-character-rarity">ENDer</small>
+                  <b id="home-character-name">MIZU</b>
+                  <span id="home-character-role">Dalgıç</span>
+                </div>
+              </div>
+              <div class="home-hero-trophy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v4c0 4-2 6-5 6s-5-2-5-6V4Z"/><path d="M7 6H4v2c0 3 2 4 4 4M17 6h3v2c0 3-2 4-4 4M12 14v4m-4 2h8"/></svg><b id="home-selected-trophies">0</b><small>KUPA</small></div>
+            </div>
+            <div class="home-play-row" aria-label="Oyun modları">
+              <button id="solo-btn" class="primary-btn home-play-btn" type="button">
+                <span class="lw-menu-button-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 19 19 5M8 5h11v11"/><path d="M5 10V5h5"/></svg></span>
+                <span class="lw-button-copy"><strong data-i18n="solo_play">TEK OYUNCULU</strong><small>Tek başına mücadele et</small></span><b class="lw-button-arrow" aria-hidden="true">›</b>
+              </button>
+              <button id="online-btn" class="secondary-btn home-online-btn" type="button">
+                <span class="lw-menu-button-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M2.5 19a5.5 5.5 0 0 1 11 0M14 15a4 4 0 0 1 7.5 2"/></svg></span>
+                <span class="lw-button-copy"><strong data-i18n="online_play">ARKADAŞINLA OYNA</strong><small>Birlikte arenaya gir</small></span><b class="lw-button-arrow" aria-hidden="true">›</b>
+              </button>
+              <button class="map-open-btn" data-screen="maps-screen" type="button">
+                <span class="lw-menu-button-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Z"/><path d="M9 3v15m6-12v15"/></svg></span>
+                <span class="lw-button-copy"><strong id="home-map-name">ABYSS REEF</strong><small>HARİTA SEÇ</small></span><b class="lw-button-arrow" aria-hidden="true">›</b>
+              </button>
+            </div>
+          </section>
+        </div>
+        <div class="lw-home-profile" aria-label="Oyuncu bilgileri">
+          <button id="lw-profile-open" type="button" aria-label="Profili aç">
+            <span id="profile-avatar">◈</span><span class="lw-profile-copy"><small>OYUNCU</small><b id="profile-name">RiftRunner</b></span><span class="lw-profile-chevron" aria-hidden="true">›</span>
+          </button>
+          <button class="lw-home-trophies" data-screen="trophies-screen" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v4c0 4-2 6-5 6s-5-2-5-6V4Z"/><path d="M7 6H4v2c0 3 2 4 4 4M17 6h3v2c0 3-2 4-4 4M12 14v4m-4 2h8"/></svg><span><b id="trophy-count">0</b><small>KUPA</small></span></button>
+          <div class="lw-home-level"><span class="lw-level-badge" id="level-badge">LV 1</span><span class="lw-xp-copy" id="xp-label">0 / 100 XP</span><span class="lw-xp-track" aria-hidden="true"><i id="home-xp-fill"></i></span></div>
+          <div class="lw-home-coins">
+            <span class="lw-currency"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M14.5 9.5c-.5-1-4-1.2-4.5.5-.8 2.5 4.8 1.1 4.5 3.8-.3 2.3-4.2 2.4-5.5.7M12 6.5v11"/></svg><b id="coin-count">0</b></span>
+            <span class="lw-currency lw-gem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 8 7-8 13L4 9l8-7Z"/><path d="m4 9 16 0M8 9l4 13 4-13M9 4l3 5 3-5"/></svg><b id="gem-count">0</b></span>
+          </div>
+        </div>
         <div class="hidden" aria-hidden="true"><span id="home-level"></span><span id="home-match-count"></span><span id="home-xp-label"></span><span id="home-xp-progress"></span><span id="home-trophy-count"></span><span id="home-trophy-progress"></span><span id="home-trophy-next"></span><span id="home-trophy-alert"></span><span id="top-trophy-alert"></span><span id="pass-shortcut-alert"></span><span id="crate-shortcut-alert"></span><span id="xp-fill"></span><button id="profile-button" type="button"></button></div>
         <section id="lw-shop-modal" class="lw-shop-modal hidden" role="dialog" aria-modal="true" aria-labelledby="lw-shop-title">
-          <div class="lw-shop-card"><div class="lw-shop-heading"><h2 id="lw-shop-title">DÜKKÂN</h2><button id="lw-shop-close" aria-label="Kapat">✕</button></div>
-            <div class="lw-shop-tabs"><button class="active" data-shop-tab="daily">🎁 GÜNLÜK HEDİYELER</button><button data-shop-tab="crates">📦 KASALAR</button><button data-shop-tab="skins">🎭 KOSTÜMLER</button></div>
-            <div id="lw-shop-daily" class="lw-shop-panel"><div class="lw-daily-art">🎁</div><h3>GÜNLÜK HEDİYE</h3><p>Her gün giriş yap, ücretsiz oyun içi ödülünü al.</p><button id="lw-shop-daily-claim" class="primary-btn">GÜNLÜK HEDİYEYİ AL</button><p id="lw-shop-daily-status" class="status-message" role="status"></p></div>
-            <div id="lw-shop-crates" class="lw-shop-panel hidden"><div class="lw-daily-art">📦</div><h3>KASA ODASI</h3><p>Kazandığın kasaları aç ve ödüllerini topla.</p><button class="primary-btn" data-screen="crates-screen">KASALARI AÇ</button></div>
-            <div id="lw-shop-skins" class="lw-shop-panel hidden"><div class="lw-daily-art">🎭</div><h3>KOSTÜMLER</h3><p>Savaşçılarının görünümünü değiştir.</p><button class="primary-btn" data-screen="shop-screen">KOSTÜMLERİ GÖR</button></div>
+          <div class="lw-shop-card"><div class="lw-shop-heading"><h2 id="lw-shop-title">DÜKKÂN</h2><button id="lw-shop-close" aria-label="Kapat" type="button">✕</button></div>
+            <div class="lw-shop-tabs"><button class="active" data-shop-tab="daily" type="button">GÜNLÜK HEDİYELER</button><button data-shop-tab="crates" type="button">KASALAR</button><button data-shop-tab="skins" type="button">KOSTÜMLER</button></div>
+            <div id="lw-shop-daily" class="lw-shop-panel"><div class="lw-daily-art">🎁</div><h3>GÜNLÜK HEDİYE</h3><p>Her gün giriş yap, ücretsiz oyun içi ödülünü al.</p><button id="lw-shop-daily-claim" class="primary-btn" type="button">GÜNLÜK HEDİYEYİ AL</button><p id="lw-shop-daily-status" class="status-message" role="status"></p></div>
+            <div id="lw-shop-crates" class="lw-shop-panel hidden"><div class="lw-daily-art">📦</div><h3>KASA ODASI</h3><p>Kazandığın kasaları aç ve ödüllerini topla.</p><button class="primary-btn" data-screen="crates-screen" type="button">KASALARI AÇ</button></div>
+            <div id="lw-shop-skins" class="lw-shop-panel hidden"><div class="lw-daily-art">🎭</div><h3>KOSTÜMLER</h3><p>Savaşçılarının görünümünü değiştir.</p><button class="primary-btn" data-screen="shop-screen" type="button">KOSTÜMLERİ GÖR</button></div>
           </div>
         </section>
       </section>
