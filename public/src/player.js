@@ -8,7 +8,7 @@ export function createFighter(id, character, x, z, name, random = Math.random) {
     shieldUntil:0,slowUntil:0,guard:false,facing:x<0?1:-1,
     attackAnim:0,hitFlash:0,knockback:0,stunnedUntil:0,
     flightTilt:0,flightPhase:random()*Math.PI*2,moving:false,
-    superCharge:null,aiTimer:1.1,powerScale:1,aiRank:0.5
+    superCharge:null,aiTimer:1.1,powerScale:1,aiRank:0.5,slamCharges:2,knockedDownUntil:0,headWobbleUntil:0
   };
 }
 
