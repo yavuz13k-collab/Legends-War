@@ -67,12 +67,14 @@ test("combat rendering has 50 procedural variants, readable two-arm slam and acc
   assert.match(game, /wear>\.04/);
 });
 
-test("splash intro keeps the animated smile centered on small screens", async () => {
+test("splash intro animates every letter of EĞLENCESİNE :D", async () => {
   const html = await read("../index.html");
   const css = await read("../style.css");
-  assert.ok(html.includes('aria-label="Gülücük">:D'));
+  assert.ok(html.includes('aria-label="EĞLENCESİNE :D"'));
+  assert.equal((html.match(/class="intro-letter"/g)||[]).length,12);
   assert.match(css, /SPLASH INTRO TEXT FIX/);
-  assert.match(css, /intro-word-smile/);
+  assert.match(css, /intro-letter-arrive/);
+  assert.match(css, /--delay:/);
   assert.match(css, /@media\(max-width:390px\)/);
 });
 
