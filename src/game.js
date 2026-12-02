@@ -876,7 +876,8 @@ function showProfileSetup(){
 }
 function finishProfileSetup(){
   // A blank name must never trap the player behind the onboarding dialog.
-  const name=sanitizeName($("setup-name").value).slice(0,16)||"RiftRunner";
+  const name=sanitizeName($("setup-name").value).slice(0,16);
+  if(!name||!setupAvatar){$("setup-status")&&($("setup-status").textContent="Geçerli, küfür içermeyen bir ad ve profil simgesi seçmelisin.");return;}
   profile.name=name;profile.avatar=setupAvatar;profile.onboardingComplete=true;
   saveProfile();$("player-name").value=name;$("account-name").value=name;
   registerSocialProfile();
@@ -1175,8 +1176,8 @@ function formatTime(seconds) {
 function applySoloDamage(attacker,target,damage,action) {
   if(damage<=0||target.hp<=0||performance.now()<(target.knockedDownUntil||0))return;
   let actual=damage;
-  if(target.shieldUntil>performance.now())actual*=.35;
-  if(target.guard)actual*=.42;
+  if(target.shieldUntil>performance.now()&&action!=="skill4")actual*=.22;
+  if(target.guard&&action!=="skill4")actual*=.42;
   target.hp=Math.max(0,target.hp-actual);
   target.damageWear=Math.min(1,(target.damageWear||0)+actual/Math.max(1,target.maxHp)*1.15);
   target.hitFlash=.32;
@@ -1202,16 +1203,17 @@ function performGroundSlam(attacker,target) {
   const now=performance.now();
   if(!attacker||attacker.slamCharges<=0||attacker.y<0.12||now<(attacker.knockedDownUntil||0))return false;
   attacker.slamCharges-=1;attacker.y=0;attacker.vy=0;attacker.moving=false;
-  attacker.attackCd=Math.max(attacker.attackCd||0,.5);
-  state.animations[attacker.id]={kind:"slam",until:now+620};
+  attacker.attackCd=Math.max(attacker.attackCd||0,1.1);
+  attacker.slamWindupUntil=0;state.slowMotionUntil=now+1050;state.cinematicTargetId=attacker.id;
+  state.animations[attacker.id]={kind:"slam",until:now+1180};
   const point=screenPoint(attacker,state.cameraX||0);
   addVfx(point.x,point.y-4,paletteFor(getCharacter(attacker.characterId),attacker.id==="you"?characterSkin(attacker.characterId):"classic").accent,"slam",0);
-  state.cameraShake=Math.max(state.cameraShake,25);state.hitStopUntil=Math.max(state.hitStopUntil,now+75);
+  state.cameraShake=Math.max(state.cameraShake,34);state.hitStopUntil=Math.max(state.hitStopUntil,110);
   playSound("hit",getCharacter(attacker.characterId));
   const distance=Math.hypot(attacker.x-target.x,(attacker.z-target.z)*.85);
-  if(distance<=2.45&&Math.abs(target.y)<1.5&&target.hp>0&&now>=(target.knockedDownUntil||0)){
+  if(Math.abs(target.y)<1.5&&target.hp>0&&now>=(target.knockedDownUntil||0)){
     applySoloDamage(attacker,target,95*(attacker.powerScale||1),"slam");
-    target.knockedDownUntil=now+1450;target.headWobbleUntil=now+1050;target.stunnedUntil=target.knockedDownUntil;
+    target.knockedDownUntil=now+1900;target.headWobbleUntil=now+1500;target.stunnedUntil=target.knockedDownUntil;
     target.vy=0;target.y=0;target.knockback=(Math.sign(target.x-attacker.x||attacker.facing))*5.5;
     state.animations[target.id]={kind:"down",until:target.knockedDownUntil};
   }
@@ -1337,7 +1339,7 @@ function updateSolo(dt) {
   const move=readMovementInput(state);
   moveFighter(player,dt,move,getCharacter);
   player.guard=state.held.has("guard")||state.keys.has(settings.bindings.guard);
-  if(state.pendingJump){if(player.y<=.001&&performance.now()>=(player.knockedDownUntil||0))player.vy=6.4;else if(player.y>.12)performGroundSlam(player,bot);}
+  if(state.pendingJump){if(player.y<=.001&&performance.now()>=(player.knockedDownUntil||0))player.vy=8.1;else if(player.y>.12)performGroundSlam(player,bot);}
   if(state.held.has("attack")||state.keys.has(settings.bindings.attack))soloBasic(player,bot);
   if(state.pendingSkill>=0)soloSkill(player,bot,state.pendingSkill);
   if(state.pendingHeal)doHeal(player);
@@ -2282,11 +2284,12 @@ function bindInterface() {
   $("setup-finish")?.addEventListener("click",finishProfileSetup);
   $("setup-google-btn")?.addEventListener("click",()=>{$("setup-google-note").textContent="Google ile giriş için oyunun yayıncı Google OAuth istemci kimliği ve güvenli sunucu ayarı gerekiyor. Bunlar henüz projeye eklenmedi; e-posta/şifre bilgisi istemiyoruz.";});
   $("crate-reveal-close")?.addEventListener("click",()=>{$("crate-reveal").classList.add("hidden");$("crate-reveal").classList.remove("revealing","revealed");});
-  $("emote-toggle-btn")?.addEventListener("click",()=>{
-    const picker=$("emote-picker"),open=picker.classList.toggle("hidden")===false;
-    $("emote-toggle-btn").setAttribute("aria-expanded",String(open));
+  $("emote-toggle-btn")?.addEventListener("click",event=>{
+    event.preventDefault();event.stopPropagation();
+    const picker=$("emote-picker"),open=picker.classList.contains("hidden");
+    picker.classList.toggle("hidden",!open);$("emote-toggle-btn").setAttribute("aria-expanded",String(open));
   });
-  document.querySelectorAll(".emote-btn").forEach(button=>button.addEventListener("click",()=>{
+  document.querySelectorAll(".emote-btn").forEach(button=>button.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();
     const player=state.mode==="solo"?state.localGame?.players?.[0]:state.onlineRoom?.players?.find(p=>p.id===state.socket?.id);
     if(player){
       if(state.mode==="online"&&state.socket?.connected)state.socket.emit("game:emote",{emoji:button.dataset.emote});
@@ -2325,7 +2328,8 @@ function bindInterface() {
   $("profile-button").addEventListener("click",()=>showScreen("profile-screen"));
   $("save-profile").addEventListener("click",()=>{
     const name=sanitizeName($("account-name").value).slice(0,16);
-    if(name)profile.name=name;
+    if(!name){$("profile-status").textContent="Geçerli ve küfür içermeyen bir oyuncu adı yaz.";return;}
+    profile.name=name;
     $("player-name").value=profile.name;
     saveProfile();
     registerSocialProfile();
@@ -2347,15 +2351,12 @@ function bindInterface() {
   $("fun-mode-toggle").addEventListener("change",()=>{profile.funMode=$("fun-mode-toggle").checked;saveProfile();$("fun-mode-status").textContent=profile.funMode?"AÇIK":"KAPALI";playSound("select");});
   $("fullscreen-btn").addEventListener("click",async()=>{
     try{
-      if(screen.orientation?.lock)await screen.orientation.lock("landscape");
-      if(!window.Capacitor?.isNativePlatform?.()){
-        if(!document.fullscreenElement&&document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();
-        else if(document.fullscreenElement)await document.exitFullscreen();
-      }
-      $("settings-status").textContent="Tam ekran ve yatay görünüm etkin.";
-    }catch{$("settings-status").textContent="Cihaz tam ekran/yatay kilide izin vermiyor; otomatik döndürmeyi aç.";
-    }
+      if(!window.Capacitor?.isNativePlatform?.()&&!document.fullscreenElement)await document.documentElement.requestFullscreen?.({navigationUI:"hide"});
+      if(screen.orientation?.lock)await screen.orientation.lock("landscape").catch(()=>{});
+      $("settings-status").textContent="Tam ekran modu etkin. Çıkmak için ESC veya aynı tuşu kullan.";
+    }catch{$("settings-status").textContent="Tarayıcı tam ekran izni vermedi; uygulamayı tam ekran modunda açmayı dene.";}
   });
+  document.addEventListener("fullscreenchange",()=>document.body.classList.toggle("game-fullscreen",!!document.fullscreenElement));
   bindActions();
   window.addEventListener("keydown",handleKeyDown);
   window.addEventListener("keyup",handleKeyUp);
