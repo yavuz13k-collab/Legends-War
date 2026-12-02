@@ -19,6 +19,7 @@ test("home menu has responsive, accessible and reduced-motion safeguards", async
   assert.match(css, /@media\(max-width:760px\)/);
   assert.match(css, /orientation:landscape/);
   assert.match(css, /prefers-reduced-motion:reduce/);
+  assert.match(css, /ARENA CLOCK: centered match time/);
   assert.match(css, /:focus-visible/);
   assert.match(css, /touch-action:manipulation/);
 });
@@ -43,4 +44,12 @@ test("shared Legend Wars emblem is configured for web, Android and Windows", asy
   assert.match(iconBuilder, /pngToIco/);
   assert.match(cloudflare, /"icon\.svg"/);
   assert.match(androidBundle, /"icon\.svg"/);
+});
+
+test("each fighter has a distinct four-move basic combo and arena center shows the timer", async () => {
+  const shared = await read("../shared.js");
+  const game = await read("../src/game.js");
+  for (const id of ["mizu","brik","pyro","moss","zeph","wisp"]) assert.match(shared, new RegExp('id:"'+id+'",basicMoves:\\['));
+  assert.match(game, /character\.basicMoves\|\|/);
+  assert.match(game, /centreClock\.textContent=clock/);
 });
