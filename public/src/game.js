@@ -1060,7 +1060,14 @@ function onCombatFx(event) {
   if(!target)return;
   const point=screenPoint(target,state.cameraX||0);
   const color=event.action==="heal"?"#8ce3a8":event.action==="shield"?"#9adbe8":event.action==="basic"?"#ffd3a0":event.action==="skill1"?"#7be5f2":event.action==="skill2"?"#ffc07a":event.action==="skill3"?"#c9a1ff":event.action==="skill4"?"#4bdcff":"#f49c86";
-  if(attacker&&event.action!=="shield"&&event.action!=="heal")addAttackTravel(attacker,target,event.action,event.damage||0);
+  if(event.action==="slam"){
+    if(attacker){attacker.slamCharges=Math.max(0,(attacker.slamCharges??2)-1);state.animations[attacker.id]={kind:"slam",until:performance.now()+620};}
+    target.knockedDownUntil=performance.now()+1450;target.headWobbleUntil=performance.now()+1050;target.stunnedUntil=target.knockedDownUntil;
+    state.animations[target.id]={kind:"down",until:target.knockedDownUntil};
+    state.cameraShake=Math.max(state.cameraShake,25);state.hitStopUntil=Math.max(state.hitStopUntil,performance.now()+75);
+    addVfx(point.x,point.y-4,"#53eaff","slam",0);
+  }
+  if(attacker&&event.action!=="shield"&&event.action!=="heal"&&event.action!=="slam")addAttackTravel(attacker,target,event.action,event.damage||0);
   addVfx(point.x,point.y-52,color,event.action,event.damage>0?event.damage:0);
   if(event.damage>0){playSound("hit",getCharacter(target.characterId));playHurtVoice(target);}
   else if(event.action==="heal")playSound("heal");
@@ -1160,7 +1167,7 @@ function formatTime(seconds) {
   return String(Math.floor(value/60)).padStart(2,"0")+":"+String(value%60).padStart(2,"0");
 }
 function applySoloDamage(attacker,target,damage,action) {
-  if(damage<=0||target.hp<=0)return;
+  if(damage<=0||target.hp<=0||performance.now()<(target.knockedDownUntil||0))return;
   let actual=damage;
   if(target.shieldUntil>performance.now())actual*=.35;
   if(target.guard)actual*=.42;
@@ -1183,6 +1190,25 @@ function applySoloDamage(attacker,target,damage,action) {
     if(settings.shake)state.cameraShake=Math.max(state.cameraShake,17);
   }
   playSound("hit",getCharacter(target.characterId));playHurtVoice(target);
+}
+function performGroundSlam(attacker,target) {
+  const now=performance.now();
+  if(!attacker||attacker.slamCharges<=0||attacker.y<0.12||now<(attacker.knockedDownUntil||0))return false;
+  attacker.slamCharges-=1;attacker.y=0;attacker.vy=0;attacker.moving=false;
+  attacker.attackCd=Math.max(attacker.attackCd||0,.5);
+  state.animations[attacker.id]={kind:"slam",until:now+620};
+  const point=screenPoint(attacker,state.cameraX||0);
+  addVfx(point.x,point.y-4,paletteFor(getCharacter(attacker.characterId),attacker.id==="you"?characterSkin(attacker.characterId):"classic").accent,"slam",0);
+  state.cameraShake=Math.max(state.cameraShake,25);state.hitStopUntil=Math.max(state.hitStopUntil,now+75);
+  playSound("hit",getCharacter(attacker.characterId));
+  const distance=Math.hypot(attacker.x-target.x,(attacker.z-target.z)*.85);
+  if(distance<=2.45&&Math.abs(target.y)<1.5&&target.hp>0&&now>=(target.knockedDownUntil||0)){
+    applySoloDamage(attacker,target,95*(attacker.powerScale||1),"slam");
+    target.knockedDownUntil=now+1450;target.headWobbleUntil=now+1050;target.stunnedUntil=target.knockedDownUntil;
+    target.vy=0;target.y=0;target.knockback=(Math.sign(target.x-attacker.x||attacker.facing))*5.5;
+    state.animations[target.id]={kind:"down",until:target.knockedDownUntil};
+  }
+  return true;
 }
 function soloSkill(attacker,target,slot,charged=false) {
   const character=getCharacter(attacker.characterId);
@@ -1238,7 +1264,8 @@ function advanceSuperCharge(player,target,dt) {
   }
 }
 function soloBasic(attacker,target) {
-  if(attacker.attackCd>0||performance.now()<(attacker.stunnedUntil||0))return;
+  const now=performance.now();
+  if(attacker.attackCd>0||now<(attacker.stunnedUntil||0)||now<(attacker.knockedDownUntil||0)||now<(target.knockedDownUntil||0))return;
   attacker.attackCd=.56;
   attacker.attackAnim=.42;
   const sequence=["jab","frontKick","spinKick","runPunch"];
@@ -1301,7 +1328,7 @@ function updateSolo(dt) {
   const move=readMovementInput(state);
   moveFighter(player,dt,move,getCharacter);
   player.guard=state.held.has("guard")||state.keys.has(settings.bindings.guard);
-  if(state.pendingJump&&player.y<=.001)player.vy=6.4;
+  if(state.pendingJump){if(player.y<=.001&&performance.now()>=(player.knockedDownUntil||0))player.vy=6.4;else if(player.y>.12)performGroundSlam(player,bot);}
   if(state.held.has("attack")||state.keys.has(settings.bindings.attack))soloBasic(player,bot);
   if(state.pendingSkill>=0)soloSkill(player,bot,state.pendingSkill);
   if(state.pendingHeal)doHeal(player);
@@ -1311,7 +1338,7 @@ function updateSolo(dt) {
   updateEnemyAI({
     player,bot,dt,state,getCharacter,
     moveFighter:(fighter,delta,vector)=>moveFighter(fighter,delta,vector,getCharacter),
-    doBasic:soloBasic,doSkill:soloSkill,doHeal,advanceSuperCharge
+    doBasic:soloBasic,doSkill:soloSkill,doHeal,doSlam:performGroundSlam,advanceSuperCharge
   });
   updateFunHazards(game.players);
   if(bot.hp<=0){game.end=true;finishMatch(true,"knockout");}
@@ -1366,7 +1393,7 @@ function connectSocket() {
     state.socket.on("match:start",()=>{state.onlineMatchStarting=true;});
     state.socket.on("room:state",(room)=>{
       state.onlineRoom=room;
-      (room.players||[]).forEach((player)=>{player.guard=player.guarding===true;player.shieldUntil=player.shield?performance.now()+130:0;});
+      (room.players||[]).forEach((player)=>{player.guard=player.guarding===true;player.shieldUntil=player.shield?performance.now()+130:0;player.knockedDownUntil=performance.now()+(player.downRemaining||0);player.headWobbleUntil=performance.now()+(player.headWobbleRemaining||0);});
       if(room.status==="playing"&&(state.screen!=="arena-screen"||state.mode!=="online"))startArena("online");
       if(room.status==="waiting"&&state.screen!=="arena-screen")$("online-status").textContent=t("waiting");
       updateHud();
@@ -1783,7 +1810,7 @@ function drawStickman(player,now) {
   state.renderPositions[player.id]={x:player.x,z:player.z};
   const anim=state.animations[player.id];
   const kind=anim&&anim.until>now?anim.kind:"idle";
-  const durations={jab:.34,frontKick:.58,spinKick:.72,runPunch:.48,skill1:.48,skill2:.55,skill3:.55,skill4:1,charge:2,hit:.4};
+  const durations={jab:.34,frontKick:.58,spinKick:.72,runPunch:.48,skill1:.48,skill2:.55,skill3:.55,skill4:1,charge:2,hit:.4,slam:.62,down:1.45};
   const duration=durations[kind]||.5;
   const progress=anim&&anim.until>now?Math.max(0,Math.min(1,1-(anim.until-now)/(duration*1000))):0;
   const pulse=Math.sin(progress*Math.PI);
@@ -1798,14 +1825,16 @@ function drawStickman(player,now) {
   const stunned=performance.now()<(player.stunnedUntil||0);
   const running=motion>.12||kind==="runPunch";
   const run=Math.sin(now*.018+player.x*2)*Math.max(.22,motion);
-  const bob=(player.y||0)*-74+Math.sin(now*.004+(character.voicePitch||90)*.02)*1.7+Math.abs(run)*2.3+(character.flight?Math.sin(now*.004+(player.flightPhase||0))*4:0)+airborne*2;
+  const down=now<(player.knockedDownUntil||0);
+  const headWobble=now<(player.headWobbleUntil||0)?Math.sin(now*.025)*.24:0;
+  const bob=(player.y||0)*-74+(down?8:Math.sin(now*.004+(character.voicePitch||90)*.02)*1.7)+Math.abs(run)*2.3+(character.flight?Math.sin(now*.004+(player.flightPhase||0))*4:0)+airborne*2;
   const kick=kind==="frontKick"||kind==="spinKick";
   const spin=kind==="spinKick"?pulse:0;
   const lean=stunned?.5:kind==="runPunch"?-.22*pulse:kind==="frontKick"?-.08*pulse:kind==="spinKick"?-.18*pulse:kind==="jab"?-.1*pulse:hit?.18+shoulderRoll*.004:(character.flight?player.flightTilt||0:0)+idleCycle*.012+shoulderRoll*.006;
   ctx.save();
   ctx.translate(point.x,point.y+bob);
   ctx.scale(scale*facing,scale);
-  ctx.rotate(lean+(kind==="spinKick"?Math.sin(progress*Math.PI)*.42:0));
+  ctx.rotate(down?Math.PI/2+Math.sin(now*.018)*.045:lean+(kind==="spinKick"?Math.sin(progress*Math.PI)*.42:kind==="slam"?Math.sin(progress*Math.PI*2)*.3:0));
   const stroke=(points,width,fill=color)=>{
     line(points,"#071019",width+7,0);
     line(points,fill,width,settings.performanceMode||settings.graphics==="low"?0:3);
@@ -1886,6 +1915,7 @@ function drawStickman(player,now) {
     ctx.strokeStyle=accent;ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-5,-57);ctx.quadraticCurveTo(-37,-35,-28,-6);ctx.stroke();
   }
   // Larger, clearly separated side-profile helmet, jaw and single glowing eye.
+  ctx.save();ctx.translate(20,-145);ctx.rotate(headWobble);ctx.translate(-20,145);
   ctx.fillStyle="#0b121b";ctx.strokeStyle=accent;ctx.lineWidth=4;ctx.shadowColor=accent;ctx.shadowBlur=settings.performanceMode||settings.graphics==="low"?0:8;
   ctx.beginPath();ctx.moveTo(-10,-145);ctx.quadraticCurveTo(-5,-170,22,-171);ctx.quadraticCurveTo(45,-164,48,-145);ctx.lineTo(44,-132);ctx.lineTo(31,-120);ctx.lineTo(8,-120);ctx.lineTo(-8,-132);ctx.closePath();ctx.fill();ctx.stroke();ctx.shadowBlur=0;
   plate([[-6,-145],[-2,-164],[19,-174],[40,-161],[47,-145],[25,-151],[11,-146]],"#263746");
@@ -1900,6 +1930,7 @@ function drawStickman(player,now) {
   else if(character.shape==="mantis"){stroke([[2,-147],[-13,-164],[-22,-166]],4,accent);stroke([[9,-148],[-2,-166],[8,-177]],3,color);}
   else if(character.shape==="thorn"){plate([[-8,-138],[-24,-155],[-13,-151],[-4,-160],[4,-143]],color);}
   else if(character.shape==="specter"){ctx.globalAlpha=.6;ctx.strokeStyle=accent;ctx.lineWidth=2;ctx.beginPath();ctx.arc(13,-135,24,-2.5,1.7);ctx.stroke();ctx.globalAlpha=1;}
+  ctx.restore();
   // Combat guard stays active even at idle: two clenched fists near chin and throat.
   let leadElbow=[27+shoulderRoll,-112+idleCycle*1.6],leadHand=[29+shoulderRoll*1.4,-126+idleCycle*2.1],rearElbow=[-29-shoulderRoll,-109-idleCycle*1.4],rearHand=[-12-shoulderRoll*1.2,-134-idleCycle*1.8];
   if(running){leadElbow[0]+=run*1.1;leadElbow[1]-=Math.abs(run)*.42;leadHand[0]+=run*1.8;leadHand[1]-=Math.abs(run)*.7;rearElbow[0]-=run;rearElbow[1]+=Math.abs(run)*.35;rearHand[0]-=run*1.6;rearHand[1]+=Math.abs(run)*.6;}
@@ -1914,6 +1945,8 @@ function drawStickman(player,now) {
     leadElbow=[42,-83];leadHand=[65,-70];
   }else if(kind==="skill3"||kind==="skill4"||charging){
     leadElbow=[35,-122-charge*15];leadHand=[23,-148-charge*14];rearElbow=[-32,-121];rearHand=[-26,-145];
+  }else if(kind==="slam"){
+    leadElbow=[34,-78];leadHand=[42,-20];rearElbow=[-24,-75];rearHand=[-35,-18];
   }else if(hit){
     leadElbow=[36,-103];leadHand=[49,-122];rearElbow=[-25,-92];rearHand=[-45,-77];
   }
@@ -1970,6 +2003,14 @@ function drawVfx(dt) {
       fx.x+=fx.vx*dt;fx.y+=fx.vy*dt;fx.vy+=160*dt;
       ctx.fillStyle=fx.color;ctx.shadowColor=fx.color;ctx.shadowBlur=8;
       ctx.beginPath();ctx.arc(fx.x,fx.y,fx.size*(1-progress*.5),0,Math.PI*2);ctx.fill();
+    }else if(fx.type==="slam"){
+      const radius=18+progress*172;
+      ctx.save();ctx.globalAlpha=(1-progress)*.95;ctx.lineCap="round";ctx.strokeStyle="#35dfff";ctx.shadowColor="#22cfff";ctx.shadowBlur=settings.graphics==="low"?0:26;
+      ctx.lineWidth=13*(1-progress*.7);ctx.beginPath();ctx.ellipse(fx.x,fx.y,radius,radius*.38,0,0,Math.PI*2);ctx.stroke();
+      ctx.strokeStyle="#e8ffff";ctx.lineWidth=3.5*(1-progress);ctx.beginPath();ctx.ellipse(fx.x,fx.y,radius*.72,radius*.28,0,0,Math.PI*2);ctx.stroke();
+      const rays=settings.effects==="low"?12:28;
+      for(let n=0;n<rays;n++){const angle=n*Math.PI*2/rays-progress*.3;const inner=radius*.2,outer=radius*(.78+.2*Math.sin(n*2.4));ctx.strokeStyle=n%2?"#55dfff":"#f2ffff";ctx.lineWidth=(n%3===0?6:3)*(1-progress);ctx.beginPath();ctx.moveTo(fx.x+Math.cos(angle)*inner,fx.y+Math.sin(angle)*inner*.42);ctx.lineTo(fx.x+Math.cos(angle)*outer,fx.y+Math.sin(angle)*outer*.42-18);ctx.stroke();}
+      ctx.fillStyle="#dfffff";ctx.globalAlpha=(1-progress)*.65;ctx.beginPath();ctx.arc(fx.x,fx.y,12+progress*28,0,Math.PI*2);ctx.fill();ctx.restore();
     }else if(fx.type==="heal"){
       ctx.strokeStyle=fx.color;ctx.lineWidth=5;ctx.shadowColor=fx.color;ctx.shadowBlur=15;
       ctx.beginPath();ctx.arc(fx.x,fx.y,18+progress*65,0,Math.PI*2);ctx.stroke();
