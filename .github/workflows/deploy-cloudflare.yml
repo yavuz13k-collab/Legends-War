@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - feature/pro-menu-24-7-online
+      - main
 
 concurrency:
   group: cloudflare-deploy-${{ github.ref }}
