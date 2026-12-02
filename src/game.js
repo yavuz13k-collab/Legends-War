@@ -295,6 +295,15 @@ function renderHomeHero() {
   const visual=$("home-hero-visual");
   if(!visual)return;
   setSafeSvg(visual,fighterSvg(character,characterSkin(character.id)));
+  // The menu fighter is a layered SVG puppet: animate separate limbs and armor plates.
+  const fighter=visual.querySelector("svg");
+  if(fighter){
+    fighter.classList.add("lw-home-fighter");
+    fighter.querySelectorAll("path").forEach((part,index)=>{
+      part.classList.add("lw-home-part");
+      part.classList.add("lw-home-part-"+(index+1));
+    });
+  }
   const trophyNode=$("home-selected-trophies");
   if(trophyNode)trophyNode.textContent=String(profile.characterTrophies?.[character.id]||0);
   const map=MAPS.find(m=>m.id===profile.selectedMap)||MAPS[0];
