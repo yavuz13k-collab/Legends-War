@@ -183,6 +183,7 @@
         </div>
       </section>
 
+      <audio id="menu-music-playback" loop preload="none"></audio>
       <section class="screen panel-screen" id="settings-screen">
         <button class="back-btn" data-screen="menu-screen">← <span data-i18n="back">BACK</span></button>
         <div class="panel-card settings-card"><p class="eyebrow">GAME OPTIONS</p><h2 data-i18n="settings">SETTINGS</h2>
@@ -190,7 +191,8 @@
           <label class="setting-row"><span><b data-i18n="graphics">GRAPHICS QUALITY</b><small data-i18n="graphics_desc">Lower settings help older devices</small></span><select id="graphics-select"><option value="low" data-i18n="low">Low</option><option value="medium" selected data-i18n="medium">Medium</option><option value="high" data-i18n="high">High</option></select></label>
           <label class="setting-row"><span><b data-i18n="effects">EFFECT INTENSITY</b><small data-i18n="effects_desc">Keep at least basic hit feedback</small></span><select id="effects-select"><option value="low" data-i18n="low">Low</option><option value="medium" selected data-i18n="medium">Medium</option><option value="high" data-i18n="high">High</option></select></label>
           <label class="setting-row"><span><b data-i18n="sound">SOUND EFFECTS</b><small data-i18n="sound_desc">Original synthesized game sounds</small></span><input type="checkbox" id="sound-toggle" checked></label>
-          <label class="setting-row"><span><b data-i18n="music">AMBIENT MUSIC</b><small data-i18n="music_desc">Quiet generated arena ambience</small></span><input type="checkbox" id="music-toggle"></label>
+          <label class="setting-row"><span><b data-i18n="music">ANA MENÜ MÜZİĞİ</b><small data-i18n="music_desc">Yüklediğin müzik yalnızca ana menüde çalar.</small></span><input type="checkbox" id="music-toggle"></label>
+          <div class="music-upload-panel"><label for="menu-music-file" class="secondary-btn">🎵 MENÜ MÜZİĞİ YÜKLE</label><input id="menu-music-file" type="file" accept="audio/*"><button id="remove-menu-music" type="button" class="copy-btn">MÜZİĞİ KALDIR</button><p id="menu-music-status" class="status-message">Kendi ses dosyanı yükle (15 MB sınırı).</p></div>
           <label class="setting-row"><span><b data-i18n="camera_shake">CAMERA SHAKE</b><small data-i18n="shake_desc">Disable if motion feels uncomfortable</small></span><input type="checkbox" id="shake-toggle" checked></label>
           <div class="control-binding-panel"><b>KLAVYE KONTROLLERİ</b><small>Değiştirmek için bir kontrol düğmesine, sonra yeni tuşa bas.</small><div id="control-bindings" class="control-bindings"></div></div>
           <button id="fullscreen-btn" class="secondary-btn" data-i18n="fullscreen">TOGGLE FULLSCREEN</button>
