@@ -784,3 +784,10 @@ body{
 .room-roster{max-height:190px;overflow:auto;margin-top:12px}
 .room-roster .social-row{padding:7px 10px}
 .room-roster .social-row b{font-size:8px;color:#ffdf87;white-space:nowrap}
+
+/* A lively environment layer for the five original arenas */
+.arena-screen{--arena-bright:#80d9cc}
+.arena-topline,.arena-title small{color:#e6f5c3}
+.canvas-wrap{border-color:#77c7c6;box-shadow:0 18px 52px #071b2e88,0 0 0 2px #ffffff0a}
+.panel-screen .panel-card{border-color:#648f9b}
+.room-roster{background:#0d2234a8;border-radius:12px;padding:7px}
