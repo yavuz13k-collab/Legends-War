@@ -8,7 +8,7 @@ export function selectBotCharacter(characters,selectedId,trophies=0,level=1,rand
   return choices[Math.floor(value*choices.length)]||characters[0];
 }
 
-export function updateEnemyAI({player,bot,dt,state,getCharacter,moveFighter,doBasic,doSkill,doHeal,advanceSuperCharge,now=()=>performance.now(),random=Math.random}) {
+export function updateEnemyAI({player,bot,dt,state,getCharacter,moveFighter,doBasic,doSkill,doHeal,doSlam,advanceSuperCharge,now=()=>performance.now(),random=Math.random}) {
   const dx=player.x-bot.x,dz=player.z-bot.z;
   const absX=Math.abs(dx),absZ=Math.abs(dz);
   const preferredGap=2.15+bot.aiRank*0.45;
