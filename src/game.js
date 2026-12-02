@@ -1026,7 +1026,7 @@ function addVfx(x,y,color,type,damage=0) {
   const count=settings.performanceMode?(touch?2:4):settings.effects==="low"?4:settings.effects==="high"?(touch?10:24):(touch?8:16);
   const limit=settings.performanceMode?48:settings.graphics==="low"?72:settings.graphics==="medium"?120:180;
   const ultimate=type==="skill4";
-  state.vfx.push({x,y,color,type,life:0,maxLife:ultimate?1.42:type.startsWith("skill")?1.02:type==="heavy"?.9:.68,damage});
+  state.vfx.push({x,y,color,type,life:0,maxLife:ultimate?1.42:type==="slam"?1.08:type.startsWith("skill")?1.02:type==="heavy"?.9:.68,damage});
   if(settings.effects!=="low"||settings.performanceMode){
     for(let i=0;i<Math.min(ultimate?12:count, count*(ultimate&&!settings.performanceMode?1.35:1));i++){
       const angle=Math.random()*Math.PI*2;
@@ -1065,10 +1065,11 @@ function onCombatFx(event) {
     target.knockedDownUntil=performance.now()+1450;target.headWobbleUntil=performance.now()+1050;target.stunnedUntil=target.knockedDownUntil;
     state.animations[target.id]={kind:"down",until:target.knockedDownUntil};
     state.cameraShake=Math.max(state.cameraShake,25);state.hitStopUntil=Math.max(state.hitStopUntil,performance.now()+75);
-    addVfx(point.x,point.y-4,"#53eaff","slam",0);
+    const slamPoint=attacker?screenPoint(attacker,state.cameraX||0):point;
+    addVfx(slamPoint.x,slamPoint.y-4,"#53eaff","slam",0);
   }
   if(attacker&&event.action!=="shield"&&event.action!=="heal"&&event.action!=="slam")addAttackTravel(attacker,target,event.action,event.damage||0);
-  addVfx(point.x,point.y-52,color,event.action,event.damage>0?event.damage:0);
+  if(event.action!=="slam")addVfx(point.x,point.y-52,color,event.action,event.damage>0?event.damage:0);
   if(event.damage>0){playSound("hit",getCharacter(target.characterId));playHurtVoice(target);}
   else if(event.action==="heal")playSound("heal");
   if(attacker){
@@ -1108,7 +1109,7 @@ function startArena(mode) {
   $("arena-mode").textContent=mode==="solo"?"TEK OYUNCULU":"ÇEVRİMİÇİ DÜELLO";
   $("arena-map-label").textContent=state.currentMap.name+(profile.funMode?" · EĞLENCE MODU":"");
   $("arena-room").textContent="";
-  $("arena-hint").textContent="A/D hareket · W/S derinlik · SPACE zıpla · J saldırı · Q/E/R/F güçler · C korun · V iyileş";
+  $("arena-hint").textContent="A/D hareket · W/S derinlik · SPACE: zıpla, havadayken tekrar bas: YER YUMRUĞU (2 hak) · J saldırı · Q/E/R/F güçler · C korun · V iyileş";
   updateSkillButtons();showScreen("arena-screen");
   if(mode==="solo"){
     const botCharacter=selectBotCharacter(CHARACTERS,profile.selected,profile.trophies,profile.level);
@@ -1161,6 +1162,7 @@ function updateHud() {
   const cooldowns=mine.cooldowns||[0,0,0,0];
   cooldowns.forEach((value,index)=>{const node=$("cooldown-"+index);node.style.transform="scaleY("+Math.min(1,Math.max(0,value/(char.skills[index].cooldown||1)))+")";});
   $("heal-count").textContent=mine.healCharges??3;
+  const slamLabel=$("slam-charge-count");if(slamLabel)slamLabel.textContent=(mine.slamCharges??2)+" SLAMS";
 }
 function formatTime(seconds) {
   const value=Math.max(0,Math.ceil(seconds));
