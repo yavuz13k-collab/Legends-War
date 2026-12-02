@@ -81,3 +81,14 @@ test("six fighters use six distinct visual silhouettes", async () => {
   const shapes = [...shared.matchAll(/shape:"([^"]+)"/g)].map(match => match[1]);
   assert.ok(new Set(shapes).size >= 6, "Fighter silhouettes should not all share one shape");
 });
+
+
+test("landscape phone menu keeps fighter, shop, player HUD and match actions in separate zones", async () => {
+  const css = await read("../style.css");
+  assert.match(css, /LANDSCAPE PHONE MENU FIX: stable zones for a sideways handset/);
+  assert.match(css, /@media\s*\(orientation:landscape\) and \(max-height:620px\)/);
+  assert.match(css, /home-play-row\{[\s\S]*?grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
+  assert.match(css, /lw-home-profile\{[\s\S]*?max-width:calc\(100% - 180px\)/);
+  assert.match(css, /main-content\{[\s\S]*?overflow:hidden;display:flex;flex-direction:column/);
+  assert.match(css, /max-width:720px/);
+});
