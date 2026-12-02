@@ -53,11 +53,4 @@ if(colors.includes('name="ic_launcher_background"'))colors=colors.replace(/<colo
 else colors=colors.replace("</resources>",'<color name="ic_launcher_background">#08182D</color></resources>');
 await writeFile(colorsPath,colors,"utf8");
 
-const iconPng=await readFile(path.resolve("icons/icon-512.png"));
-for(const density of ["mdpi","hdpi","xhdpi","xxhdpi","xxxhdpi"]){
- const folder=path.join(res,`mipmap-${density}`);
- await mkdir(folder,{recursive:true});
- await writeFile(path.join(folder,"ic_launcher.png"),iconPng);
- await writeFile(path.join(folder,"ic_launcher_round.png"),iconPng);
-}
-console.log("Legend Wars adaptive and legacy launcher icons generated.");
+console.log("Legend Wars adaptive launcher icon generated.");
