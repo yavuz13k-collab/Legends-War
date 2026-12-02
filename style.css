@@ -1620,3 +1620,45 @@ html,body{width:100%;min-height:100%;overscroll-behavior:none}
 /* Aerial ground-slam charge counter */
 .slam-charge-count{display:block;font-style:normal;font-size:clamp(8px,1.15vw,10px);font-weight:1000;letter-spacing:.04em;color:#8ef4ff;text-shadow:0 1px 5px #06111d;line-height:1;margin-top:1px;pointer-events:none}
 .jump-btn{overflow:visible}
+
+/* HOME MENU V5 QUALITY GUARD — readable, responsive and touch-safe */
+#app-root #menu-screen .lw-home-controls button:focus-visible,
+#app-root #menu-screen .home-play-row button:focus-visible,
+#app-root #menu-screen .lw-home-profile button:focus-visible{outline:3px solid #fff;outline-offset:3px;filter:brightness(1.12)}
+#app-root #menu-screen .home-play-row button:active,
+#app-root #menu-screen .lw-home-controls button:active{transform:translateY(3px);filter:brightness(.98)}
+#app-root #menu-screen .home-hero-display{isolation:isolate}
+#app-root #menu-screen .home-hero-visual{pointer-events:none}
+#app-root #menu-screen .lw-home-controls,
+#app-root #menu-screen .home-play-row,
+#app-root #menu-screen .lw-home-profile{pointer-events:auto}
+#app-root #menu-screen .lw-home-controls button,
+#app-root #menu-screen .home-play-row button,
+#app-root #menu-screen .lw-home-profile button{touch-action:manipulation}
+@media(max-width:760px) and (orientation:portrait) and (max-height:700px){
+ #app-root #menu-screen .home-main-stage{padding:52px 8px 96px;gap:4px}
+ #app-root #menu-screen .home-hero-visual svg{height:min(39vh,275px);max-width:76vw}
+ #app-root #menu-screen .hero-halo{width:min(49vw,255px)}
+ #app-root #menu-screen .home-play-row button{min-height:47px}
+ #app-root #menu-screen .lw-home-profile{min-height:46px}
+}
+@media(max-width:420px) and (orientation:portrait){
+ #app-root #menu-screen .lw-home-controls{left:7px;right:7px;gap:6px}
+ #app-root #menu-screen .lw-home-controls button{min-height:42px;padding:5px 7px;gap:6px}
+ #app-root #menu-screen .lw-control-icon{width:27px;height:27px;flex-basis:27px}
+ #app-root #menu-screen .lw-control-copy b{font-size:9px}
+ #app-root #menu-screen .home-main-stage{padding-left:7px;padding-right:7px}
+ #app-root #menu-screen .home-play-row{gap:6px}
+ #app-root #menu-screen .home-play-row button{min-height:49px;padding:5px 6px}
+ #app-root #menu-screen .lw-button-copy strong{font-size:8px;letter-spacing:0}
+ #app-root #menu-screen .lw-home-profile{grid-template-columns:1.08fr .58fr .9fr .72fr;gap:3px;padding-left:5px;padding-right:5px}
+ #app-root #menu-screen .lw-home-coins{gap:4px;font-size:8px}
+}
+@media(prefers-reduced-motion:reduce){
+ #app-root #menu-screen .home-hero-visual,
+ #app-root #menu-screen .lw-home-fighter,
+ #app-root #menu-screen .lw-home-fighter *,
+ #app-root #menu-screen .hero-halo,
+ #app-root #menu-screen .hero-floor,
+ #app-root #menu-screen .lw-hero-sparks i{animation:none!important;transition:none!important}
+}
