@@ -1662,3 +1662,79 @@ html,body{width:100%;min-height:100%;overscroll-behavior:none}
  #app-root #menu-screen .hero-floor,
  #app-root #menu-screen .lw-hero-sparks i{animation:none!important;transition:none!important}
 }
+
+
+/* HOME MENU V6 — centered fighter, fixed side rails, bottom match controls */
+#app-root #menu-screen.active{position:relative;display:block;height:100%;min-height:0;max-height:100%;overflow:hidden}
+#app-root #menu-screen .home-dashboard{position:absolute;inset:0;height:100%;min-height:0}
+#app-root #menu-screen .home-main-stage{position:absolute;inset:0;width:100%;height:100%;padding:58px 164px 92px;display:block}
+#app-root #menu-screen .home-hero-display{position:absolute;inset:0;width:100%;height:100%;max-height:none;min-height:0;margin:0}
+#app-root #menu-screen .hero-backdrop{position:absolute;inset:0}
+#app-root #menu-screen .hero-halo{left:50%;top:47%;width:min(43vh,390px);transform:translate(-50%,-50%)}
+#app-root #menu-screen .hero-floor{left:34%;right:34%;bottom:9%;height:13%}
+#app-root #menu-screen .home-hero-visual{inset:7% 0 7%;align-items:center;justify-content:center}
+#app-root #menu-screen .home-hero-visual svg{height:min(59vh,470px);max-height:100%;max-width:min(43vw,520px)}
+#app-root #menu-screen .lw-hero-nameplate{left:50%;bottom:7%;transform:translateX(-50%);min-width:145px;align-items:center;text-align:center}
+#app-root #menu-screen .home-hero-trophy{display:none}
+#app-root #menu-screen .lw-home-controls{position:absolute;z-index:22;inset:50% 12px auto;transform:translateY(-50%);display:flex;align-items:center;justify-content:space-between;gap:0;pointer-events:none}
+#app-root #menu-screen .lw-home-controls button{width:146px;min-width:0;min-height:62px;pointer-events:auto}
+#app-root #menu-screen .lw-home-controls .lw-fighter-select{margin-right:auto}
+#app-root #menu-screen .lw-home-controls .lw-shop-open{margin-left:auto}
+#app-root #menu-screen .home-play-row{position:absolute;z-index:24;left:50%;bottom:12px;transform:translateX(-50%);width:min(760px,calc(100% - 28px));display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+#app-root #menu-screen .home-play-row button{min-height:58px}
+#app-root #menu-screen .lw-home-profile{position:absolute;z-index:26;top:7px;right:66px;bottom:auto;left:auto;transform:none;width:auto;max-width:calc(100% - 150px);min-height:42px;margin:0;padding:4px 8px;display:flex;align-items:center;gap:12px;border-radius:12px}
+#app-root #menu-screen .lw-home-profile #lw-profile-open{max-width:145px}
+#app-root #menu-screen .lw-home-profile #profile-avatar{width:29px;height:29px;flex-basis:29px}
+#app-root #menu-screen .lw-home-profile .lw-home-level{width:108px;flex:0 1 108px}
+#app-root #menu-screen .lw-home-profile .lw-home-coins{gap:8px;font-size:9px}
+#app-root #menu-screen .lw-home-profile .lw-currency svg{width:15px;height:15px}
+#app-root #menu-screen .lw-home-profile button{white-space:nowrap}
+@media(max-width:760px){
+ #app-root #menu-screen .home-main-stage{padding:48px 78px 83px}
+ #app-root #menu-screen .home-hero-visual{inset:8% 0 8%}
+ #app-root #menu-screen .home-hero-visual svg{height:min(52vh,390px);max-width:52vw}
+ #app-root #menu-screen .hero-halo{width:min(43vh,270px)}
+ #app-root #menu-screen .lw-home-controls{inset:50% 5px auto}
+ #app-root #menu-screen .lw-home-controls button{width:68px;min-height:58px;padding:6px 5px;justify-content:center;gap:0;border-radius:12px}
+ #app-root #menu-screen .lw-control-icon{width:31px;height:31px;flex-basis:31px}
+ #app-root #menu-screen .lw-control-copy{display:none}
+ #app-root #menu-screen .lw-control-arrow{display:none}
+ #app-root #menu-screen .home-play-row{bottom:8px;width:calc(100% - 14px);gap:6px}
+ #app-root #menu-screen .home-play-row button{min-height:48px;padding:5px 6px;gap:5px;border-radius:10px}
+ #app-root #menu-screen .lw-menu-button-icon{width:27px;height:27px;flex-basis:27px}
+ #app-root #menu-screen .lw-menu-button-icon svg{width:17px;height:17px}
+ #app-root #menu-screen .lw-button-copy strong{font-size:8px;letter-spacing:0;white-space:normal}
+ #app-root #menu-screen .lw-button-copy small{display:none}
+ #app-root #menu-screen .lw-button-arrow{display:none}
+ #app-root #menu-screen .lw-hero-nameplate{bottom:5%;min-width:110px;padding:6px 9px}
+ #app-root #menu-screen .lw-hero-nameplate b{font-size:17px}
+ #app-root #menu-screen .lw-home-profile{top:5px;right:48px;max-width:calc(100% - 105px);min-height:34px;padding:3px 5px;gap:6px}
+ #app-root #menu-screen .lw-home-profile #lw-profile-open{max-width:90px}
+ #app-root #menu-screen .lw-home-profile #profile-avatar{width:25px;height:25px;flex-basis:25px;font-size:14px}
+ #app-root #menu-screen .lw-profile-copy small{display:none}
+ #app-root #menu-screen .lw-profile-copy b{font-size:8px}
+ #app-root #menu-screen .lw-home-trophies{gap:3px!important}
+ #app-root #menu-screen .lw-home-trophies svg{width:15px;height:15px}
+ #app-root #menu-screen .lw-home-trophies b{font-size:9px}
+ #app-root #menu-screen .lw-home-level{display:none}
+ #app-root #menu-screen .lw-home-coins{gap:4px;font-size:8px}
+}
+@media(max-width:390px) and (orientation:portrait){
+ #app-root #menu-screen .home-main-stage{padding-left:69px;padding-right:69px}
+ #app-root #menu-screen .lw-home-controls button{width:60px;min-height:52px}
+ #app-root #menu-screen .home-hero-visual svg{max-width:56vw;height:min(47vh,330px)}
+ #app-root #menu-screen .home-play-row button{min-height:44px;padding:4px 3px}
+ #app-root #menu-screen .lw-menu-button-icon{display:none}
+ #app-root #menu-screen .lw-button-copy{text-align:center}
+}
+@media(orientation:landscape) and (max-height:560px){
+ #app-root #menu-screen .home-main-stage{padding:42px 154px 65px}
+ #app-root #menu-screen .home-hero-visual svg{height:min(65vh,235px);max-width:38vw}
+ #app-root #menu-screen .hero-halo{width:min(48vh,205px)}
+ #app-root #menu-screen .lw-home-controls{inset:50% 8px auto}
+ #app-root #menu-screen .lw-home-controls button{width:132px;min-height:43px}
+ #app-root #menu-screen .home-play-row{bottom:5px;width:min(650px,calc(100% - 260px));gap:6px}
+ #app-root #menu-screen .home-play-row button{min-height:39px;padding:4px 7px}
+ #app-root #menu-screen .lw-home-profile{top:3px;right:55px;min-height:31px}
+ #app-root #menu-screen .lw-home-profile .lw-home-level{display:none}
+}
