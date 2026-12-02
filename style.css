@@ -1744,3 +1744,9 @@ html,body{width:100%;min-height:100%;overscroll-behavior:none}
 #arena-screen .arena-hud{position:relative}
 #arena-screen .arena-hud .versus{min-width:72px;min-height:38px;display:grid;place-items:center;border:1px solid #d8b36c;border-radius:10px;background:linear-gradient(145deg,#33243b,#15111c);color:#ffe2a4;font:900 19px/1 Arial,sans-serif;letter-spacing:1.5px;text-shadow:0 0 12px #f0bd72;box-shadow:0 4px 18px #0007}
 @media(max-width:760px){#arena-screen .arena-hud .versus{min-width:54px;min-height:29px;font-size:14px;border-radius:7px}}
+
+/* Smooth rendering: keep visual transitions consistent across frame rates. */
+#arena-screen canvas{transform:translateZ(0);backface-visibility:hidden}
+#arena-screen .fighter-hud .health-fill{transition:width .18s cubic-bezier(.22,.72,.28,1)}
+#arena-screen .action-btn{transition:transform .12s cubic-bezier(.2,.8,.25,1),filter .16s ease,box-shadow .16s ease}
+#arena-screen .action-btn:active{transform:scale(.94)}
