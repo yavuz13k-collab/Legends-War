@@ -1803,20 +1803,31 @@ function drawCharacterFace(character,color,accent,now) {
   ctx.restore();
 }
 
-function drawStickman(player,now) {
+function drawStickman(player,now,dt=1/60) {
   const character=getCharacter(player.characterId);
   const isLocal=player.id==="you"||player.id===state.socket?.id;
   const {color,accent}=paletteFor(character,isLocal?characterSkin(character.id):"classic");
-  const point=screenPoint(player,state.cameraX||0),scale=point.scale;
+  const frameDt=Math.max(1/120,Math.min(.06,dt||1/60));
   const previous=state.renderPositions[player.id];
-  const dx=previous?player.x-previous.x:0,dz=previous?player.z-previous.z:0;
-  const motion=Math.min(1,Math.hypot(dx,dz)*23);
-  state.renderPositions[player.id]={x:player.x,z:player.z};
+  const blend=1-Math.exp(-frameDt*22);
+  const renderState=previous||{x:player.x,z:player.z,y:player.y||0,sourceX:player.x,sourceZ:player.z,motion:0};
+  const dx=player.x-(renderState.sourceX??player.x),dz=player.z-(renderState.sourceZ??player.z);
+  const targetMotion=Math.min(1,Math.hypot(dx,dz)/frameDt/5.2);
+  renderState.x+=(player.x-renderState.x)*blend;
+  renderState.z+=(player.z-renderState.z)*blend;
+  renderState.y+=((player.y||0)-renderState.y)*(1-Math.exp(-frameDt*25));
+  renderState.motion+=(targetMotion-renderState.motion)*(1-Math.exp(-frameDt*12));
+  renderState.sourceX=player.x;renderState.sourceZ=player.z;
+  state.renderPositions[player.id]=renderState;
+  const renderPlayer={...player,x:renderState.x,z:renderState.z,y:renderState.y};
+  const point=screenPoint(renderPlayer,state.cameraX||0),scale=point.scale;
+  const motion=renderState.motion;
   const anim=state.animations[player.id];
   const kind=anim&&anim.until>now?anim.kind:"idle";
   const durations={jab:.34,frontKick:.58,spinKick:.72,runPunch:.48,waterWhip:.62,wavePunch:.54,hammer:.76,stonePunch:.65,claw:.42,flameRush:.56,rootSwipe:.59,thornPunch:.66,airSlash:.48,windKick:.62,phaseStrike:.5,ghostClaw:.61,skill1:.48,skill2:.55,skill3:.55,skill4:1,charge:2,hit:.4,slam:.62,down:1.45};
   const duration=durations[kind]||.5;
-  const progress=anim&&anim.until>now?Math.max(0,Math.min(1,1-(anim.until-now)/(duration*1000))):0;
+  const rawProgress=anim&&anim.until>now?Math.max(0,Math.min(1,1-(anim.until-now)/(duration*1000))):0;
+  const progress=rawProgress*rawProgress*(3-2*rawProgress);
   const pulse=Math.sin(progress*Math.PI);
   const breath=Math.sin(now*.003+(character.voicePitch||100)*.04);
   const idleCycle=Math.sin(now*.0028+(character.voicePitch||90)*.03);
@@ -2136,7 +2147,7 @@ function drawVfx(dt) {
 function renderGame(dt) {
   const players=getRenderedPlayers();
   const centre=players.length===2?(players[0].x+players[1].x)/2:0;
-  state.cameraX+=(centre-state.cameraX)*.08;
+  state.cameraX+=(centre-state.cameraX)*(1-Math.exp(-Math.max(1/120,dt)*8.5));
   let shakeX=0,shakeY=0;
   if(settings.shake&&state.cameraShake>.1){
     shakeX=(Math.random()-.5)*state.cameraShake;shakeY=(Math.random()-.5)*state.cameraShake;
@@ -2145,7 +2156,7 @@ function renderGame(dt) {
   ctx.save();ctx.translate(shakeX,shakeY);
   drawArenaMap(performance.now());
   drawFunHazards();
-  [...players].sort((a,b)=>(a.z||0)-(b.z||0)).forEach(player=>drawStickman(player,performance.now()));
+  [...players].sort((a,b)=>(a.z||0)-(b.z||0)).forEach(player=>drawStickman(player,performance.now(),dt));
   drawEmoteBubbles();
   drawVfx(dt);
   if(state.mode==="online"&&state.onlineRoom?.status==="waiting"){
