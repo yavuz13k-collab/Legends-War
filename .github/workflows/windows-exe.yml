@@ -13,6 +13,9 @@ on:
       - "download.html"
       - "download.js"
       - "promo-preview.svg"
+      - "icon.svg"
+      - "icons/**"
+      - "build/icon.ico"
       - "scripts/harden-android.mjs"
       - "package.json"
       - ".github/workflows/windows-exe.yml"
@@ -42,7 +45,7 @@ jobs:
       - name: Install desktop packaging tools
         run: npm install --no-save electron@latest electron-builder@latest
       - name: Package portable Windows EXE
-        run: npx electron-builder --win portable --x64 --config.directories.output=dist-win --config.extraMetadata.main=electron/main.cjs
+        run: npx electron-builder --win portable --x64 --config.directories.output=dist-win --config.extraMetadata.main=electron/main.cjs --config.win.icon=build/icon.ico
       - name: Upload Windows EXE
         uses: actions/upload-artifact@v5
         with:
