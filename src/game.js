@@ -1894,7 +1894,12 @@ function drawStickman(player,now,dt=1/60) {
   }
   // Bent combat legs: back heel grounded, lead knee ready to spring.
   const legSwing=running?run*13:Math.sin(now*.003)*1.4;
-  if(kind==="frontKick"){
+  const slamKneel=kind==="slam"?Math.max(0,Math.min(1,(progress-.68)/.32)):0;
+  if(slamKneel>.02){
+    stroke([[-5,-57],[-20,-36],[-30,-5]],10,"#263543");
+    stroke([[5,-57],[22,-35],[30,-5]],11,color);
+    stroke([[-30,-5],[-14,-3],[0,-5]],9,"#192736");
+  }else if(kind==="frontKick"){
     const k=pulse;
     stroke([[-5,-57],[-17,-31],[-24,0]],10,"#263543");
     stroke([[5,-57],[20+48*k,-48-22*k],[46+78*k,-60-28*k]],11,color);
@@ -1986,6 +1991,13 @@ function drawStickman(player,now,dt=1/60) {
     rearHand=[-37-28*strike,-127+52*strike+25*kneel];
   }else if(hit){
     leadElbow=[36,-103];leadHand=[49,-122];rearElbow=[-25,-92];rearHand=[-45,-77];
+  }
+  // Her varyant iki kolu farklı açı ve mesafede oynatır; animasyonun tamamında rastgelelik sabit kalır.
+  if(kind!=="slam"&&kind!=="down"){
+    leadElbow[0]+=Math.sin(seed*.41)*5*pulse;leadElbow[1]+=Math.cos(seed*.53)*4*pulse;
+    leadHand[0]+=Math.sin(seed*.67)*10*pulse;leadHand[1]+=Math.cos(seed*.79)*7*pulse;
+    rearElbow[0]+=Math.cos(seed*.37)*7*pulse;rearElbow[1]+=Math.sin(seed*.61)*5*pulse;
+    rearHand[0]+=Math.cos(seed*.83)*12*pulse;rearHand[1]+=Math.sin(seed*.91)*8*pulse;
   }
   stroke([[10,-103],leadElbow,leadHand],10,color);
   stroke([[-10,-103],rearElbow,rearHand],9,"#344757");
