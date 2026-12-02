@@ -74,7 +74,7 @@ test("splash intro animates every letter of EĞLENCESİNE :D", async () => {
   assert.equal((html.match(/class="intro-letter"/g)||[]).length,13);
   assert.match(css, /SPLASH INTRO TEXT FIX/);
   assert.match(css, /intro-letter-arrive/);
-  assert.match(css, /--delay:/);
+  assert.match(html, /style="--delay:/);
   assert.match(css, /@media\(max-width:390px\)/);
 });
 
