@@ -32,6 +32,8 @@ jobs:
           node-version: 22
       - name: Install game dependencies
         run: npm install
+      - name: Verify game and branding
+        run: npm run check && npm test
       - name: Configure online server endpoint
         shell: pwsh
         env:
