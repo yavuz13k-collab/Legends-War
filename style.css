@@ -1750,3 +1750,21 @@ html,body{width:100%;min-height:100%;overscroll-behavior:none}
 #arena-screen .fighter-hud .health-fill{transition:width .18s cubic-bezier(.22,.72,.28,1)}
 #arena-screen .action-btn{transition:transform .12s cubic-bezier(.2,.8,.25,1),filter .16s ease,box-shadow .16s ease}
 #arena-screen .action-btn:active{transform:scale(.94)}
+
+/* SPLASH INTRO TEXT FIX: keep EĞLENCESİNE intact and centered on narrow screens. */
+#splash-screen .splash-intro{
+  left:50%;right:auto;width:min(100%,760px);max-width:100%;
+  box-sizing:border-box;padding-inline:12px;gap:clamp(5px,1.6vw,16px);
+  overflow:visible;white-space:nowrap;justify-content:center;
+}
+#splash-screen .intro-word{flex:0 1 auto;min-width:0;line-height:1.08;letter-spacing:0}
+#splash-screen .intro-word-main{
+  font-family:Arial,sans-serif;font-size:clamp(22px,6.2vw,56px);
+  font-weight:1000;letter-spacing:clamp(0px,.12vw,1px);
+}
+#splash-screen .intro-word-smile{flex:0 0 auto;font-size:clamp(23px,5.2vw,46px)}
+@media(max-width:390px){
+  #splash-screen .splash-intro{gap:5px;padding-inline:8px}
+  #splash-screen .intro-word-main{font-size:clamp(20px,6.1vw,25px)}
+  #splash-screen .intro-word-smile{font-size:23px}
+}
