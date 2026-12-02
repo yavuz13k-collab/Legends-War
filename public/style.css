@@ -1580,3 +1580,38 @@ html,body{width:100%;min-height:100%;overscroll-behavior:none}
   #app-root #menu-screen .hero-halo,
   #app-root #menu-screen .lw-hero-sparks i{animation:none!important}
 }
+
+
+/* HOME FIGHTER ANIMATION PASS — lively 2.5D idle performance */
+#app-root #menu-screen .home-hero-visual{animation:lw-hero-bob 2.8s cubic-bezier(.45,0,.55,1) infinite;transform-origin:50% 88%;will-change:transform}
+#app-root #menu-screen .lw-home-fighter{overflow:visible;animation:lw-fighter-breath 2.65s ease-in-out infinite;filter:drop-shadow(0 8px 8px #06111d55)}
+#app-root #menu-screen .lw-home-fighter .lw-puppet-shadow{animation:lw-shadow-pulse 2.1s ease-in-out infinite}
+#app-root #menu-screen .lw-home-fighter .lw-puppet-leg-back{animation:lw-leg-step-back 1.42s cubic-bezier(.45,0,.55,1) infinite}
+#app-root #menu-screen .lw-home-fighter .lw-puppet-leg-front{animation:lw-leg-step-front 1.42s cubic-bezier(.45,0,.55,1) infinite}
+#app-root #menu-screen .lw-home-fighter .lw-puppet-arm-back{animation:lw-arm-ready-back 1.72s ease-in-out infinite}
+#app-root #menu-screen .lw-home-fighter .lw-puppet-arm-front{animation:lw-arm-ready-front 1.72s ease-in-out infinite}
+#app-root #menu-screen .lw-home-fighter .lw-puppet-torso{animation:lw-armor-breathe 2.3s ease-in-out infinite}
+#app-root #menu-screen .lw-home-fighter .lw-puppet-head{animation:lw-head-look 3.1s ease-in-out infinite}
+#app-root #menu-screen .lw-home-fighter .lw-puppet-crest{animation:lw-crest-spring 1.55s cubic-bezier(.4,0,.2,1) infinite}
+#app-root #menu-screen .lw-home-fighter .lw-puppet-arm-front{transform-origin:78% 20%}
+#app-root #menu-screen .lw-home-fighter .lw-puppet-arm-back{transform-origin:72% 18%}
+#app-root #menu-screen .lw-home-fighter .lw-puppet-leg-front{transform-origin:35% 16%}
+#app-root #menu-screen .lw-home-fighter .lw-puppet-leg-back{transform-origin:78% 15%}
+#app-root #menu-screen .lw-home-fighter .lw-puppet-torso{transform-origin:50% 82%}
+#app-root #menu-screen .lw-home-fighter .lw-puppet-head{transform-origin:70% 90%}
+#app-root #menu-screen .lw-home-fighter .lw-puppet-crest{transform-origin:52% 85%}
+#app-root #menu-screen .lw-home-fighter .lw-puppet-arm-front path:last-child{animation:lw-gauntlet-glint 2.4s ease-in-out infinite}
+#app-root #menu-screen .lw-home-fighter .lw-puppet-torso path:nth-child(3){animation:lw-core-glow 2.2s ease-in-out infinite}
+@keyframes lw-hero-bob{0%,100%{transform:translateY(2px) rotate(-.5deg)}28%{transform:translateY(-5px) rotate(.8deg)}54%{transform:translateY(-10px) rotate(-.6deg)}78%{transform:translateY(-3px) rotate(.4deg)}}
+@keyframes lw-fighter-breath{0%,100%{transform:scale(1,1) translateY(0)}42%{transform:scale(1.018,.985) translateY(-1px)}70%{transform:scale(.99,1.012) translateY(1px)}}
+@keyframes lw-leg-step-back{0%,100%{transform:rotate(2deg) translate(0,0)}25%{transform:rotate(-8deg) translate(-2px,-3px)}52%{transform:rotate(3deg) translate(1px,1px)}76%{transform:rotate(-3deg) translate(0,-1px)}}
+@keyframes lw-leg-step-front{0%,100%{transform:rotate(-2deg) translate(0,0)}25%{transform:rotate(7deg) translate(2px,2px)}52%{transform:rotate(-4deg) translate(-1px,-2px)}76%{transform:rotate(3deg) translate(1px,0)}}
+@keyframes lw-arm-ready-back{0%,100%{transform:rotate(-3deg) translateY(0)}30%{transform:rotate(6deg) translateY(-2px)}58%{transform:rotate(-7deg) translateY(1px)}82%{transform:rotate(2deg)}}
+@keyframes lw-arm-ready-front{0%,100%{transform:rotate(3deg) translateY(0)}24%{transform:rotate(-8deg) translateY(-2px)}51%{transform:rotate(5deg) translateY(1px)}76%{transform:rotate(-4deg)}}
+@keyframes lw-armor-breathe{0%,100%{transform:rotate(-1deg) translateY(0) scale(1)}35%{transform:rotate(1.5deg) translateY(-2px) scale(1.015,1)}68%{transform:rotate(-1.3deg) translateY(1px) scale(.995,1.01)}}
+@keyframes lw-head-look{0%,100%{transform:rotate(0) translateY(0)}18%{transform:rotate(-3deg) translateY(-1px)}34%{transform:rotate(2deg)}62%{transform:rotate(1deg) translateY(-2px)}78%{transform:rotate(-1deg)}}
+@keyframes lw-crest-spring{0%,100%{transform:rotate(0) translateY(0)}24%{transform:rotate(6deg) translateY(-2px)}48%{transform:rotate(-4deg) translateY(1px)}72%{transform:rotate(3deg) translateY(-1px)}}
+@keyframes lw-gauntlet-glint{0%,100%{opacity:.72}48%{opacity:1;filter:brightness(1.8)}}
+@keyframes lw-core-glow{0%,100%{opacity:.85}50%{opacity:1;filter:brightness(1.45)}}
+@media(orientation:landscape) and (max-height:560px){#app-root #menu-screen .home-hero-visual{animation-duration:3.3s}}
+@media(prefers-reduced-motion:reduce){#app-root #menu-screen .home-hero-visual,#app-root #menu-screen .lw-home-fighter,#app-root #menu-screen .lw-home-fighter *{animation:none!important;transition:none!important}}
