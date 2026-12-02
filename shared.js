@@ -3,7 +3,7 @@ export const HEAL_CHARGES = 3;
 
 export const CHARACTERS = [
   {
-    id:"mizu",name:"NORMAL BÖCEK",rarity:"Başlangıç",unlockTrophies:0,hp:1420,damage:11,speed:3.7,color:"#e5a34b",accent:"#ffe0a3",shape:"beetle",voicePitch:118,flight:false,
+    id:"mizu",name:"NORMAL BÖCEK",rarity:"Başlangıç",unlockTrophies:0,hp:1420,damage:11,speed:3.7,color:"#e5a34b",accent:"#ffe0a3",shape:"roach",voicePitch:118,flight:false,
     voiceLines:["Ben bu mutfağın en hızlısıyım!","Vızır vızır geliyorum!","Kabuk sağlam, moral daha sağlam!","Beni yakalayamazsın!","Hadi bakalım!"],superShout:"BÖCEK GÜCÜ!",
     role:"Dengeli",description:"Klasik, çevik ve her mücadeleye hazır başlangıç böceği.",
     skills:[
@@ -14,7 +14,7 @@ export const CHARACTERS = [
     ]
   },
   {
-    id:"brik",name:"DİVA",rarity:"Süper Ender",unlockTrophies:250,hp:1380,damage:10,speed:3.8,color:"#ed72b9",accent:"#ffe0f2",shape:"specter",voicePitch:150,flight:false,
+    id:"brik",name:"DİVA",rarity:"Süper Ender",unlockTrophies:250,hp:1380,damage:10,speed:3.8,color:"#ed72b9",accent:"#ffe0f2",shape:"diva",voicePitch:150,flight:false,
     voiceLines:["Sahne benim!","Işığı açın, Diva geliyor!","Bu tarzı kimse geçemez!","Harika görünüyorum!","Alkışları duyamıyorum!"],superShout:"DİVA SAHNEDE!",
     role:"Gösteri Yıldızı",description:"Parlak kanatları ve yıldız aksesuarıyla arenanın en gösterişli böceği.",
     skills:[
@@ -25,7 +25,7 @@ export const CHARACTERS = [
     ]
   },
   {
-    id:"pyro",name:"MİVA",rarity:"Ender",unlockTrophies:600,hp:1290,damage:14,speed:3.55,color:"#ff754e",accent:"#ffd28b",shape:"cinder",voicePitch:145,flight:false,
+    id:"pyro",name:"MİVA",rarity:"Ender",unlockTrophies:600,hp:1290,damage:14,speed:3.55,color:"#ff754e",accent:"#ffd28b",shape:"miva",voicePitch:145,flight:false,
     voiceLines:["Miva geldi, yol ver!","Kıpır kıpır enerji!","Şimdi parlayacağım!","Beni durduramazsın!","Hızımı yakala!"],superShout:"MİVA ZAMANI!",
     role:"Enerjik",description:"Turuncu kabuğu ve kıvılcım desenleriyle hızlı bir arena böceği.",
     skills:[
@@ -36,7 +36,7 @@ export const CHARACTERS = [
     ]
   },
   {
-    id:"moss",name:"MUZO",rarity:"Süper Ender",unlockTrophies:1000,hp:1580,damage:10,speed:2.95,color:"#79c879",accent:"#d1f3a1",shape:"thorn",voicePitch:96,flight:false,
+    id:"moss",name:"MUZO",rarity:"Süper Ender",unlockTrophies:1000,hp:1580,damage:9,speed:2.95,color:"#79c879",accent:"#d1f3a1",shape:"muzo",voicePitch:96,flight:false,
     voiceLines:["Muzo burada!","Yaprakların arasından geldim!","Kabuk sağlamdır!","Beni geçmek kolay değil!","Hadi biraz eğlenelim!"],superShout:"MUZO GÜMBÜRTÜSÜ!",
     role:"Dayanıklı",description:"Kalın yeşil kabuğu ve yaprak desenleriyle sağlam bir takım arkadaşı.",
     skills:[
@@ -47,7 +47,7 @@ export const CHARACTERS = [
     ]
   },
   {
-    id:"zeph",name:"ŞAKİR",rarity:"Ender",unlockTrophies:1600,hp:1180,damage:12,speed:4.25,color:"#e8c65c",accent:"#fff0ad",shape:"mantis",voicePitch:172,flight:true,
+    id:"zeph",name:"ŞAKİR",rarity:"Ender",unlockTrophies:1600,hp:1180,damage:12,speed:4.25,color:"#e8c65c",accent:"#fff0ad",shape:"shakir",voicePitch:172,flight:true,
     voiceLines:["Şak diye geldim!","Beni gören oldu mu?","Kanatlar hazır!","Hızlı olan kazanır!","Uçuş başlıyor!"],superShout:"ŞAKİR UÇUYOR!",
     role:"Hızlı Uçucu",description:"Hafif kanatlarıyla hızla yer değiştiren sarı bir böcek.",
     skills:[
@@ -58,7 +58,7 @@ export const CHARACTERS = [
     ]
   },
   {
-    id:"wisp",name:"GÖLGE",rarity:"Efsanevi",unlockTrophies:null,hp:1260,damage:13,speed:3.8,color:"#a98cff",accent:"#e4d9ff",shape:"specter",voicePitch:132,flight:true,
+    id:"wisp",name:"GÖLGE",rarity:"Efsanevi",unlockTrophies:null,hp:1260,damage:13,speed:3.8,color:"#a98cff",accent:"#e4d9ff",shape:"shade",voicePitch:132,flight:true,
     voiceLines:["Beni bulabilecek misin?","Gölge gibi geçtim!","Pıt diye kayboldum!","Işıklar sönsün!","Yine görünmez oldum!"],superShout:"GÖLGE DALGASI!",
     role:"Gizemli",description:"Mor parıltılı kabuğu ve sessiz kanatlarıyla gizemli bir böcek.",
     skills:[
@@ -69,7 +69,7 @@ export const CHARACTERS = [
     ]
   },
   {
-    id:"aydinlatici",name:"AYDINLATICI BÖCEK",rarity:"Efsanevi",unlockTrophies:null,hp:1360,damage:12,speed:3.55,color:"#e6bd45",accent:"#fff3a6",shape:"beetle",voicePitch:124,flight:false,radio:true,
+    id:"aydinlatici",name:"AYDINLATICI BÖCEK",rarity:"Efsanevi",unlockTrophies:null,hp:1360,damage:15,speed:3.55,color:"#e6bd45",accent:"#fff3a6",shape:"beetle",voicePitch:124,flight:false,radio:true,
     voiceLines:["Burayı bi aydınlat hele!","Telsiz çekiyor mu?","Prizma hazır, ekip hazır!","Işıklar üzerimde!","Merkez, parıltı geliyor!"],superShout:"PRİZMA PATLAMASI!",
     role:"Işık Ustası",description:"El telsiziyle ekibi yönlendirir; renkli prizma ışıklarıyla arenayı aydınlatır.",
     skills:[
@@ -80,32 +80,32 @@ export const CHARACTERS = [
     ]
   },
   {
-    id:"kivilcim",name:"KIVILCIM",rarity:"Ender",unlockTrophies:300,hp:1250,damage:13,speed:4.05,color:"#f2d34f",accent:"#fff8b0",shape:"mantis",voicePitch:164,flight:false,
-    voiceLines:["Çıt çıt, geldim!","Enerjim hiç bitmez!","Kıvılcım saçıyorum!"],superShout:"ÇITIR ENERJİ!",
+    id:"kivilcim",name:"KIVILCIM",rarity:"Ender",unlockTrophies:300,hp:1250,damage:8,speed:4.05,color:"#f2d34f",accent:"#fff8b0",shape:"spark",voicePitch:164,flight:false,
+    voiceLines:["Çıt çıt, geldim!","Enerjim hiç bitmez!","Kıvılcım saçıyorum!","Hızımı yakala!","Bir tur daha!"],superShout:"ÇITIR ENERJİ!",
     role:"Çevik",description:"Sarı benekli kabuğuyla seri hareket eden minik bir yarışçı.",
     skills:[{name:"Çıtırtı",icon:"✦",damage:45,cooldown:7,range:2.4,effect:"claw"},{name:"Sürat Turu",icon:"➤",damage:62,cooldown:11,range:3.5,effect:"dash"},{name:"Parıltı Çemberi",icon:"◎",damage:78,cooldown:18,range:4,effect:"wave"},{name:"Kıvılcım Yağmuru",icon:"✧",damage:110,cooldown:27,range:5.8,effect:"beam"}]
   },
   {
-    id:"minik",name:"MİNİK",rarity:"Ender",unlockTrophies:900,hp:1100,damage:10,speed:4.5,color:"#76d7d0",accent:"#d5fffb",shape:"abyss",voicePitch:190,flight:false,
-    voiceLines:["Ben küçüğüm ama hızlıyım!","Hop hop!","Beni yakalamak zor!"],superShout:"MİNİK FIRTINA!",
+    id:"minik",name:"MİNİK",rarity:"Ender",unlockTrophies:900,hp:1100,damage:16,speed:4.5,color:"#76d7d0",accent:"#d5fffb",shape:"mini",voicePitch:190,flight:false,
+    voiceLines:["Ben küçüğüm ama hızlıyım!","Hop hop!","Beni yakalamak zor!","Minik ama cesur!","Zıp diye geldim!"],superShout:"MİNİK FIRTINA!",
     role:"Çok Hızlı",description:"Küçük gövdesiyle dar aralıklardan kıvrılarak geçen bir böcek.",
     skills:[{name:"Minik Isırık",icon:"◈",damage:40,cooldown:6,range:2,effect:"bite"},{name:"Zıp Zıp",icon:"➤",damage:58,cooldown:10,range:3.4,effect:"dash"},{name:"Baloncuk",icon:"◉",damage:72,cooldown:17,range:4.2,effect:"wave"},{name:"Hız Patlaması",icon:"✧",damage:105,cooldown:26,range:6,effect:"beam"}]
   },
   {
-    id:"pasli",name:"PASLI",rarity:"Süper Ender",unlockTrophies:1250,hp:1700,damage:9,speed:2.7,color:"#ad855d",accent:"#f0d0a0",shape:"bastion",voicePitch:88,flight:false,
-    voiceLines:["Eskiyim ama sağlamım!","Tıkır tıkır çalışıyorum!","Pas tutmam ben!"],superShout:"TIKIR TIKIR!",
+    id:"pasli",name:"PASLI",rarity:"Süper Ender",unlockTrophies:1250,hp:1700,damage:7,speed:2.7,color:"#ad855d",accent:"#f0d0a0",shape:"rust",voicePitch:88,flight:false,
+    voiceLines:["Eskiyim ama sağlamım!","Tıkır tıkır çalışıyorum!","Pas tutmam ben!","Biraz yağ lazım!","Kabuğum hâlâ taş gibi!"],superShout:"TIKIR TIKIR!",
     role:"Ağır Kabuk",description:"Kalın, çizgili kabuğu sayesinde dayanıklı bir eski mahalle böceği.",
     skills:[{name:"Kabuk Vuruşu",icon:"✊",damage:50,cooldown:8,range:2.3,effect:"slam"},{name:"Ağır İlerleyiş",icon:"⬟",damage:64,cooldown:13,range:2.8,effect:"dash"},{name:"Metal Kalkan",icon:"⬡",damage:0,cooldown:19,range:0,effect:"shield"},{name:"Yer Sarsıntısı",icon:"✹",damage:116,cooldown:29,range:3.6,effect:"quake"}]
   },
   {
-    id:"kral",name:"KRA(L) BÖCEK",rarity:"Efsanevi",unlockTrophies:2000,hp:1500,damage:13,speed:3.2,color:"#e6b94f",accent:"#fff0aa",shape:"bastion",voicePitch:104,flight:false,
-    voiceLines:["Taç bende kalacak!","Kraliyet kabuğu geliyor!","Herkes sıraya!"],superShout:"KRAL GELDİ!",
+    id:"kral",name:"KRA(L) BÖCEK",rarity:"Efsanevi",unlockTrophies:2000,hp:1500,damage:17,speed:3.2,color:"#e6b94f",accent:"#fff0aa",shape:"king",voicePitch:104,flight:false,
+    voiceLines:["Taç bende kalacak!","Kraliyet kabuğu geliyor!","Herkes sıraya!","Benim takımım hızlıdır!","Kral sahaya çıktı!"],superShout:"KRAL GELDİ!",
     role:"Lider",description:"Altın taçlı kabuğuyla takımına moral veren bir arena lideri.",
     skills:[{name:"Taç Sallantısı",icon:"♛",damage:50,cooldown:7,range:2.4,effect:"claw"},{name:"Kraliyet Atılımı",icon:"➤",damage:67,cooldown:12,range:3.2,effect:"dash"},{name:"Taç Kalkanı",icon:"⬡",damage:0,cooldown:18,range:0,effect:"shield"},{name:"Altın Dalga",icon:"✧",damage:125,cooldown:28,range:6.2,effect:"wave"}]
   },
   {
-    id:"lokum",name:"LOKUM",rarity:"Efsanevi",unlockTrophies:null,hp:1320,damage:12,speed:3.65,color:"#f5a2ad",accent:"#ffe5cf",shape:"thorn",voicePitch:138,flight:false,
-    voiceLines:["Tatlı tatlı geldim!","Lokum gibi hareket!","Biraz renk katalım!"],superShout:"LOKUM PATİRTISI!",
+    id:"lokum",name:"LOKUM",rarity:"Efsanevi",unlockTrophies:null,hp:1320,damage:18,speed:3.65,color:"#f5a2ad",accent:"#ffe5cf",shape:"sweet",voicePitch:138,flight:false,
+    voiceLines:["Tatlı tatlı geldim!","Lokum gibi hareket!","Biraz renk katalım!","Şeker gibi hızlıyım!","Hadi eğlenelim!"],superShout:"LOKUM PATİRTISI!",
     role:"Destek",description:"Pembe kabuklu, tatlı desenli ve renkli dalgalar kullanan bir böcek.",
     skills:[{name:"Şeker Pırıltısı",icon:"✦",damage:46,cooldown:7,range:2.4,effect:"claw"},{name:"Lokum Zıplayışı",icon:"➤",damage:62,cooldown:12,range:3.3,effect:"dash"},{name:"Şeker Kalkanı",icon:"⬡",damage:0,cooldown:18,range:0,effect:"shield"},{name:"Renk Dalgası",icon:"✧",damage:116,cooldown:27,range:6,effect:"wave"}]
   }
