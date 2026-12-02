@@ -87,7 +87,7 @@
               <button class="home-shortcut" data-screen="pass-screen"><span>⭐</span><b>XP ÖDÜLLERİ</b><small>İlerlemeni gör</small><i id="pass-shortcut-alert" class="reward-alert hidden">!</i></button>
             </div>
             <div class="home-bottom-links">
-              <button data-screen="friends-screen"><span aria-hidden="true">♧</span> ARKADAŞLAR</button><button data-screen="settings-screen"><span aria-hidden="true">⚙</span> AYARLAR</button><button data-screen="how-screen"><span aria-hidden="true">⌘</span> KONTROLLER</button>
+              <button data-screen="friends-screen"><span aria-hidden="true">♧</span> ARKADAŞLAR</button><button data-screen="group-screen"><span aria-hidden="true">👥</span> TAKIM</button><button data-screen="settings-screen"><span aria-hidden="true">⚙</span> AYARLAR</button><button data-screen="how-screen"><span aria-hidden="true">⌘</span> KONTROLLER</button>
             </div>
           </aside>
         </div>
@@ -174,12 +174,30 @@
       </section>
 
       <section class="screen panel-screen" id="friends-screen">
-        <button class="back-btn" data-screen="menu-screen">← <span data-i18n="back">BACK</span></button>
-        <div class="panel-card"><p class="eyebrow">SOCIAL GATE</p><h2 data-i18n="friends">FRIENDS</h2>
-          <p class="muted" data-i18n="friends_note">Friend search, requests, block and report tools need persistent online player accounts. They are not active in this preview yet.</p>
-          <label class="field-label" for="friend-name" data-i18n="friend_name">FRIEND USERNAME</label>
-          <input id="friend-name" maxlength="16" placeholder="Player name" disabled>
-          <button class="secondary-btn" disabled data-i18n="friends_coming">ONLINE FRIENDS — COMING NEXT</button>
+        <button class="back-btn" data-screen="menu-screen">← <span data-i18n="back">GERİ</span></button>
+        <div class="panel-card"><p class="eyebrow">SOSYAL ALAN</p><h2>ARKADAŞLAR</h2>
+          <p class="muted">Kullanıcı adını ara. Yalnızca oyun içi takma adını kullan; gerçek adını paylaşma.</p>
+          <label class="field-label" for="friend-name">OYUNCU KULLANICI ADI</label>
+          <div class="social-input-row"><input id="friend-name" maxlength="16" placeholder="ör. oyuncu_123"><button class="primary-btn" id="friend-add-btn" type="button">İSTEK GÖNDER</button></div>
+          <p id="friends-status" class="status-message" role="status"></p>
+          <h3 class="social-subtitle">ARKADAŞLARIM</h3><div id="friend-list" class="social-list"></div>
+          <h3 class="social-subtitle">GELEN İSTEKLER</h3><div id="friend-request-list" class="social-list"></div>
+        </div>
+      </section>
+      <section class="screen panel-screen" id="group-screen">
+        <button class="back-btn" data-screen="menu-screen">← GERİ</button>
+        <div class="panel-card"><p class="eyebrow">TAKIM / GRUP</p><h2>TAKIMINI KUR</h2>
+          <p class="muted">Arkadaşlarınla 10 kişiye kadar bir takım kur. Takım kodunu yalnızca tanıdığın oyuncularla paylaş.</p>
+          <label class="field-label" for="group-name">TAKIM ADI</label><input id="group-name" maxlength="20" placeholder="Örn. Vızır Vızır">
+          <button id="group-create-btn" class="primary-btn social-wide" type="button">TAKIM OLUŞTUR</button>
+          <label class="field-label" for="group-code">TAKIM KODU</label><input id="group-code" inputmode="numeric" maxlength="6" placeholder="000000">
+          <button id="group-join-btn" class="secondary-btn social-wide" type="button">KODLA KATIL</button>
+          <p id="group-status" class="status-message" role="status"></p>
+          <div id="group-panel" class="hidden"><div class="group-code-line"><b id="group-name-label">TAKIM</b><strong id="group-code-label"></strong><button id="group-copy-btn" class="copy-btn" type="button">KODU KOPYALA</button></div>
+            <label class="field-label" for="group-rename">TAKIM ADINI DEĞİŞTİR</label><div class="social-input-row"><input id="group-rename" maxlength="20"><button id="group-rename-btn" class="secondary-btn" type="button">KAYDET</button></div>
+            <div id="group-member-list" class="social-list"></div><button id="group-leave-btn" class="secondary-btn social-wide" type="button">TAKIMDAN AYRIL</button>
+          </div>
+          <div id="group-invite-list" class="social-list"></div>
         </div>
       </section>
 
@@ -209,10 +227,14 @@
       </section>
       <section class="screen panel-screen" id="account-status-screen">
         <button class="back-btn" data-screen="menu-screen">← GERİ</button>
-        <div class="panel-card"><p class="eyebrow">PLAYER ACCOUNT</p><h2>HESAP DURUMU</h2>
-          <p class="account-status-line"><b>PROFİL:</b> <span id="account-status-name">RiftRunner</span></p>
-          <p class="account-status-line"><b>KAYIT:</b> Bu tarayıcıda yerel kayıt</p>
-          <p class="muted">Bu sürümde çevrimiçi hesap açma ve cihazlar arası eşitleme henüz yok. Oyun ilerlemen bu tarayıcının hafızasında tutulur.</p>
+        <div class="panel-card"><p class="eyebrow">OYUNCU HESABI</p><h2>HESAP OLUŞTUR / GİRİŞ</h2>
+          <p class="muted">Gerçek adını, telefonunu veya e-postanı kullanma. Sadece oyun için ayrı bir takma ad ve güçlü, başka yerde kullanmadığın bir şifre seç.</p>
+          <label class="field-label" for="account-username">KULLANICI ADI (3-16)</label><input id="account-username" maxlength="16" autocomplete="username" autocapitalize="none">
+          <label class="field-label" for="account-password">ŞİFRE (EN AZ 8 KARAKTER)</label><input id="account-password" type="password" maxlength="128" autocomplete="current-password">
+          <div class="stack-buttons"><button id="account-register-btn" class="primary-btn" type="button">HESAP OLUŞTUR</button><button id="account-login-btn" class="secondary-btn" type="button">GİRİŞ YAP</button></div>
+          <p id="account-status" class="status-message" role="status">Henüz giriş yapılmadı.</p>
+          <p class="account-status-line"><b>OYUNCU:</b> <span id="account-status-name">Misafir</span></p>
+          <button id="account-logout-btn" class="secondary-btn hidden" type="button">ÇIKIŞ YAP</button>
         </div>
       </section>
       <section class="screen panel-screen" id="how-screen">
