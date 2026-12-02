@@ -1149,6 +1149,22 @@ body{position:fixed;inset:0}
 .lw-top-profile .hamburger-btn{width:46px;height:42px;border:1px solid #67808c;border-radius:12px;background:linear-gradient(145deg,#263d4a,#101b26);display:flex;flex-direction:column;justify-content:center;gap:5px;padding:10px}
 .lw-top-profile .hamburger-btn i{display:block;width:100%;height:2px;background:#f3f8fa;border-radius:4px}
 .lw-home-controls{position:absolute;z-index:12;top:12px;left:clamp(10px,3vw,34px);right:clamp(10px,3vw,34px);display:flex;align-items:flex-start;justify-content:space-between;pointer-events:none}
+#menu-screen .home-play-row{margin-top:auto;padding-bottom:clamp(10px,2vh,22px)}
+#menu-screen .home-main-stage{padding-bottom:clamp(76px,12vh,108px)}
+#menu-screen .lw-home-controls{left:10px;right:auto;top:10px}
+#menu-screen .lw-home-controls .lw-shop-open{left:0;top:58px;transform:none}
+#menu-screen .lw-fighter-select{display:none}
+.hamburger-btn{position:absolute;left:0;top:0;z-index:30}
+#arena-screen .movement-controls{gap:18px}
+#arena-screen .joystick{width:clamp(112px,12vw,148px);height:clamp(112px,12vw,148px);border-radius:50%;}
+#arena-screen .joystick-ring{border-radius:50%}
+#arena-screen .joystick-knob{width:48px;height:48px;left:calc(50% - 24px);top:calc(50% - 24px);border-radius:50%}
+#arena-screen .jump-btn{width:clamp(48px,5vw,60px);height:clamp(48px,5vw,60px);margin-left:12px;border-radius:50%}
+#arena-screen .jump-btn>span{font-size:20px}
+#arena-screen .guard-action{box-shadow:0 0 25px #62d8f188,inset 0 0 18px #d6faff33;border-width:2px}
+#arena-screen .guard-action:before{content:"";position:absolute;inset:5px;border:1px solid #b5f4ff99;border-radius:50%;animation:guard-pulse 1.25s ease-in-out infinite}
+@keyframes guard-pulse{50%{transform:scale(.86);opacity:.35}}
+
 .lw-home-controls button{pointer-events:auto;border:1px solid #7693a3;border-radius:12px;background:linear-gradient(145deg,#304c5b,#172a38);box-shadow:0 7px 18px #0008;color:#fff;font-weight:900;padding:12px 17px;min-height:46px;font-size:clamp(12px,1.3vw,15px)}
 .lw-home-controls .lw-shop-open{position:absolute;left:50%;transform:translateX(-50%);min-width:150px;background:linear-gradient(145deg,#a56d32,#593a24);border-color:#e4b86c}
 #menu-screen .home-dashboard{height:100%;min-height:0;display:flex;align-items:stretch;justify-content:center;padding:0!important}
