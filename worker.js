@@ -25,6 +25,14 @@ export default {
       if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
         return new Response("Expected a WebSocket upgrade.", { status: 426 });
       }
+      // Reject cross-site WebSocket hijacking while supporting the hosted game
+      // and Capacitor's local Android WebView origin.
+      const origin = request.headers.get("Origin");
+      if (origin) {
+        const configured = String(env.ALLOWED_ORIGINS || "").split(",").map(value => value.trim()).filter(Boolean);
+        const allowed = new Set([url.origin, "https://legend-wars.yavuz-1-3k.workers.dev", "https://localhost", "capacitor://localhost", ...configured]);
+        if (!allowed.has(origin)) return new Response("WebSocket origin not allowed.", { status: 403 });
+      }
       const id = env.GAME_ROOMS.idFromName("legend-wars-global-rooms");
       return env.GAME_ROOMS.get(id).fetch(request);
     }
@@ -264,6 +272,12 @@ export class GameRooms extends DurableObject {
         return;
       }
       packet = JSON.parse(raw);
+      if (!packet || typeof packet !== "object" || Array.isArray(packet) ||
+          typeof packet.event !== "string" || packet.event.length > 48 ||
+          !packet.data || typeof packet.data !== "object" || Array.isArray(packet.data)) {
+        this.send(ws, "room:error", { message: "Geçersiz mesaj biçimi." });
+        return;
+      }
     } catch {
       this.send(ws, "room:error", { message: "Invalid message." });
       return;
