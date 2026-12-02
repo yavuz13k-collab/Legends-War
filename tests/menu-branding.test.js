@@ -1,0 +1,46 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
+
+test("home menu keeps all important destinations and game actions", async () => {
+  const html = await read("../index.html");
+  for (const marker of [
+    'id="menu-screen"', 'id="home-hero-visual"', 'id="solo-btn"',
+    'id="online-btn"', 'id="lw-shop-open"', 'class="lw-fighter-select"',
+    'class="map-open-btn"', 'class="lw-home-profile"'
+  ]) assert.ok(html.includes(marker), `Missing home-menu element: ${marker}`);
+});
+
+test("home menu has responsive, accessible and reduced-motion safeguards", async () => {
+  const css = await read("../style.css");
+  assert.match(css, /HOME MENU V5 QUALITY GUARD/);
+  assert.match(css, /@media\(max-width:760px\)/);
+  assert.match(css, /orientation:landscape/);
+  assert.match(css, /prefers-reduced-motion:reduce/);
+  assert.match(css, /:focus-visible/);
+  assert.match(css, /touch-action:manipulation/);
+});
+
+test("shared Legend Wars emblem is configured for web, Android and Windows", async () => {
+  const html = await read("../index.html");
+  const manifest = JSON.parse(await read("../manifest.webmanifest"));
+  const svg = await read("../icon.svg");
+  const android = await read("../scripts/harden-android.mjs");
+  const windows = await read("../.github/workflows/windows-exe.yml");
+  const iconBuilder = await read("../scripts/generate-windows-icon.mjs");
+  const cloudflare = await read("../scripts/sync-cloudflare-assets.js");
+  const androidBundle = await read("../scripts/build-android.mjs");
+  assert.ok(html.includes('rel="apple-touch-icon" href="/icon.svg"'));
+  assert.ok(manifest.icons.some(icon => icon.src === "/icon.svg" && icon.type === "image/svg+xml"));
+  assert.match(svg, /linearGradient id="gold"/);
+  assert.match(svg, /linearGradient id="armor"/);
+  assert.match(android, /ic_launcher_foreground\.xml/);
+  assert.match(android, /mipmap-anydpi-v26/);
+  assert.match(windows, /Generate branded Windows icon/);
+  assert.match(windows, /--config\.win\.icon=build\/icon\.ico/);
+  assert.match(iconBuilder, /pngToIco/);
+  assert.match(cloudflare, /"icon\.svg"/);
+  assert.match(androidBundle, /"icon\.svg"/);
+});
