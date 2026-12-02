@@ -2,8 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { CHARACTERS, MAPS, SKINS, MATCH_SECONDS, HEAL_CHARGES, clamp, createRoomCode, getCharacter, sanitizeName, xpForLevel } from "../shared.js";
 
-test("the roster contains seven distinct original machine-beasts", () => {
-  assert.equal(CHARACTERS.length, 7);
+test("the roster contains twelve original cockroach fighters", () => {
+  assert.equal(CHARACTERS.length, 12);
   assert.equal(new Set(CHARACTERS.map((entry) => entry.id)).size, CHARACTERS.length);
   assert.ok(CHARACTERS.every((entry) => entry.hp > 0 && entry.hp <= 1700 && entry.damage > 0 && entry.speed > 0));
   assert.equal(new Set(CHARACTERS.map((entry) => entry.hp)).size, CHARACTERS.length);
