@@ -188,7 +188,7 @@ function tickRoom(room, dt, now = Date.now()) {
           applyDamage(room, player, target, 95, "slam", now);damage = Math.min(95, target.hp + 95);
           target.downUntil = now + 1450;target.headWobbleUntil = now + 1050;target.y = 0;target.vy = 0;
         }
-        io.to(room.code).emit("combat:fx", { attackerId: player.id, targetId: target.id, action: "slam", damage, targetHp: target.hp, at: now });
+        if (damage === 0) io.to(room.code).emit("combat:fx", { attackerId: player.id, targetId: target.id, action: "slam", damage: 0, targetHp: target.hp, at: now });
       }
     }
     player.y = Math.max(0, player.y + player.vy * dt);
