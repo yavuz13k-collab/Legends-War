@@ -1341,7 +1341,8 @@ function updateSolo(dt) {
   const move=readMovementInput(state);
   moveFighter(player,dt,move,getCharacter);
   player.guard=state.held.has("guard")||state.keys.has(settings.bindings.guard);
-  if(state.pendingJump){if(player.y<=.001&&performance.now()>=(player.knockedDownUntil||0))player.vy=8.1;else if(player.y>.12)performGroundSlam(player,bot);}
+  if(state.pendingJump){if(player.y<=.001&&performance.now()>=(player.knockedDownUntil||0))player.vy=8.1;else if(player.y>.12&&!player.slamWindupUntil){player.slamWindupUntil=performance.now()+900;state.animations[player.id]={kind:"slamWindup",until:player.slamWindupUntil};}}
+  if(player.slamWindupUntil&&performance.now()>=player.slamWindupUntil){player.slamWindupUntil=0;performGroundSlam(player,bot);}
   if(state.held.has("attack")||state.keys.has(settings.bindings.attack))soloBasic(player,bot);
   if(state.pendingSkill>=0)soloSkill(player,bot,state.pendingSkill);
   if(state.pendingHeal)doHeal(player);
@@ -1839,7 +1840,7 @@ function drawStickman(player,now,dt=1/60) {
   const variant=anim?.variant??0;
   const seed=(variant+1)*12.9898+(player.characterId?.length||3)*78.233;
   const wave=Math.sin(seed)*.5+.5, reach=.82+wave*.36, twist=Math.sin(seed*.73)*.12;
-  const durations={jab:.34,frontKick:.58,spinKick:.72,runPunch:.48,waterWhip:.62,wavePunch:.54,hammer:.76,stonePunch:.65,claw:.42,flameRush:.56,rootSwipe:.59,thornPunch:.66,airSlash:.48,windKick:.62,phaseStrike:.5,ghostClaw:.61,skill1:.48,skill2:.55,skill3:.55,skill4:1,charge:2,hit:.4,slam:.62,down:1.45};
+  const durations={jab:.34,frontKick:.58,spinKick:.72,runPunch:.48,waterWhip:.62,wavePunch:.54,hammer:.76,stonePunch:.65,claw:.42,flameRush:.56,rootSwipe:.59,thornPunch:.66,airSlash:.48,windKick:.62,phaseStrike:.5,ghostClaw:.61,skill1:.48,skill2:.55,skill3:.55,skill4:1,charge:2,hit:.4,slam:.9,slamWindup:.9,down:1.45};
   const duration=durations[kind]||.5;
   const rawProgress=anim&&anim.until>now?Math.max(0,Math.min(1,1-(anim.until-now)/(duration*1000))):0;
   const progress=rawProgress*rawProgress*(3-2*rawProgress);
@@ -1861,7 +1862,7 @@ function drawStickman(player,now,dt=1/60) {
   const bob=(player.y||0)*-74+(down?8:Math.sin(now*.004+(character.voicePitch||90)*.02)*1.7)+Math.abs(run)*2.3+(character.flight?Math.sin(now*.004+(player.flightPhase||0))*4:0)+airborne*2;
   const kick=["frontKick","spinKick","windKick","airSlash"].includes(kind);
   const spin=kind==="spinKick"?pulse:0;
-  const lean=down?0:stunned?.5:kind==="runPunch"?-.22*pulse:kind==="frontKick"?-.08*pulse:kind==="spinKick"?-.18*pulse:kind==="jab"?-.1*pulse:kind==="slam"?-.12*pulse:hit?.18+shoulderRoll*.004:(character.flight?player.flightTilt||0:0)+idleCycle*.012+shoulderRoll*.006+twist*pulse;
+  const lean=down?0:stunned?.5:kind==="runPunch"?-.22*pulse:kind==="frontKick"?-.08*pulse:kind==="spinKick"?-.18*pulse:kind==="jab"?-.1*pulse:kind==="slam"?-.12*pulse:kind==="slamWindup"?.28*pulse:hit?.18+shoulderRoll*.004:(character.flight?player.flightTilt||0:0)+idleCycle*.012+shoulderRoll*.006+twist*pulse;
   ctx.save();
   ctx.translate(point.x,point.y+bob);
   ctx.scale(scale*facing,scale);
