@@ -1070,7 +1070,11 @@ function onCombatFx(event) {
   }
   if(attacker&&event.action!=="shield"&&event.action!=="heal"&&event.action!=="slam")addAttackTravel(attacker,target,event.action,event.damage||0);
   if(event.action!=="slam")addVfx(point.x,point.y-52,color,event.action,event.damage>0?event.damage:0);
-  if(event.damage>0){playSound("hit",getCharacter(target.characterId));playHurtVoice(target);}
+  if(event.damage>0){
+    target.damageWear=Math.min(1,(target.damageWear||0)+event.damage/Math.max(1,target.maxHp)*1.15);
+    target.hitFlash=.32;
+    playSound("hit",getCharacter(target.characterId));playHurtVoice(target);
+  }
   else if(event.action==="heal")playSound("heal");
   if(attacker){
     if(event.action==="basic"||event.action==="swing"){
@@ -1174,7 +1178,8 @@ function applySoloDamage(attacker,target,damage,action) {
   if(target.shieldUntil>performance.now())actual*=.35;
   if(target.guard)actual*=.42;
   target.hp=Math.max(0,target.hp-actual);
-  target.hitFlash=.22;
+  target.damageWear=Math.min(1,(target.damageWear||0)+actual/Math.max(1,target.maxHp)*1.15);
+  target.hitFlash=.32;
   const away=Math.sign(target.x-attacker.x||attacker.facing);
   const heavy=action==="skill4"||actual>=100;
   target.knockback=away*(heavy?14:Math.max(target.knockback,3.1+actual*.04));
@@ -1824,6 +1829,11 @@ function drawStickman(player,now,dt=1/60) {
   const motion=renderState.motion;
   const anim=state.animations[player.id];
   const kind=anim&&anim.until>now?anim.kind:"idle";
+  // Her saldırı tetiklemesinde 50 prosedürel poz varyantından biri seçilir.
+  if(anim&&!Number.isInteger(anim.variant))anim.variant=Math.floor(Math.random()*50);
+  const variant=anim?.variant??0;
+  const seed=(variant+1)*12.9898+(player.characterId?.length||3)*78.233;
+  const wave=Math.sin(seed)*.5+.5, reach=.82+wave*.36, twist=Math.sin(seed*.73)*.12;
   const durations={jab:.34,frontKick:.58,spinKick:.72,runPunch:.48,waterWhip:.62,wavePunch:.54,hammer:.76,stonePunch:.65,claw:.42,flameRush:.56,rootSwipe:.59,thornPunch:.66,airSlash:.48,windKick:.62,phaseStrike:.5,ghostClaw:.61,skill1:.48,skill2:.55,skill3:.55,skill4:1,charge:2,hit:.4,slam:.62,down:1.45};
   const duration=durations[kind]||.5;
   const rawProgress=anim&&anim.until>now?Math.max(0,Math.min(1,1-(anim.until-now)/(duration*1000))):0;
@@ -1841,11 +1851,12 @@ function drawStickman(player,now,dt=1/60) {
   const running=motion>.12||kind==="runPunch";
   const run=Math.sin(now*.018+player.x*2)*Math.max(.22,motion);
   const down=now<(player.knockedDownUntil||0);
+  const wear=Math.max(0,Math.min(1,player.damageWear||0));
   const headWobble=now<(player.headWobbleUntil||0)?Math.sin(now*.025)*.24:0;
   const bob=(player.y||0)*-74+(down?8:Math.sin(now*.004+(character.voicePitch||90)*.02)*1.7)+Math.abs(run)*2.3+(character.flight?Math.sin(now*.004+(player.flightPhase||0))*4:0)+airborne*2;
   const kick=["frontKick","spinKick","windKick","airSlash"].includes(kind);
   const spin=kind==="spinKick"?pulse:0;
-  const lean=stunned?.5:kind==="runPunch"?-.22*pulse:kind==="frontKick"?-.08*pulse:kind==="spinKick"?-.18*pulse:kind==="jab"?-.1*pulse:hit?.18+shoulderRoll*.004:(character.flight?player.flightTilt||0:0)+idleCycle*.012+shoulderRoll*.006;
+  const lean=down?0:stunned?.5:kind==="runPunch"?-.22*pulse:kind==="frontKick"?-.08*pulse:kind==="spinKick"?-.18*pulse:kind==="jab"?-.1*pulse:kind==="slam"?-.12*pulse:hit?.18+shoulderRoll*.004:(character.flight?player.flightTilt||0:0)+idleCycle*.012+shoulderRoll*.006+twist*pulse;
   ctx.save();
   ctx.translate(point.x,point.y+bob);
   ctx.scale(scale*facing,scale);
@@ -1951,9 +1962,10 @@ function drawStickman(player,now,dt=1/60) {
   if(running){leadElbow[0]+=run*1.1;leadElbow[1]-=Math.abs(run)*.42;leadHand[0]+=run*1.8;leadHand[1]-=Math.abs(run)*.7;rearElbow[0]-=run;rearElbow[1]+=Math.abs(run)*.35;rearHand[0]-=run*1.6;rearHand[1]+=Math.abs(run)*.6;}
   if(airborne>.05){leadElbow[1]-=airborne*7;leadHand[1]-=airborne*10;rearElbow[1]-=airborne*5;rearHand[1]-=airborne*8;}
   if(["jab","basic","skill1","phaseStrike","ghostClaw","claw","rootSwipe","waterWhip"].includes(kind)){
-    leadElbow=[38+17*pulse,-113-7*pulse];leadHand=[35+74*pulse,-131-4*pulse];
+    leadElbow=[38+17*pulse*reach,-113-7*pulse];leadHand=[35+74*pulse*reach,-131-4*pulse];
+    rearElbow=[-34-12*pulse,-111+5*pulse];rearHand=[-43-22*pulse,-126+14*pulse];
   }else if(["hammer","stonePunch","wavePunch","flameRush","thornPunch"].includes(kind)){
-    leadElbow=[48+24*pulse,-104-12*pulse];leadHand=[76+34*pulse,-96-24*pulse];rearElbow=[-38,-100];rearHand=[-52,-124];
+    leadElbow=[48+24*pulse*reach,-104-12*pulse];leadHand=[76+34*pulse*reach,-96-24*pulse];rearElbow=[-38-13*pulse,-100-8*pulse];rearHand=[-52-19*pulse,-124-12*pulse];
   }else if(kind==="airSlash"||kind==="windKick"){
     leadElbow=[44,-126-12*pulse];leadHand=[80+18*pulse,-151-14*pulse];rearElbow=[-38,-120];rearHand=[-57,-142];
   }else if(kind==="runPunch"){
@@ -1965,7 +1977,13 @@ function drawStickman(player,now,dt=1/60) {
   }else if(kind==="skill3"||kind==="skill4"||charging){
     leadElbow=[35,-122-charge*15];leadHand=[23,-148-charge*14];rearElbow=[-32,-121];rearHand=[-26,-145];
   }else if(kind==="slam"){
-    leadElbow=[34,-78];leadHand=[42,-20];rearElbow=[-24,-75];rearHand=[-35,-18];
+    const windup=Math.max(0,1-Math.min(1,progress/.34));
+    const strike=Math.max(0,Math.min(1,(progress-.28)/.42));
+    const kneel=Math.max(0,Math.min(1,(progress-.72)/.28));
+    leadElbow=[28+34*strike-20*windup,-105-12*windup+20*kneel];
+    leadHand=[34+82*strike-26*windup,-112+58*strike+28*kneel];
+    rearElbow=[-27-18*strike,-105-8*windup+18*kneel];
+    rearHand=[-37-28*strike,-127+52*strike+25*kneel];
   }else if(hit){
     leadElbow=[36,-103];leadHand=[49,-122];rearElbow=[-25,-92];rearHand=[-45,-77];
   }
@@ -1987,6 +2005,11 @@ function drawStickman(player,now,dt=1/60) {
     ctx.beginPath();ctx.arc(17,-96,44,-1.35,1.05);ctx.stroke();ctx.shadowBlur=0;
   }
   if(hit){ctx.fillStyle="#fff";ctx.globalAlpha=.25;ctx.beginPath();ctx.arc(17,-88,26,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;}
+  if(wear>.04){
+    ctx.save();ctx.globalAlpha=.28+wear*.58;ctx.strokeStyle=wear>.62?"#f4d5c7":"#d8e0e4";ctx.lineWidth=1.5+wear;
+    for(let n=0;n<Math.ceil(wear*6);n++){const sx=-12+(n*13)%28,sy=-105+(n*17)%43;ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(sx+5+(n%2)*3,sy+7);ctx.lineTo(sx+2,sy+12);ctx.stroke();}
+    ctx.globalAlpha=.16+wear*.3;ctx.fillStyle="#111820";ctx.beginPath();ctx.ellipse(2,-88,19+wear*5,24+wear*4,.08,0,Math.PI*2);ctx.fill();ctx.restore();
+  }
   ctx.restore();
   ctx.textAlign="center";ctx.font="900 11px Arial";ctx.fillStyle="#f6fbff";ctx.shadowColor="#000";ctx.shadowBlur=5;
   ctx.fillText(player.name,point.x,point.y-161*scale);ctx.shadowBlur=0;
