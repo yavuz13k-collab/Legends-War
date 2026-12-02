@@ -33,7 +33,7 @@ test("every fighter has five distinct spoken battle lines and flight is reserved
 
 test("the online match duration is three minutes and heal charges are shared", () => {
   assert.equal(MATCH_SECONDS,180);
-  assert.equal(HEAL_CHARGES,3);
+  assert.equal(HEAL_CHARGES,1);
 });
 
 test("the legendary Wisp is not on the trophy road", () => {
