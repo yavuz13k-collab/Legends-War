@@ -496,16 +496,16 @@ function initSplash() {
       enterButton.disabled=true;
     }
     progressLabel.textContent="Oyun hazırlanıyor · 0%";
-    const checkpoints=[12,25,39,54,70,86,100];
+    const checkpoints=[12,25,39,54,70,86,89,100];
     let index=0;
     const advance=()=>{
       if(ready)return;
       const value=checkpoints[index]??100;
       index+=1;
       progressBar.style.width=value+"%";
-      progressLabel.textContent="Oyun hazırlanıyor · "+value+"%";
+      progressLabel.textContent=value+"%";
       if(value>=100){makeReady();return;}
-      safeTimer(advance,170);
+      safeTimer(advance,value===89?2000:170);
     };
     safeTimer(advance,100);
   };
