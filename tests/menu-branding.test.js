@@ -67,12 +67,12 @@ test("combat rendering has 50 procedural variants, readable two-arm slam and acc
   assert.match(game, /wear>\.04/);
 });
 
-test("splash intro keeps the full Turkish word centered and readable on small screens", async () => {
+test("splash intro keeps the animated smile centered on small screens", async () => {
   const html = await read("../index.html");
   const css = await read("../style.css");
-  assert.ok(html.includes('aria-label="EĞLENCESİNE">EĞLENCESİNE'));
+  assert.ok(html.includes('aria-label="Gülücük">:D'));
   assert.match(css, /SPLASH INTRO TEXT FIX/);
-  assert.match(css, /intro-word-main\{[^}]*font-family:Arial,sans-serif/);
+  assert.match(css, /intro-word-smile/);
   assert.match(css, /@media\(max-width:390px\)/);
 });
 
