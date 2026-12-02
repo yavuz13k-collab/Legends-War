@@ -287,14 +287,11 @@ body:has(#arena-screen.active){overflow:hidden;overscroll-behavior:none}
 .splash-intro.is-visible{animation:intro-holder-in .2s ease both!important}
 .splash-intro.is-leaving{animation:intro-holder-out .48s ease forwards!important}
 .intro-word{display:inline-block;opacity:0;filter:blur(8px);font-size:clamp(25px,6.5vw,62px)}
-.intro-word-main{transform:translateX(-42vw) rotate(-12deg)}
-.intro-word-smile{transform:translateX(42vw) rotate(12deg);color:#ffe1a1}
-.splash-intro.is-visible .intro-word-main{animation:intro-word-left .85s cubic-bezier(.15,.9,.22,1) .12s forwards}
-.splash-intro.is-visible .intro-word-smile{animation:intro-word-right .85s cubic-bezier(.15,.9,.22,1) .38s forwards}
-@keyframes intro-holder-in{from{opacity:1}to{opacity:1}}
-@keyframes intro-holder-out{to{opacity:0;filter:blur(5px)}}
-@keyframes intro-word-left{65%{opacity:1;filter:blur(0);transform:translateX(5px) rotate(2deg) scale(1.12)}100%{opacity:1;filter:blur(0);transform:translateX(0) rotate(0) scale(1)}}
-@keyframes intro-word-right{65%{opacity:1;filter:blur(0);transform:translateX(-5px) rotate(-2deg) scale(1.12)}100%{opacity:1;filter:blur(0);transform:translateX(0) rotate(0) scale(1)}}
+.intro-letter{display:inline-block;opacity:0;transform:translate(var(--sx),var(--sy)) rotate(var(--rot)) scale(.08);transform-origin:50% 60%;will-change:transform,opacity;filter:blur(7px)}
+.intro-gap{display:inline-block;width:.3em}
+.splash-intro.is-visible .intro-letter{animation:intro-letter-arrive .62s cubic-bezier(.16,1.45,.28,1) var(--delay) both}
+@keyframes intro-letter-arrive{0%{opacity:0;transform:translate(var(--sx),var(--sy)) rotate(var(--rot)) scale(.08);filter:blur(7px)}58%{opacity:1;transform:translate(0,0) rotate(0) scale(1.28);filter:blur(0)}78%{opacity:1;transform:translate(0,0) rotate(0) scale(.88)}100%{opacity:1;transform:translate(0,0) rotate(0) scale(1);filter:blur(0)}}
+@media(prefers-reduced-motion:reduce){.splash-intro.is-visible .intro-letter{animation-duration:.01ms;animation-delay:0s}}
 .topbar{position:relative}
 .hamburger-btn{width:40px;height:40px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;border:1px solid #49637c;border-radius:9px;background:#111d2d}
 .hamburger-btn i{display:block;width:18px;height:2px;border-radius:2px;background:#d9f5ff}
