@@ -1738,3 +1738,9 @@ html,body{width:100%;min-height:100%;overscroll-behavior:none}
  #app-root #menu-screen .lw-home-profile{top:3px;right:55px;min-height:31px}
  #app-root #menu-screen .lw-home-profile .lw-home-level{display:none}
 }
+
+/* ARENA CLOCK: centered match time replaces the static VS label. */
+#arena-screen .arena-topline .match-timer{display:none!important}
+#arena-screen .arena-hud{position:relative}
+#arena-screen .arena-hud .versus{min-width:72px;min-height:38px;display:grid;place-items:center;border:1px solid #d8b36c;border-radius:10px;background:linear-gradient(145deg,#33243b,#15111c);color:#ffe2a4;font:900 19px/1 Arial,sans-serif;letter-spacing:1.5px;text-shadow:0 0 12px #f0bd72;box-shadow:0 4px 18px #0007}
+@media(max-width:760px){#arena-screen .arena-hud .versus{min-width:54px;min-height:29px;font-size:14px;border-radius:7px}}
