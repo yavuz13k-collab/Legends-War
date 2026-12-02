@@ -51,6 +51,9 @@ function makePlayer(socket, data = {}, index = 0) {
     nextAttackAt: 0,
     nextHealAt: 0,
     healCharges: HEAL_CHARGES,
+    slamCharges: 2,
+    downUntil: 0,
+    headWobbleUntil: 0,
     shieldUntil: 0,
     slowUntil: 0,
     facing: index === 0 ? 1 : -1,
@@ -78,7 +81,10 @@ function publicRoom(room, now = Date.now()) {
       facing: player.facing,
       healCharges: player.healCharges,
       guarding: player.input.guard,
-      shield: player.shieldUntil > now
+      shield: player.shieldUntil > now,
+      slamCharges: player.slamCharges,
+      downRemaining: Math.max(0, player.downUntil - now),
+      headWobbleRemaining: Math.max(0, player.headWobbleUntil - now)
     }))
   };
 }
@@ -160,8 +166,9 @@ function tickRoom(room, dt, now = Date.now()) {
 
   for (const player of players) {
     const character = getCharacter(player.characterId);
+    const down = player.downUntil > now;
     const slowFactor = player.slowUntil > now ? 0.55 : 1;
-    const movement = character.speed * dt * slowFactor;
+    const movement = down ? 0 : character.speed * dt * slowFactor;
     const ix = clamp(player.input.x, -1, 1);
     const iz = clamp(player.input.z, -1, 1);
     const magnitude = Math.hypot(ix, iz) || 1;
@@ -169,7 +176,21 @@ function tickRoom(room, dt, now = Date.now()) {
     player.z = clamp(player.z + (iz / magnitude) * movement * 0.48, -0.85, 0.85);
     if (Math.abs(ix) > 0.05) player.facing = Math.sign(ix);
 
-    if (player.input.jump && player.y <= 0.001) player.vy = 6.4;
+    if (down) { player.y = 0; player.vy = 0; }
+    else if (player.input.jump) {
+      if (player.y <= 0.001) player.vy = 6.4;
+      else if (player.slamCharges > 0) {
+        player.slamCharges -= 1;player.y = 0;player.vy = 0;
+        const distance = Math.hypot(player.x - (player === first ? second.x : first.x), (player.z - (player === first ? second.z : first.z)) * 0.85);
+        const target = player === first ? second : first;
+        let damage = 0;
+        if (distance <= 2.45 && target.hp > 0 && target.downUntil <= now) {
+          applyDamage(room, player, target, 95, "slam", now);damage = Math.min(95, target.hp + 95);
+          target.downUntil = now + 1450;target.headWobbleUntil = now + 1050;target.y = 0;target.vy = 0;
+        }
+        io.to(room.code).emit("combat:fx", { attackerId: player.id, targetId: target.id, action: "slam", damage, targetHp: target.hp, at: now });
+      }
+    }
     player.y = Math.max(0, player.y + player.vy * dt);
     player.vy = player.y <= 0 ? 0 : player.vy - 15.5 * dt;
 
@@ -184,7 +205,7 @@ function tickRoom(room, dt, now = Date.now()) {
     const target = attacker === first ? second : first;
     const dx = Math.abs(attacker.x - target.x);
     const dz = Math.abs(attacker.z - target.z);
-    if (attacker.input.attack && now - attacker.nextAttackAt >= 430) {
+    if (attacker.downUntil <= now && target.downUntil <= now && attacker.input.attack && now - attacker.nextAttackAt >= 430) {
       attacker.nextAttackAt = now;
       if (dx < (getCharacter(attacker.characterId).basicRange || 1.55) && dz < 1.05 && Math.abs(attacker.y - target.y) < 1.4) {
         applyDamage(room, attacker, target, getCharacter(attacker.characterId).damage, "basic", now);
@@ -192,11 +213,11 @@ function tickRoom(room, dt, now = Date.now()) {
         io.to(room.code).emit("combat:fx", { attackerId: attacker.id, targetId: target.id, action: "swing", damage: 0, at: now });
       }
     }
-    if (attacker.input.skill >= 0 && attacker.input.skill < 4) {
+    if (attacker.downUntil <= now && attacker.input.skill >= 0 && attacker.input.skill < 4) {
       performSkill(room, attacker, target, attacker.input.skill, now);
       attacker.input.skill = -1;
     }
-    if (attacker.input.heal) {
+    if (attacker.downUntil <= now && attacker.input.heal) {
       if (attacker.healCharges > 0 && now >= attacker.nextHealAt) {
         attacker.healCharges -= 1;
         attacker.nextHealAt = now + 35000;
