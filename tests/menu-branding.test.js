@@ -15,7 +15,11 @@ test("home menu keeps all important destinations and game actions", async () => 
 
 test("home menu has responsive, accessible and reduced-motion safeguards", async () => {
   const css = await read("../style.css");
-  assert.match(css, /HOME MENU V5 QUALITY GUARD/);\n  assert.match(css, /HOME MENU V6 — centered fighter, fixed side rails, bottom match controls/);\n  assert.match(css, /home-hero-display\\{position:absolute;inset:0/);\n  assert.match(css, /home-play-row\\{position:absolute;z-index:24/);\n  assert.match(css, /lw-home-profile\\{position:absolute;z-index:26;top:/);
+  assert.match(css, /HOME MENU V5 QUALITY GUARD/);
+  assert.match(css, /HOME MENU V6 — centered fighter, fixed side rails, bottom match controls/);
+  assert.match(css, /home-hero-display\\{position:absolute;inset:0/);
+  assert.match(css, /home-play-row\\{position:absolute;z-index:24/);
+  assert.match(css, /lw-home-profile\\{position:absolute;z-index:26;top:/);
   assert.match(css, /@media\(max-width:760px\)/);
   assert.match(css, /orientation:landscape/);
   assert.match(css, /prefers-reduced-motion:reduce/);
