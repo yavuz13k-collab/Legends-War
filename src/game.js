@@ -2174,7 +2174,7 @@ function frame(timestamp) {
       const renderDt=state.lastRender?Math.min(.06,(timestamp-state.lastRender)/1000):dt;
       renderGame(renderDt);state.lastRender=timestamp;
     }
-    if(state.mode==="online"&&state.onlineRoom?.remaining!==undefined)$("match-time").textContent=formatTime(state.onlineRoom.remaining);
+    if(state.mode==="online"&&state.onlineRoom?.remaining!==undefined){const clock=formatTime(state.onlineRoom.remaining);$("match-time").textContent=clock;const centreClock=document.querySelector("#arena-screen .versus");if(centreClock)centreClock.textContent=clock;}
   }
   requestAnimationFrame(frame);
 }
