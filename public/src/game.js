@@ -58,7 +58,7 @@ function loadProfile() {
     selectedSkin:SKINS.some(skin=>skin.id===value.selectedSkin&&ownedSkins.includes(skin.id))?value.selectedSkin:"classic",
     selectedMap:MAPS.some(map=>map.id===value.selectedMap)?value.selectedMap:"reef",
     crates,coins:count(value.coins),gems:count(value.gems),funMode:value.funMode===true,
-    characterMastery:Object.fromEntries(CHARACTERS.map(c=>[c.id,count(value.characterMastery?.[c.id])])),masteryRewards:Object.fromEntries(CHARACTERS.map(c=>[c.id,count(value.masteryRewards?.[c.id])])),seasonId:typeof value.seasonId==="string"?value.seasonId:"",dailyMissions:value.dailyMissions&&typeof value.dailyMissions==="object"?value.dailyMissions:null,weeklyMissions:value.weeklyMissions&&typeof value.weeklyMissions==="object"?value.weeklyMissions:null,challengeRewardDate:typeof value.challengeRewardDate==="string"?value.challengeRewardDate:"
+    characterMastery:Object.fromEntries(CHARACTERS.map(c=>[c.id,count(value.characterMastery?.[c.id])])),masteryRewards:Object.fromEntries(CHARACTERS.map(c=>[c.id,count(value.masteryRewards?.[c.id])])),seasonId:typeof value.seasonId==="string"?value.seasonId:"",dailyMissions:value.dailyMissions&&typeof value.dailyMissions==="object"?value.dailyMissions:null,weeklyMissions:value.weeklyMissions&&typeof value.weeklyMissions==="object"?value.weeklyMissions:null,challengeRewardDate:typeof value.challengeRewardDate==="string"?value.challengeRewardDate:""
   };
 }
 const profile=loadProfile();
