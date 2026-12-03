@@ -62,7 +62,7 @@
       <div class="top-profile lw-top-profile"><button id="hamburger-btn" class="hamburger-btn" aria-label="Menüyü aç" aria-expanded="false"><i></i><i></i><i></i></button></div>
       <nav id="quick-menu" class="quick-menu hidden" aria-label="Hızlı menü">
         <button data-screen="settings-screen">⚙ AYARLAR</button><button data-screen="leaderboard-screen">🏆 LİDERLİK TABLOSU</button>
-        <button data-screen="account-status-screen">◉ HESAP DURUMU</button><button id="install-app-btn" type="button">⬇ UYGULAMAYI YÜKLE</button>
+        <button data-screen="account-status-screen">◉ HESAP DURUMU</button><button data-screen="events-screen">⚡ ETKİNLİKLER</button><button data-screen="clans-screen">🛡 KLANLAR</button><button data-screen="friends-screen">👥 ARKADAŞLAR</button><button id="install-app-btn" type="button">⬇ UYGULAMAYI YÜKLE</button>
       </nav>
     </header>
 
@@ -193,7 +193,9 @@
         <p id="crate-result" class="status-message" role="status"></p>
       </section>
 
-      <section class="screen panel-screen" id="maps-screen">
+      <section class="screen panel-screen" id="events-screen"><button class="back-btn" data-screen="menu-screen">← GERİ</button><div class="panel-card lw-events-card"><p class="eyebrow">SEZON VE GÖREV MERKEZİ</p><h2>ETKİNLİKLER</h2><div class="lw-season-banner"><span>✦</span><div><b id="event-season-title">ABYSS SEZONU</b><small id="event-season-date">Aylık sezon ilerlemesi</small></div><strong id="event-season-xp">0 XP</strong></div><div class="lw-event-challenge"><div><small>GÜNLÜK ÖZEL ETKİNLİK</small><b>ARENA SINAVI</b><span>Güçlendirilmiş rakibe karşı mücadele et. Günün ilk zaferinde ek ödül kazan.</span></div><button id="event-challenge-btn" class="primary-btn" type="button">SINAVA GİR →</button></div><h3>GÜNLÜK GÖREVLER</h3><div id="event-daily-list" class="lw-mission-list"></div><h3>HAFTALIK GÖREVLER</h3><div id="event-weekly-list" class="lw-mission-list"></div><p id="event-status" class="status-message" role="status">Görev ilerlemesi maç yaptıkça güncellenir.</p></div></section>
+<section class="screen panel-screen" id="clans-screen"><button class="back-btn" data-screen="menu-screen">← GERİ</button><div class="panel-card lw-clans-card"><p class="eyebrow">BİRLİKTE DAHA GÜÇLÜ</p><h2>KLANLAR</h2><p class="muted">Klan kur, açık klanlara katıl ve takımının kupa toplamını yükselt. Bir oyuncu aynı anda yalnızca bir klana katılabilir.</p><section class="lw-clan-self"><h3>KLANIM</h3><div id="clan-self" class="lw-clan-self-content"><p class="muted">Klan bilgisi sunucudan yükleniyor…</p></div><div id="clan-members" class="lw-clan-members"></div></section><div class="lw-clan-create"><h3>YENİ KLAN KUR</h3><label class="field-label" for="clan-name">KLAN ADI</label><input id="clan-name" maxlength="16" autocomplete="off"><label class="field-label" for="clan-tag">KLAN ETİKETİ</label><input id="clan-tag" maxlength="4" autocomplete="off" placeholder="LW"><button id="clan-create-btn" class="primary-btn" type="button">KLANI OLUŞTUR</button></div><div class="lw-clan-search"><h3>KLANA KATIL</h3><div class="friend-search-row"><input id="clan-search-input" maxlength="16" placeholder="Klan adı veya etiketi ara"><button id="clan-search-btn" class="secondary-btn" type="button">ARA</button></div><div id="clan-search-results" class="lw-clan-results"></div></div><p id="clans-status" class="status-message" role="status">Klan özellikleri çevrimiçi bağlantı gerektirir.</p></div></section>
+<section class="screen panel-screen" id="maps-screen">
         <button class="back-btn" data-screen="menu-screen">← GERİ</button>
         <div class="section-heading"><div><p class="eyebrow">ARENA ROTASI</p><h2>HARİTA SEÇ</h2></div><span class="count-pill">5 ARENA</span></div>
         <p class="muted">Her arenanın farklı atmosferi var. Eğlence modunda rastgele tuzaklar ve engeller belirir.</p>
@@ -300,7 +302,7 @@
           </div>
           <div class="arena-emote-panel"><button id="emote-toggle-btn" type="button" aria-label="İfade gönder" aria-expanded="false">☺</button><div id="emote-picker" class="emote-picker hidden"><small data-i18n="emotes">İFADELER</small><button class="emote-btn" data-emote="😎">😎</button><button class="emote-btn" data-emote="😂">😂</button><button class="emote-btn" data-emote="👏">👏</button><button class="emote-btn" data-emote="⚡">⚡</button><button class="emote-btn" data-emote="🔥">🔥</button><button class="emote-btn" data-emote="😈">😈</button><button class="emote-btn" data-emote="💪">💪</button></div></div>
           <div id="arena-hint" class="arena-hint">A / D move · W / S depth · SPACE jump · J attack</div>
-          <div class="match-overlay hidden" id="match-overlay"><div class="result-seal">✦</div><p class="eyebrow" id="result-kicker">MATCH COMPLETE</p><h2 id="match-result">VICTORY</h2><p id="match-detail">Rewards added to your profile.</p><div class="result-actions">
+          <div class="match-overlay hidden" id="match-overlay"><div class="result-seal">✦</div><p class="eyebrow" id="result-kicker">MATCH COMPLETE</p><h2 id="match-result">VICTORY</h2><p id="match-detail">Rewards added to your profile.</p><div id="match-highlight" class="lw-match-highlight" aria-live="polite">EFSANE ANI · MAÇ SONUNDA HESAPLANIYOR</div><div class="result-actions">
             <button class="secondary-btn result-restart-btn hidden" id="result-restart-btn" type="button">TEKRAR OYNA ↻</button>
             <button class="primary-btn" id="result-menu-btn" data-i18n="return_menu">RETURN TO MENU</button>
           </div></div>

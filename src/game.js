@@ -14,6 +14,17 @@ function loadJson(key,fallback) {
   try { const value=JSON.parse(localStorage.getItem(key)||"null"); return value&&typeof value==="object"&&!Array.isArray(value)?value:fallback; }
   catch { return fallback; }
 }
+
+function getPeriodKeys(){const d=new Date(),date=[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")],monday=new Date(d.getFullYear(),d.getMonth(),d.getDate());monday.setDate(monday.getDate()-((monday.getDay()+6)%7));return {day:date.join("-"),week:monday.getFullYear()+"-"+String(monday.getMonth()+1).padStart(2,"0")+"-"+String(monday.getDate()).padStart(2,"0"),season:date[0]+"-"+date[1]};}
+function ensureProgressState(){const k=getPeriodKeys();if(!profile.seasonId)profile.seasonId=k.season;else if(profile.seasonId!==k.season){profile.seasonId=k.season;profile.passXp=0;profile.passClaimed=[];}if(!profile.dailyMissions||profile.dailyMissions.date!==k.day)profile.dailyMissions={date:k.day,progress:{},claimed:[]};if(!profile.weeklyMissions||profile.weeklyMissions.week!==k.week)profile.weeklyMissions={week:k.week,progress:{},claimed:[]};for(const b of [profile.dailyMissions,profile.weeklyMissions]){if(!b.progress||typeof b.progress!=="object"||Array.isArray(b.progress))b.progress={};if(!Array.isArray(b.claimed))b.claimed=[];}}
+const DAILY_MISSIONS=[{id:"daily-play",type:"matches",title:"Arenaya çık",desc:"3 maçı tamamla",goal:3,coins:70,xp:45},{id:"daily-win",type:"wins",title:"Zafer kazan",desc:"1 maç kazan",goal:1,coins:90,xp:60},{id:"daily-super",type:"supers",title:"Gücünü göster",desc:"3 süper güç kullan",goal:3,coins:65,xp:50}];
+const WEEKLY_MISSIONS=[{id:"weekly-play",type:"matches",title:"Arena müdavimi",desc:"12 maçı tamamla",goal:12,coins:220,xp:180},{id:"weekly-win",type:"wins",title:"Şampiyon ruhu",desc:"6 maç kazan",goal:6,coins:260,xp:220},{id:"weekly-super",type:"supers",title:"Süper ustası",desc:"15 süper güç kullan",goal:15,coins:200,xp:170}];
+function recordMissionProgress(type,amount=1){ensureProgressState();for(const [b,defs] of [[profile.dailyMissions,DAILY_MISSIONS],[profile.weeklyMissions,WEEKLY_MISSIONS]])for(const m of defs)if(m.type===type)b.progress[m.id]=Math.min(m.goal,(Number(b.progress[m.id])||0)+amount);}
+function claimMission(cadence,id){ensureProgressState();const daily=cadence==="daily",b=daily?profile.dailyMissions:profile.weeklyMissions,m=(daily?DAILY_MISSIONS:WEEKLY_MISSIONS).find(x=>x.id===id);if(!m||b.claimed.includes(id)||(Number(b.progress[id])||0)<m.goal)return null;b.claimed.push(id);return m;}
+function masteryStats(id){const xp=Math.max(0,Math.min(900,Math.floor(Number(profile.characterMastery?.[id])||0)));return {xp,level:Math.min(10,1+Math.floor(xp/100)),progress:xp>=900?100:xp%100};}
+function addMastery(id,won){profile.characterMastery??={};profile.masteryRewards??={};const before=masteryStats(id);profile.characterMastery[id]=Math.min(900,before.xp+(won?35:15));const after=masteryStats(id),previous=Math.max(1,Math.min(10,Number(profile.masteryRewards[id])||1)),from=Math.max(before.level,previous),levels=Math.max(0,after.level-from);profile.coins+=15*levels;let crates=0;for(let n=from+1;n<=after.level;n++)if(n%5===0)crates++;profile.crates.scrap=(profile.crates.scrap||0)+crates;profile.masteryRewards[id]=Math.max(previous,after.level);return {before,after,levels};}
+function renderMissions(){ensureProgressState();const draw=(id,defs,b,cadence)=>{const host=$(id);if(!host)return;host.replaceChildren();for(const m of defs){const value=Math.min(m.goal,Number(b.progress[m.id])||0),claimed=b.claimed.includes(m.id),card=document.createElement("article");card.className="lw-mission-card";const copy=document.createElement("div");copy.className="lw-mission-copy";const title=document.createElement("b");title.textContent=m.title;const desc=document.createElement("small");desc.textContent=m.desc;copy.append(title,desc);const track=document.createElement("div");track.className="lw-mission-progress";const fill=document.createElement("i");fill.style.width=(value/m.goal*100)+"%";track.append(fill);const meta=document.createElement("div");meta.className="lw-mission-meta";meta.textContent=value+" / "+m.goal+" · "+m.coins+" ALTIN · "+m.xp+" XP";const button=document.createElement("button");button.className=claimed?"secondary-btn":"primary-btn";button.textContent=claimed?"ALINDI":value>=m.goal?"ÖDÜLÜ AL":"DEVAM";button.disabled=claimed||value<m.goal;button.addEventListener("click",()=>{const reward=claimMission(cadence,m.id);if(!reward)return;addProgress(reward.xp,reward.coins,0);saveProfile();renderMissions();});card.append(copy,track,meta,button);host.append(card);}};draw("event-daily-list",DAILY_MISSIONS,profile.dailyMissions,"daily");draw("event-weekly-list",WEEKLY_MISSIONS,profile.weeklyMissions,"weekly");const k=getPeriodKeys();$("event-season-title").textContent="ABYSS SEZONU · "+new Date().toLocaleDateString("tr-TR",{month:"long",year:"numeric"}).toLocaleUpperCase("tr-TR");$("event-season-date").textContent="Aylık sezon · "+k.season;$("event-season-xp").textContent=(profile.passXp||0)+" XP";$("event-challenge-btn").textContent=profile.challengeRewardDate===k.day?"TEKRAR OYNA":"SINAVA GİR →";}
+
 function loadProfile() {
   const fallback=createDefaultProfile();
   const value=loadJson(PROFILE_KEY,fallback);
@@ -46,7 +57,8 @@ function loadProfile() {
     selected:unlocked.includes(selectedId)?selectedId:"mizu",
     selectedSkin:SKINS.some(skin=>skin.id===value.selectedSkin&&ownedSkins.includes(skin.id))?value.selectedSkin:"classic",
     selectedMap:MAPS.some(map=>map.id===value.selectedMap)?value.selectedMap:"reef",
-    crates,coins:count(value.coins),gems:count(value.gems),funMode:value.funMode===true
+    crates,coins:count(value.coins),gems:count(value.gems),funMode:value.funMode===true,
+    characterMastery:Object.fromEntries(CHARACTERS.map(c=>[c.id,count(value.characterMastery?.[c.id])])),masteryRewards:Object.fromEntries(CHARACTERS.map(c=>[c.id,count(value.masteryRewards?.[c.id])])),seasonId:typeof value.seasonId==="string"?value.seasonId:"",dailyMissions:value.dailyMissions&&typeof value.dailyMissions==="object"?value.dailyMissions:null,weeklyMissions:value.weeklyMissions&&typeof value.weeklyMissions==="object"?value.weeklyMissions:null,challengeRewardDate:typeof value.challengeRewardDate==="string"?value.challengeRewardDate:"
   };
 }
 const profile=loadProfile();
@@ -379,7 +391,7 @@ function renderSocialRows(hostId,items,type){
     const add=(label,action,extra={})=>{const button=document.createElement("button");button.type="button";button.className="secondary-btn";button.textContent=label;button.dataset.socialAction=action;button.dataset.userId=player.id;Object.entries(extra).forEach(([key,value])=>button.dataset[key]=String(value));actions.append(button);};
     if(type==="incoming"){add("KABUL","respond",{accept:"true"});add("REDDET","respond",{accept:"false"});}
     if(type==="search")add("EKLE","+");
-    if(type==="friend"){add("KALDIR","remove");add("ENGELLE","block");}
+    if(type==="friend"){add("KALDIR","remove");if(player.online)add("DAVET ET","invite");add("ENGELLE","block");}
     if(type==="outgoing")add("İPTAL","remove");
     row.append(actions);host.append(row);
   }
@@ -393,6 +405,30 @@ function renderFriends(data){
   $("friends-incoming-count").textContent=String(incoming.length);
 }
 function requestFriendsList(){if(state.socket?.connected)state.socket.emit("friends:list",{});}
+function requestMyClan(){if(state.socket?.connected)state.socket.emit("clans:get",{});}
+function renderMyClan(data){
+ const host=$("clan-self"),members=$("clan-members");if(!host)return;host.replaceChildren();members?.replaceChildren();
+ const clan=data?.clan;if(!clan){const empty=document.createElement("p");empty.className="muted";empty.textContent="Henüz bir klanın yok. Yeni klan kur veya açık bir klana katıl.";host.append(empty);return;}
+ const badge=document.createElement("div");badge.className="lw-clan-badge";const icon=document.createElement("span");icon.textContent="🛡";icon.style.fontSize="28px";
+ const copy=document.createElement("div"),title=document.createElement("strong"),detail=document.createElement("small");title.textContent="["+clan.tag+"] "+clan.name;detail.textContent=(clan.memberCount||0)+"/25 ÜYE · "+(clan.trophies||0)+" KUPA";copy.append(title,detail);badge.append(icon,copy);
+ const leave=document.createElement("button");leave.type="button";leave.className="secondary-btn";leave.textContent="KLANDAN AYRIL";leave.dataset.clanAction="leave";host.append(badge,leave);
+ (data.members||[]).forEach(member=>{const item=document.createElement("span");item.className="lw-clan-member";item.textContent=(member.role==="leader"?"👑 ":"")+member.name+" · "+(member.trophies||0)+" kupa";members?.append(item);});
+}
+function renderClanRows(clans){
+ const host=$("clan-search-results");if(!host)return;host.replaceChildren();if(!clans?.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="Uygun açık klan bulunamadı.";host.append(empty);return;}
+ clans.forEach(clan=>{const row=document.createElement("div");row.className="lw-clan-row";const copy=document.createElement("div"),title=document.createElement("b"),meta=document.createElement("small");title.textContent="["+clan.tag+"] "+clan.name;meta.textContent=(clan.memberCount||0)+"/25 üye · "+(clan.trophies||0)+" kupa";copy.append(title,meta);const join=document.createElement("button");join.type="button";join.className="primary-btn";join.textContent="KATIL";join.dataset.clanAction="join";join.dataset.clanId=clan.id;join.disabled=(clan.memberCount||0)>=25;row.append(copy,join);host.append(row);});
+}
+function searchClans(){
+ const query=sanitizeName($("clan-search-input")?.value||"").slice(0,16);if(query.length<2){$("clans-status").textContent="En az 2 harf yaz.";return;}
+ const socket=connectSocket();if(!socket){$("clans-status").textContent="Çevrimiçi sunucuya bağlanılamadı.";return;}afterProfileReady(socket,()=>{socket.emit("clans:search",{query});$("clans-status").textContent="Klanlar aranıyor…";});
+}
+function createClan(){
+ const name=sanitizeName($("clan-name")?.value||"").slice(0,16),tag=String($("clan-tag")?.value||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,4);
+ if(name.length<3||tag.length<2){$("clans-status").textContent="Klan adı en az 3, etiket 2-4 karakter olmalı.";return;}
+ const socket=connectSocket();if(!socket){$("clans-status").textContent="Çevrimiçi sunucuya bağlanılamadı.";return;}afterProfileReady(socket,()=>socket.emit("clans:create",{name,tag}));
+}
+function handleClanAction(event){const button=event.target.closest("[data-clan-action]");if(!button)return;if(button.dataset.clanAction==="join")state.socket?.emit("clans:join",{clanId:button.dataset.clanId});else state.socket?.emit("clans:leave",{});}
+
 function loadLeaderboard(scope="country"){
   const host=$("leaderboard-list");
   if(host){host.replaceChildren();const loading=document.createElement("p");loading.className="muted";loading.textContent="Sıralama yükleniyor…";host.append(loading);}
@@ -421,6 +457,7 @@ function handleSocialAction(event){
   const action=button.dataset.socialAction,userId=button.dataset.userId;
   if(action==="+")state.socket?.emit("friends:request",{userId});
   else if(action==="respond")state.socket?.emit("friends:respond",{userId,accept:button.dataset.accept==="true"});
+  else if(action==="invite"){if(!/^\\d{6}$/.test(state.roomCode||"")){$("friends-status").textContent="Davet için önce özel oda kur.";return;}state.socket?.emit("friends:invite",{userId,code:state.roomCode});}
   else state.socket?.emit(action==="block"?"friends:block":"friends:remove",{userId});
 }
 function setShopTab(tab){
@@ -439,6 +476,8 @@ function showScreen(id) {
   if(id==="shop-screen") renderShop();
   if(id==="profile-screen") $("account-name").value=profile.name;
   if(id==="friends-screen"){connectSocket();registerSocialProfile();requestFriendsList();}
+  if(id==="events-screen"){ensureProgressState();renderMissions();}
+  if(id==="clans-screen"){connectSocket();registerSocialProfile();requestMyClan();}
   if(id==="leaderboard-screen"){connectSocket();loadLeaderboard(document.querySelector("[data-board].active")?.dataset.board||"country");}
 }
 function initSplash() {
@@ -705,13 +744,14 @@ function renderCharacters() {
     const name=document.createElement("h3"); name.textContent=character.name;
     const desc=document.createElement("p"); desc.textContent=character.role+" · "+character.description;
     const stats=document.createElement("div"); stats.className="character-card-stats"; stats.textContent="HP "+character.hp+"  ·  ATK "+character.damage;
+    const mastery=masteryStats(character.id),masteryBlock=document.createElement("div");masteryBlock.className="mastery-block";const masteryHead=document.createElement("div");masteryHead.className="mastery-head";const masteryTitle=document.createElement("span");masteryTitle.textContent="USTALIK";const masteryLevel=document.createElement("strong");masteryLevel.textContent="SEV "+mastery.level+"/10";masteryHead.append(masteryTitle,masteryLevel);const masteryTrack=document.createElement("div");masteryTrack.className="mastery-track";const masteryFill=document.createElement("i");masteryFill.style.width=mastery.progress+"%";masteryTrack.append(masteryFill);const masteryText=document.createElement("small");masteryText.textContent=mastery.xp+" / 900 USTALIK XP";masteryBlock.append(masteryHead,masteryTrack,masteryText);
     const select=document.createElement("button"); select.type="button"; select.textContent=owned?(profile.selected===character.id?"SELECTED":"SELECT"):(character.id==="wisp"?"VOID CRATE ONLY":character.unlockTrophies+" TROPHIES");
     select.disabled=!owned;
     select.addEventListener("click",()=>{
       if(!owned)return;
       profile.selected=character.id; saveProfile(); renderCharacters(); playSound("select");
     });
-    card.append(top,trophyLabel,art,name,desc,stats,select); grid.append(card);
+    card.append(top,trophyLabel,art,name,desc,stats,masteryBlock,select); grid.append(card);
   });
 
   const detail=$("character-detail");
@@ -731,6 +771,7 @@ function renderCharacters() {
     const labelNode=document.createElement("small"); labelNode.textContent=label;
     item.append(valueNode,labelNode); stats.append(item);
   });
+  const detailMastery=masteryStats(selected.id),detailBlock=document.createElement("div");detailBlock.className="mastery-block";const detailHead=document.createElement("div");detailHead.className="mastery-head";const detailLabel=document.createElement("span");detailLabel.textContent="SAVAŞÇI USTALIĞI";const detailLevel=document.createElement("strong");detailLevel.textContent="SEV "+detailMastery.level+"/10";detailHead.append(detailLabel,detailLevel);const detailTrack=document.createElement("div");detailTrack.className="mastery-track";const detailFill=document.createElement("i");detailFill.style.width=detailMastery.progress+"%";detailTrack.append(detailFill);const detailXp=document.createElement("small");detailXp.textContent=detailMastery.xp+" / 900 XP · Seviye ödülleri altın ve kasa";detailBlock.append(detailHead,detailTrack,detailXp);
   const skillHeading=document.createElement("p"); skillHeading.className="character-detail-heading"; skillHeading.textContent="SIGNATURE ABILITIES";
   const skills=document.createElement("div"); skills.className="character-detail-skills";
   selected.skills.forEach((skill,index)=>{
@@ -743,7 +784,7 @@ function renderCharacters() {
   });
   const fight=document.createElement("button"); fight.type="button"; fight.className="primary-btn character-detail-fight"; fight.textContent="FIGHT WITH THIS HERO";
   fight.addEventListener("click",()=>{startArena("solo");playSound("select");});
-  detail.replaceChildren(kicker,visual,title,role,description,stats,skillHeading,skills,fight);
+  detail.replaceChildren(kicker,visual,title,role,description,stats,detailBlock,skillHeading,skills,fight);
   renderHomeHero();
 }
 function renderPass() {
@@ -1059,6 +1100,8 @@ function onCombatFx(event) {
   const target=players.find(p=>p.id===event.targetId);
   const attacker=players.find(p=>p.id===event.attackerId);
   if(!target)return;
+  if(attacker&&event.damage>0&&(!state.bestPlay||event.damage>state.bestPlay.damage))state.bestPlay={damage:Number(event.damage)||0,attacker:getCharacter(attacker.characterId).name,action:String(event.action||"HAMLE").replace("skill4","SÜPER GÜÇ").replace("basic","TEMEL SALDIRI")};
+  if(attacker&&event.action==="skill4"&&(state.mode==="solo"?attacker.id==="you":attacker.id===state.socket?.id))recordMissionProgress("supers",1);
   const point=screenPoint(target,state.cameraX||0);
   const color=event.action==="heal"?"#8ce3a8":event.action==="shield"?"#9adbe8":event.action==="basic"?"#ffd3a0":event.action==="skill1"?"#7be5f2":event.action==="skill2"?"#ffc07a":event.action==="skill3"?"#c9a1ff":event.action==="skill4"?"#4bdcff":"#f49c86";
   if(event.action==="slam"){
@@ -1107,12 +1150,12 @@ function showMatchIntro() {
   window.setTimeout(()=>{if(state.screen==="arena-screen")intro.classList.add("hidden");},2700);
   return true;
 }
-function startArena(mode) {
-  state.mode=mode;state.resultShown=false;state.matchIntroUntil=0;state.vfx.length=0;state.floatingTexts.length=0;state.cameraShake=0;state.currentMap=MAPS.find(map=>map.id===profile.selectedMap)||MAPS[0];state.onlineSuperCharge=null;state.superOwnerId=null;state.emoteBubbles.length=0;state.lastRender=0;state.renderPositions=Object.create(null);
+function startArena(mode,challenge=false) {
+  state.mode=mode;state.challengeMode=challenge===true;state.matchCharacterId=profile.selected;state.bestPlay=null;state.resultShown=false;state.matchIntroUntil=0;state.vfx.length=0;state.floatingTexts.length=0;state.cameraShake=0;state.currentMap=MAPS.find(map=>map.id===profile.selectedMap)||MAPS[0];state.onlineSuperCharge=null;state.superOwnerId=null;state.emoteBubbles.length=0;state.lastRender=0;state.renderPositions=Object.create(null);
   $("match-overlay").classList.add("hidden");$("match-intro").classList.add("hidden");
   $("result-restart-btn")?.classList.add("hidden");
-  $("arena-mode").textContent=mode==="solo"?"TEK OYUNCULU":"ÇEVRİMİÇİ DÜELLO";
-  $("arena-map-label").textContent=state.currentMap.name+(profile.funMode?" · EĞLENCE MODU":"");
+  $("arena-mode").textContent=state.challengeMode?"GÜNLÜK ARENA SINAVI":mode==="solo"?"TEK OYUNCULU":"ÇEVRİMİÇİ DÜELLO";
+  $("arena-map-label").textContent=state.currentMap.name+(state.challengeMode?" · ARENA SINAVI":profile.funMode?" · EĞLENCE MODU":"");
   $("arena-room").textContent="";
   $("arena-hint").textContent="A/D hareket · W/S derinlik · SPACE: zıpla, havadayken tekrar bas: YER YUMRUĞU (2 hak) · J saldırı · Q/E/R/F güçler · C korun · V iyileş";
   updateSkillButtons();showScreen("arena-screen");
@@ -1122,9 +1165,9 @@ function startArena(mode) {
     const botName=botNames[Math.floor(Math.random()*botNames.length)];
     const bot=createFighter("bot",botCharacter,2.7,0.1,botName);
     const trophyFactor=Math.min(1,profile.trophies/2600);
-    bot.powerScale=.78+trophyFactor*.28+Math.min(.1,profile.level*.004);
-    bot.aiRank=Math.min(1,.25+trophyFactor*.65+profile.level*.006);
-    bot.maxHp=Math.round(bot.maxHp*(.94+trophyFactor*.12));bot.hp=bot.maxHp;
+    bot.powerScale=(.78+trophyFactor*.28+Math.min(.1,profile.level*.004))*(state.challengeMode?1.18:1);
+    bot.aiRank=Math.min(1,.25+trophyFactor*.65+profile.level*.006+(state.challengeMode?.12:0));
+    bot.maxHp=Math.round(bot.maxHp*(.94+trophyFactor*.12)*(state.challengeMode?1.18:1));bot.hp=bot.maxHp;
     state.cinematicCount=0;state.cinematicEndAt=0;state.cinematicTargetId=null;state.slowMotionUntil=0;state.localGame={players:[createFighter("you",selectedCharacter(),-2.7,0,profile.name),bot],remaining:MATCH_SECONDS,end:false,elapsed:0,hazards:profile.funMode?createFunHazards():[]};
     updateHud();
   }else state.localGame=null;
@@ -1361,24 +1404,21 @@ function updateSolo(dt) {
   updateHud();
 }
 function finishMatch(won,reason) {
-  if(state.resultShown)return;
-  state.resultShown=true;
-  if(won===null){
-    profile.matches+=1;
-    addProgress(60,10,1);
-  }else if(won){
-    profile.wins+=1;claimTrophiesAfterMatch(true);addProgress(110,25,3);
-  }else{
-    profile.losses+=1;claimTrophiesAfterMatch(false);addProgress(45,0,1);profile.xp=Math.max(0,profile.xp-10);
-  }
+  if(state.resultShown)return;state.resultShown=true;profile.matches=(profile.matches||0)+1;
+  if(won===null)addProgress(60,10,1);
+  else if(won){profile.wins=(profile.wins||0)+1;claimTrophiesAfterMatch(true);addProgress(state.challengeMode?160:110,state.challengeMode?40:25,3);}
+  else{profile.losses=(profile.losses||0)+1;claimTrophiesAfterMatch(false);addProgress(45,0,1);profile.xp=Math.max(0,profile.xp-10);}
+  recordMissionProgress("matches",1);if(won)recordMissionProgress("wins",1);
   if(won&&profile.wins%3===0)profile.crates.relic=(profile.crates.relic||0)+1;
-  saveProfile();renderTrophies();renderCrates();renderPass();
-  $("result-kicker").textContent=reason==="time"?t("time_up"):"MATCH COMPLETE";
+  const mastery=addMastery(state.matchCharacterId||profile.selected,won===true);
+  if(state.challengeMode&&won&&profile.challengeRewardDate!==getPeriodKeys().day){profile.challengeRewardDate=getPeriodKeys().day;addProgress(60,20,0);}
+  saveProfile();renderTrophies();renderCrates();renderPass();renderMissions();renderCharacters();
+  $("result-kicker").textContent=state.challengeMode?"GÜNLÜK SINAV TAMAMLANDI":reason==="time"?t("time_up"):"MATCH COMPLETE";
   $("match-result").textContent=won===null?t("draw"):won?t("victory"):t("defeat");
-  $("match-detail").textContent=won===null?"Beraberlik: 60 XP, 10 altın ve 1 elmas.":won?"110 XP, 25 altın, 3 elmas ve kupa kazandın.":"45 XP ve 1 elmas kazandın.";
-  $("match-overlay").classList.remove("hidden");
-  $("result-restart-btn")?.classList.toggle("hidden",state.mode!=="solo");
-  if(won)playSound("reward");
+  $("match-detail").textContent=won===null?"Beraberlik ödülleri kazandın.":won?"Zafer ödülleri ve savaşçı ustalığı kazandın.":"45 XP, 1 elmas ve savaşçı ustalığı kazandın.";
+  const highlight=$("match-highlight");if(highlight)highlight.textContent=state.bestPlay?"EFSANE ANI · "+state.bestPlay.attacker+" · "+state.bestPlay.action+" · "+state.bestPlay.damage+" HASAR":"EFSANE ANI · Bu maçta kaydedilen en güçlü hamle gösterilecek.";
+  if(mastery.levels>0&&$("event-status"))$("event-status").textContent="Savaşçı ustalığı "+mastery.after.level+". seviyeye yükseldi!";
+  $("match-overlay").classList.remove("hidden");$("result-restart-btn")?.classList.toggle("hidden",state.mode!=="solo");if(won)playSound("reward");
 }
 function connectSocket() {
   const nativeApp=!!(window.Capacitor?.isNativePlatform?.()||window.Capacitor?.getPlatform?.()==="android");
@@ -1398,6 +1438,12 @@ function connectSocket() {
     state.socket.on("leaderboard:result",(result)=>{const {scope,players,disclaimer}=result;const host=$("leaderboard-list");if(!host)return;host.replaceChildren();if(!players?.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="Henüz sıralamada oyuncu yok. İlk oyuncu sen ol!";host.append(empty);}else players.forEach((player,index)=>{const row=document.createElement("div");row.className="leaderboard-row";const rank=document.createElement("b");rank.textContent="#"+(index+1);const avatar=document.createElement("span");avatar.textContent=player.avatar||"⚔";const name=document.createElement("strong");name.textContent=player.name;const score=document.createElement("b");score.textContent=Number(player.trophies||0).toLocaleString("tr-TR")+" 🏆";row.append(rank,avatar,name,score);host.append(row);});$("leaderboard-message").textContent=(scope==="world"?"Dünya sıralaması":"Türkiye sıralaması")+" · "+(players?.length||0)+" oyuncu · Günde 3 kez yenilenir"+(result.updatedAt?" · Son güncelleme: "+new Date(result.updatedAt).toLocaleString("tr-TR"):"")+(result.refreshAt?" · Sonraki: "+new Date(result.refreshAt).toLocaleString("tr-TR"):"")+". "+disclaimer;});
     state.socket.on("friends:search:results",({players})=>{renderSocialRows("friends-search-results",players,"search");$("friends-status").textContent=(players?.length||0)+" oyuncu bulundu.";});
     state.socket.on("friends:updated",({message})=>{$("friends-status").textContent=message||"Arkadaş listen güncellendi.";requestFriendsList();});
+    state.socket.on("friends:invite:sent",({message})=>{$("friends-status").textContent=message||"Davet gönderildi.";});
+    state.socket.on("friends:invite:received",({fromName,code})=>{if(!/^\\d{6}$/.test(String(code||"")))return;if(window.confirm((fromName||"Arkadaşın")+" seni özel odaya davet ediyor. Katılmak ister misin?")){$("room-code").value=code;showScreen("online-screen");joinRoom();}});
+    state.socket.on("clans:mine",renderMyClan);
+    state.socket.on("clans:search:results",({clans})=>renderClanRows(clans));
+    state.socket.on("clans:updated",({message})=>{$("clans-status").textContent=message||"Klan bilgisi güncellendi.";requestMyClan();});
+    state.socket.on("clans:error",({message})=>{$("clans-status").textContent=message||"Klan işlemi tamamlanamadı.";});
     state.socket.on("social:error",({message})=>{$("friends-status").textContent=message||"Sosyal özellik hatası.";});
     state.socket.on("connect_error",()=>{$("online-status").textContent=t("not_connected");});
     state.socket.on("room:created",({code})=>{
@@ -2328,6 +2374,12 @@ function bindInterface() {
   $("quick-match-btn")?.addEventListener("click",quickMatch);
   $("create-room-btn").addEventListener("click",createRoom);
   $("friend-search-btn")?.addEventListener("click",searchFriends);
+  $("clan-create-btn")?.addEventListener("click",createClan);
+  $("clan-search-btn")?.addEventListener("click",searchClans);
+  $("clan-search-input")?.addEventListener("keydown",event=>{if(event.key==="Enter")searchClans();});
+  $("clan-self")?.addEventListener("click",handleClanAction);
+  $("clan-search-results")?.addEventListener("click",handleClanAction);
+  $("event-challenge-btn")?.addEventListener("click",()=>{startArena("solo",true);playSound("select");});
   $("friend-name")?.addEventListener("keydown",event=>{if(event.key==="Enter")searchFriends();});
   ["friends-list","friends-incoming","friends-outgoing","friends-search-results"].forEach(id=>$(id)?.addEventListener("click",handleSocialAction));
   $("join-room-btn").addEventListener("click",joinRoom);
@@ -2396,7 +2448,7 @@ function initialize() {
     $("shake-toggle").checked=settings.shake;
     $("avatar-picker").querySelectorAll("button").forEach(button=>button.classList.toggle("selected",button.dataset.avatar===profile.avatar));
   });
-  safe("initial profile and settings",()=>{applyLanguage();saveSettings();updateProfileUI();});
+  safe("initial profile and settings",()=>{ensureProgressState();applyLanguage();saveSettings();updateProfileUI();renderMissions();});
   safe("characters",renderCharacters);
   safe("pass",renderPass);
   safe("trophies",renderTrophies);

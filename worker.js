@@ -88,6 +88,21 @@ export class GameRooms extends DurableObject {
         created_at INTEGER NOT NULL,
         PRIMARY KEY(blocker_id,blocked_id)
       );
+      CREATE TABLE IF NOT EXISTS clans (
+        clan_id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        tag TEXT NOT NULL UNIQUE,
+        leader_id TEXT NOT NULL,
+        created_at INTEGER NOT NULL
+      );
+      CREATE UNIQUE INDEX IF NOT EXISTS clans_name_ci ON clans(lower(name));
+      CREATE TABLE IF NOT EXISTS clan_members (
+        clan_id TEXT NOT NULL,
+        user_id TEXT NOT NULL UNIQUE,
+        role TEXT NOT NULL DEFAULT 'member',
+        joined_at INTEGER NOT NULL,
+        PRIMARY KEY(clan_id,user_id)
+      );
       CREATE TABLE IF NOT EXISTS leaderboard_snapshots (
         scope TEXT NOT NULL,
         refresh_slot INTEGER NOT NULL,
@@ -297,7 +312,7 @@ export class GameRooms extends DurableObject {
     ws.serializeAttachment(session);
     const data = packet?.data && typeof packet.data === "object" ? packet.data : {};
 
-    const socialEvents = new Set(["profile:register","profile:heartbeat","friends:list","friends:search","friends:request","friends:respond","friends:remove","friends:block","leaderboard:get"]);
+    const socialEvents = new Set(["profile:register","profile:heartbeat","friends:list","friends:search","friends:request","friends:respond","friends:remove","friends:block","friends:invite","leaderboard:get","clans:get","clans:search","clans:create","clans:join","clans:leave"]);
     if (socialEvents.has(packet.event)) {
       await this.handleSocialEvent(ws, session, packet.event, data);
       return;
@@ -468,9 +483,9 @@ export class GameRooms extends DurableObject {
           userId=crypto.randomUUID();
           sql.exec("INSERT INTO players(user_id,auth_token_hash,username,avatar,country_code,trophies,created_at,last_seen) VALUES(?,?,?,?,?,?,?,?)",userId,tokenHash,username,avatar,countryCode,0,now,now);
         }
-        session.userId=userId;ws.serializeAttachment(session);
+        session.userId=userId;session.username=username;session.avatar=avatar;ws.serializeAttachment(session);
         this.socialReply(ws,"profile:ready",{userId,username,avatar});
-        this.sendFriendList(ws,userId);
+        this.sendFriendList(ws,userId);this.sendMyClan(ws,userId);
       }catch(error){this.socialReply(ws,"social:error",{message:"Bu oyuncu adı kullanımda. Başka bir ad dene."});}
       return;
     }
@@ -507,6 +522,40 @@ export class GameRooms extends DurableObject {
         ORDER BY p.last_seen DESC LIMIT 8`,query+"%",userId,userId,userId).toArray();
       this.socialReply(ws,"friends:search:results",{players});return;
     }
+    if(event==="clans:get"){this.sendMyClan(ws,userId);return;}
+    if(event==="clans:search"){
+      const query=sanitizeName(data.query).slice(0,16).replace(/[\\%_]/g,"");if(query.length<2){this.socialReply(ws,"clans:search:results",{clans:[]});return;}
+      const pattern="%"+query+"%";
+      const clans=sql.exec("SELECT c.clan_id AS id,c.name,c.tag,COUNT(m.user_id) AS memberCount,COALESCE(SUM(p.trophies),0) AS trophies FROM clans c LEFT JOIN clan_members m ON m.clan_id=c.clan_id LEFT JOIN players p ON p.user_id=m.user_id WHERE lower(c.name) LIKE lower(?) OR lower(c.tag) LIKE lower(?) GROUP BY c.clan_id ORDER BY memberCount DESC,trophies DESC LIMIT 12",pattern,pattern).toArray();
+      this.socialReply(ws,"clans:search:results",{clans});return;
+    }
+    if(event==="clans:create"){
+      const name=sanitizeName(data.name).slice(0,16),tag=String(data.tag||"").normalize("NFKC").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,4);
+      if(sql.exec("SELECT clan_id FROM clan_members WHERE user_id=?",userId).toArray()[0]){this.socialReply(ws,"clans:error",{message:"Zaten bir klanın var."});return;}
+      if(name.length<3||tag.length<2){this.socialReply(ws,"clans:error",{message:"Klan adı en az 3, etiket 2-4 karakter olmalı."});return;}
+      try{const id=crypto.randomUUID();sql.exec("INSERT INTO clans(clan_id,name,tag,leader_id,created_at) VALUES(?,?,?,?,?)",id,name,tag,userId,now);sql.exec("INSERT INTO clan_members(clan_id,user_id,role,joined_at) VALUES(?,?,?,?)",id,userId,"leader",now);this.socialReply(ws,"clans:updated",{message:"Klan kuruldu."});this.sendMyClan(ws,userId);}
+      catch(error){this.socialReply(ws,"clans:error",{message:"Bu klan adı veya etiketi kullanımda."});}return;
+    }
+    if(event==="clans:join"){
+      const id=String(data.clanId||"").slice(0,36);if(!/^[a-f0-9-]{36}$/i.test(id)){this.socialReply(ws,"clans:error",{message:"Klan bulunamadı."});return;}
+      if(sql.exec("SELECT clan_id FROM clan_members WHERE user_id=?",userId).toArray()[0]){this.socialReply(ws,"clans:error",{message:"Zaten bir klanın var."});return;}
+      const exists=sql.exec("SELECT clan_id FROM clans WHERE clan_id=?",id).toArray()[0],count=sql.exec("SELECT COUNT(*) AS total FROM clan_members WHERE clan_id=?",id).toArray()[0]?.total||0;
+      if(!exists||count>=25){this.socialReply(ws,"clans:error",{message:!exists?"Klan bulunamadı.":"Klan dolu."});return;}
+      sql.exec("INSERT INTO clan_members(clan_id,user_id,role,joined_at) VALUES(?,?,?,?)",id,userId,"member",now);this.socialReply(ws,"clans:updated",{message:"Klana katıldın."});this.sendMyClan(ws,userId);return;
+    }
+    if(event==="clans:leave"){
+      const member=sql.exec("SELECT clan_id,role FROM clan_members WHERE user_id=?",userId).toArray()[0];if(!member){this.socialReply(ws,"clans:error",{message:"Bir klana üye değilsin."});return;}
+      if(member.role==="leader"){const next=sql.exec("SELECT user_id FROM clan_members WHERE clan_id=? AND user_id<>? ORDER BY joined_at ASC LIMIT 1",member.clan_id,userId).toArray()[0];if(next){sql.exec("UPDATE clan_members SET role='member' WHERE clan_id=? AND user_id=?",member.clan_id,userId);sql.exec("UPDATE clan_members SET role='leader' WHERE clan_id=? AND user_id=?",member.clan_id,next.user_id);sql.exec("UPDATE clans SET leader_id=? WHERE clan_id=?",next.user_id,member.clan_id);}else sql.exec("DELETE FROM clans WHERE clan_id=?",member.clan_id);}
+      sql.exec("DELETE FROM clan_members WHERE user_id=?",userId);this.socialReply(ws,"clans:updated",{message:"Klandan ayrıldın."});this.sendMyClan(ws,userId);return;
+    }
+    if(event==="friends:invite"){
+      const target=this.socialUserId(data.userId),code=String(data.code||"").replace(/\\D/g,"").slice(0,6),room=this.rooms.get(code);
+      const friend=target?sql.exec("SELECT 1 AS yes FROM friendships WHERE (user_a=? AND user_b=?) OR (user_a=? AND user_b=?)",userId,target,target,userId).toArray()[0]:null;
+      if(!target||target===userId||!friend||!/^\\d{6}$/.test(code)||!room||room.status!=="waiting"||!room.players.has(session.id)){this.socialReply(ws,"social:error",{message:"Davet için arkadaş olmanız ve açık özel oda kurman gerekiyor."});return;}
+      const sender=sql.exec("SELECT username FROM players WHERE user_id=?",userId).toArray()[0];let delivered=false;
+      for(const [targetSocket,targetSession] of this.sessions)if(targetSession.userId===target&&targetSocket.readyState===1){this.socialReply(targetSocket,"friends:invite:received",{fromName:sender?.username||"Arkadaşın",code});delivered=true;}
+      this.socialReply(ws,"friends:invite:sent",{message:delivered?"Davet gönderildi.":"Arkadaşın şu anda çevrimiçi değil."});return;
+    }
     const target=this.socialUserId(data.userId);
     if(!target||target===userId){this.socialReply(ws,"social:error",{message:"Oyuncu bulunamadı."});return;}
     const targetExists=sql.exec("SELECT user_id FROM players WHERE user_id=?",target).toArray()[0];
@@ -541,6 +590,13 @@ export class GameRooms extends DurableObject {
     }
   }
 
+  sendMyClan(ws,userId){
+    const sql=this.ctx.storage.sql;
+    const clan=sql.exec("SELECT c.clan_id AS id,c.name,c.tag,c.leader_id AS leaderId,COUNT(m.user_id) AS memberCount,COALESCE(SUM(p.trophies),0) AS trophies FROM clan_members mine JOIN clans c ON c.clan_id=mine.clan_id LEFT JOIN clan_members m ON m.clan_id=c.clan_id LEFT JOIN players p ON p.user_id=m.user_id WHERE mine.user_id=? GROUP BY c.clan_id",userId).toArray()[0]||null;
+    if(!clan){this.socialReply(ws,"clans:mine",{clan:null,members:[]});return;}
+    const members=sql.exec("SELECT p.user_id AS id,p.username AS name,p.avatar,p.trophies,m.role FROM clan_members m JOIN players p ON p.user_id=m.user_id WHERE m.clan_id=? ORDER BY CASE WHEN m.role='leader' THEN 0 ELSE 1 END,m.joined_at ASC",clan.id).toArray();
+    this.socialReply(ws,"clans:mine",{clan,members});
+  }
   sendFriendList(ws,userId) {
     const sql=this.ctx.storage.sql;
     const friends=sql.exec(`SELECT p.user_id AS id,p.username AS name,p.avatar,p.last_seen
