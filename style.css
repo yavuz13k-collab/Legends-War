@@ -1947,3 +1947,16 @@ html:fullscreen #arena-screen.active,body.game-fullscreen #arena-screen.active{w
 .mastery-block{display:grid;gap:5px;width:100%;padding:8px 10px;border:1px solid #3a5661;border-radius:8px;background:#0e1920;margin:7px 0}.mastery-head{display:flex;justify-content:space-between;gap:8px;font-size:9px;font-weight:900;color:#d8e7eb}.mastery-block small{color:#9eb3bb;font-size:9px}
 .lw-clan-self,.lw-clan-create,.lw-clan-search{padding:13px;margin-top:14px;border:1px solid #3a515c;border-radius:12px;background:#10191f}.lw-clan-self-content{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.lw-clan-members,.lw-clan-results{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}.lw-clan-member,.lw-clan-row{padding:8px;border:1px solid #3b4f58;border-radius:7px;color:#dce7e9;font-size:10px}.lw-clan-create{display:grid;grid-template-columns:1fr 1fr;gap:8px}.lw-clan-create h3,.lw-clan-create button{grid-column:1/-1}.lw-clan-create input,.lw-clan-search input{min-width:0;padding:10px;border-radius:7px;border:1px solid #51616a;background:#0b1217;color:#fff}.lw-clan-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:1 1 100%}.lw-clan-row div{display:flex;flex-direction:column;gap:3px}.lw-clan-row small{color:#a7b7bd}.lw-match-highlight{max-width:90%;margin:8px auto 14px;padding:9px 12px;border:1px solid #8b7153;border-radius:9px;background:linear-gradient(110deg,#30243a,#182832);color:#f1d398;font-size:10px;font-weight:900;text-align:center}
 @media(max-width:520px){.lw-event-challenge{align-items:stretch;flex-direction:column}.lw-event-challenge button{width:100%}.lw-clan-create{grid-template-columns:1fr}.lw-clan-create h3,.lw-clan-create button{grid-column:1}.lw-mission-card{gap:7px}}
+
+/* Mobile controls: compact jump button and reliable joystick hit area. */
+#app-root .combat-controls{gap:9px;touch-action:none}
+#app-root .movement-controls{gap:8px;touch-action:none}
+#app-root .jump-btn{width:54px;min-width:54px;max-width:54px;min-height:54px;height:54px;padding:3px;gap:2px;flex:0 0 54px}
+#app-root .jump-btn>span{font-size:19px;line-height:1}
+#app-root .jump-btn small{font-size:6px;white-space:normal;text-align:center}
+#app-root .jump-btn em{font-size:6px}
+#app-root .joystick{touch-action:none;overscroll-behavior:contain}
+#app-root .joystick-knob{will-change:transform;transition:none}
+.lw-friend-invite-guide{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0;padding:13px;border:1px solid #786047;border-radius:11px;background:linear-gradient(110deg,#302238,#17242b)}
+.lw-friend-invite-guide>div{display:flex;flex-direction:column;gap:5px}.lw-friend-invite-guide b{font-size:11px;color:#f0d19b}.lw-friend-invite-guide small{font-size:10px;line-height:1.5;color:#c6bbc8}.lw-friend-invite-guide button{flex:0 0 auto;min-height:38px;font-size:9px}
+@media(max-width:560px){.lw-friend-invite-guide{align-items:stretch;flex-direction:column}.lw-friend-invite-guide button{width:100%}}

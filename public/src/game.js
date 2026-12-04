@@ -1100,7 +1100,7 @@ function onCombatFx(event) {
   const target=players.find(p=>p.id===event.targetId);
   const attacker=players.find(p=>p.id===event.attackerId);
   if(!target)return;
-  if(attacker&&event.damage>0&&(!state.bestPlay||event.damage>state.bestPlay.damage))state.bestPlay={damage:Number(event.damage)||0,attacker:getCharacter(attacker.characterId).name,action:String(event.action||"HAMLE").replace("skill4","SÜPER GÜÇ").replace("basic","TEMEL SALDIRI")};
+  if(attacker&&event.damage>0&&(!state.bestPlay||event.damage>state.bestPlay.damage)){const labels={skill4:"SÜPER GÜÇ",basic:"NORMAL SALDIRI",slam:"YERE VURUŞ",skill0:"ÖZEL GÜÇ 1",skill1:"ÖZEL GÜÇ 2",skill2:"ÖZEL GÜÇ 3"};state.bestPlay={damage:Math.round(Number(event.damage)||0),attacker:getCharacter(attacker.characterId).name,action:labels[event.action]||String(event.action||"HAMLE").toLocaleUpperCase("tr-TR")};}
   if(attacker&&event.action==="skill4"&&(state.mode==="solo"?attacker.id==="you":attacker.id===state.socket?.id))recordMissionProgress("supers",1);
   const point=screenPoint(target,state.cameraX||0);
   const color=event.action==="heal"?"#8ce3a8":event.action==="shield"?"#9adbe8":event.action==="basic"?"#ffd3a0":event.action==="skill1"?"#7be5f2":event.action==="skill2"?"#ffc07a":event.action==="skill3"?"#c9a1ff":event.action==="skill4"?"#4bdcff":"#f49c86";
@@ -1221,6 +1221,8 @@ function applySoloDamage(attacker,target,damage,action) {
   let actual=damage;
   if(target.shieldUntil>performance.now()&&action!=="skill4")actual*=.22;
   if(target.guard&&action!=="skill4")actual*=.42;
+  const actionLabel=action==="slam"?"YERE VURUŞ":action==="skill4"?"SÜPER GÜÇ":action==="basic"||action==="swing"?"NORMAL SALDIRI":String(action||"HAMLE").toLocaleUpperCase("tr-TR");
+  if(!state.bestPlay||actual>state.bestPlay.damage)state.bestPlay={damage:Math.round(actual),attacker:getCharacter(attacker.characterId).name,action:actionLabel};
   target.hp=Math.max(0,target.hp-actual);
   target.damageWear=Math.min(1,(target.damageWear||0)+actual/Math.max(1,target.maxHp)*1.15);
   target.hitFlash=.32;
@@ -1251,7 +1253,7 @@ function performGroundSlam(attacker,target) {
   state.animations[attacker.id]={kind:"slam",until:now+1800};
   const point=screenPoint(attacker,state.cameraX||0);
   addVfx(point.x,point.y-4,paletteFor(getCharacter(attacker.characterId),attacker.id==="you"?characterSkin(attacker.characterId):"classic").accent,"slam",0);
-  state.cameraShake=Math.max(state.cameraShake,34);state.hitStopUntil=Math.max(state.hitStopUntil,110);
+  state.cameraShake=Math.max(state.cameraShake,34);state.hitStopUntil=Math.max(state.hitStopUntil,now+110);
   playSound("hit",getCharacter(attacker.characterId));
   if(target.hp>0&&now>=(target.knockedDownUntil||0)){
     applySoloDamage(attacker,target,95*(attacker.powerScale||1),"slam");
@@ -1384,7 +1386,13 @@ function updateSolo(dt) {
   const move=readMovementInput(state);
   moveFighter(player,dt,move,getCharacter);
   player.guard=state.held.has("guard")||state.keys.has(settings.bindings.guard);
-  if(state.pendingJump){if(player.y<=.001&&performance.now()>=(player.knockedDownUntil||0))player.vy=8.1;else if(player.y>.12&&!player.slamWindupUntil){player.slamWindupUntil=performance.now()+900;state.animations[player.id]={kind:"slamWindup",until:player.slamWindupUntil};}}
+  // Hold the fighter in the air during the slam wind-up so gravity cannot cancel it.
+  if(player.slamWindupUntil){player.y=Math.max(player.y,.24);player.vy=0;}
+  if(state.pendingJump){
+    const now=performance.now();
+    if(player.y<=.001&&now>=(player.knockedDownUntil||0)){player.vy=9.2;player.y=.01;}
+    else if(player.y>.12&&!player.slamWindupUntil){player.slamWindupUntil=now+360;player.y=Math.max(player.y,.24);player.vy=0;state.animations[player.id]={kind:"slamWindup",until:player.slamWindupUntil};}
+  }
   if(player.slamWindupUntil&&performance.now()>=player.slamWindupUntil){player.slamWindupUntil=0;performGroundSlam(player,bot);}
   if(state.held.has("attack")||state.keys.has(settings.bindings.attack))soloBasic(player,bot);
   if(state.pendingSkill>=0)soloSkill(player,bot,state.pendingSkill);
@@ -2244,7 +2252,7 @@ function renderGame(dt) {
   ctx.save();
   const cinematic=!!cinematicPlayer&&performance.now()<(state.slowMotionUntil||0);
   if(!cinematic&&state.cinematicTargetId&&performance.now()>=(state.cinematicEndAt||state.slowMotionUntil||0))state.cinematicTargetId=null;
-  if(cinematic){ctx.translate(480,350);ctx.scale(1.38,1.38);ctx.translate(-480,-350);}
+  if(cinematic){ctx.translate(480,350);ctx.scale(1.18,1.18);ctx.translate(-480,-350);}
   ctx.translate(shakeX,shakeY);
   drawArenaMap(performance.now());
   drawFunHazards();
@@ -2374,6 +2382,7 @@ function bindInterface() {
   $("quick-match-btn")?.addEventListener("click",quickMatch);
   $("create-room-btn").addEventListener("click",createRoom);
   $("friend-search-btn")?.addEventListener("click",searchFriends);
+  $("friends-create-room-btn")?.addEventListener("click",()=>{showScreen("online-screen");createRoom();});
   $("clan-create-btn")?.addEventListener("click",createClan);
   $("clan-search-btn")?.addEventListener("click",searchClans);
   $("clan-search-input")?.addEventListener("keydown",event=>{if(event.key==="Enter")searchClans();});

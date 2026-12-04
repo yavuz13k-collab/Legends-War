@@ -48,13 +48,14 @@ export function bindTouchControls({state,root=document,setHeld}) {
   root.querySelectorAll("[data-action]").forEach(button=>{
     const action=button.dataset.action;
     button.addEventListener("pointerdown",event=>{
-      event.preventDefault();button.classList.add("pressed");
+      if(event.button!==undefined&&event.button!==0)return;
+      event.preventDefault();event.stopPropagation();button.classList.add("pressed");
       if(action==="attack")setHeld("attack",true);
       else if(action==="guard")setHeld("guard",true);
       else if(action==="jump")state.pendingJump=true;
       else if(action==="heal")state.pendingHeal=true;
       else if(action.startsWith("skill-"))state.pendingSkill=Number(action.slice(6));
-      button.setPointerCapture?.(event.pointerId);
+      try{button.setPointerCapture?.(event.pointerId);}catch{}
     });
     const release=event=>{
       event.preventDefault();button.classList.remove("pressed");
@@ -72,19 +73,24 @@ export function bindTouchControls({state,root=document,setHeld}) {
   if(!joystick||!knob)return;
   const update=event=>{
     const rect=joystick.getBoundingClientRect();
-    let x=(event.clientX-(rect.left+rect.width/2))/(rect.width*0.34);
-    let z=(event.clientY-(rect.top+rect.height/2))/(rect.height*0.34);
+    const radius=Math.max(1,Math.min(rect.width,rect.height)*.42);
+    let x=(event.clientX-(rect.left+rect.width/2))/radius;
+    let z=(event.clientY-(rect.top+rect.height/2))/radius;
     const length=Math.hypot(x,z);
     if(length>1){x/=length;z/=length;}
-    state.stick={x,z};knob.style.transform="translate("+x*22+"px,"+z*22+"px)";
+    const travel=Math.min(rect.width,rect.height)*.25;
+    state.stick={x,z};knob.style.transform="translate("+x*travel+"px,"+z*travel+"px)";
   };
   joystick.addEventListener("pointerdown",event=>{
-    event.preventDefault();state.joystickPointer=event.pointerId;joystick.setPointerCapture(event.pointerId);update(event);
+    if(event.button!==undefined&&event.button!==0)return;
+    event.preventDefault();event.stopPropagation();state.joystickPointer=event.pointerId;
+    try{joystick.setPointerCapture(event.pointerId);}catch{}update(event);
   });
   joystick.addEventListener("pointermove",event=>{
     if(state.joystickPointer===event.pointerId)update(event);
   });
-  const reset=()=>{
+  const reset=event=>{
+    if(event&&state.joystickPointer!==null&&event.pointerId!==state.joystickPointer)return;
     state.joystickPointer=null;state.stick={x:0,z:0};knob.style.transform="translate(0,0)";
   };
   joystick.addEventListener("pointerup",reset);
