@@ -57,3 +57,10 @@ test("friends screen explains exactly where to invite a friend",()=>{
 test("clan management remains linked from quick menu",()=>{
   assert.match(html,/data-screen="clans-screen"/);
 });
+
+test("legacy Socket.IO server uses the same delayed slam wind-up as the Worker",()=>{
+  assert.match(server,/slamWindupUntil: 0/);
+  assert.match(server,/player\.slamWindupUntil = now \+ 360/);
+  assert.match(server,/if \(player\.slamWindupUntil && now >= player\.slamWindupUntil\)/);
+  assert.match(server,/const movement = down \|\| winding \? 0/);
+});
