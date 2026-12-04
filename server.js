@@ -117,7 +117,8 @@ function applyDamage(room, attacker, target, amount, action, now) {
   target.hp = Math.max(0, target.hp - damage);
   io.to(room.code).emit("combat:fx", {
     attackerId: attacker.id, targetId: target.id,
-    action, damage, targetHp: target.hp, at: now
+    action, damage, targetHp: target.hp,
+    attackerSlamCharges:Number.isFinite(attacker.slamCharges)?attacker.slamCharges:undefined, at: now
   });
 }
 
@@ -184,11 +185,11 @@ function tickRoom(room, dt, now = Date.now()) {
         const distance = Math.hypot(player.x - (player === first ? second.x : first.x), (player.z - (player === first ? second.z : first.z)) * 0.85);
         const target = player === first ? second : first;
         let damage = 0;
-        if (distance <= 2.45 && target.hp > 0 && target.downUntil <= now) {
+        if (target.hp > 0 && target.downUntil <= now) {
           applyDamage(room, player, target, 95, "slam", now);damage = Math.min(95, target.hp + 95);
-          target.downUntil = now + 1450;target.headWobbleUntil = now + 1050;target.y = 0;target.vy = 0;
+          target.downUntil = now + 2100;target.headWobbleUntil = now + 1500;target.y = 0;target.vy = 0;
         }
-        if (damage === 0) io.to(room.code).emit("combat:fx", { attackerId: player.id, targetId: target.id, action: "slam", damage: 0, targetHp: target.hp, at: now });
+        if (damage === 0) io.to(room.code).emit("combat:fx", { attackerId: player.id, targetId: target.id, action: "slam", damage: 0, targetHp: target.hp, attackerSlamCharges:player.slamCharges, at: now });
       }
     }
     player.y = Math.max(0, player.y + player.vy * dt);

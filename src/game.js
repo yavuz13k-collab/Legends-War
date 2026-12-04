@@ -1105,10 +1105,16 @@ function onCombatFx(event) {
   const point=screenPoint(target,state.cameraX||0);
   const color=event.action==="heal"?"#8ce3a8":event.action==="shield"?"#9adbe8":event.action==="basic"?"#ffd3a0":event.action==="skill1"?"#7be5f2":event.action==="skill2"?"#ffc07a":event.action==="skill3"?"#c9a1ff":event.action==="skill4"?"#4bdcff":"#f49c86";
   if(event.action==="slam"){
-    if(attacker){attacker.slamCharges=Math.max(0,(attacker.slamCharges??2)-1);state.animations[attacker.id]={kind:"slam",until:performance.now()+620};}
-    target.knockedDownUntil=performance.now()+1450;target.headWobbleUntil=performance.now()+1050;target.stunnedUntil=target.knockedDownUntil;
+    if(attacker){
+      if(Number.isFinite(event.attackerSlamCharges))attacker.slamCharges=event.attackerSlamCharges;
+      else attacker.slamCharges=Math.max(0,(attacker.slamCharges??2)-1);
+      state.animations[attacker.id]={kind:"slam",until:performance.now()+620};
+    }
+    target.knockedDownUntil=performance.now()+2100;target.headWobbleUntil=performance.now()+1500;target.stunnedUntil=target.knockedDownUntil;
     state.animations[target.id]={kind:"down",until:target.knockedDownUntil};
-    state.cameraShake=Math.max(state.cameraShake,25);state.hitStopUntil=Math.max(state.hitStopUntil,performance.now()+75);
+    const slamNow=performance.now();
+    state.slowMotionUntil=slamNow+850;state.cinematicEndAt=slamNow+1450;state.cinematicTargetId=attacker?.id||target.id;
+    state.cameraShake=Math.max(state.cameraShake,25);state.hitStopUntil=Math.max(state.hitStopUntil,slamNow+75);
     const slamPoint=attacker?screenPoint(attacker,state.cameraX||0):point;
     addVfx(slamPoint.x,slamPoint.y-4,"#53eaff","slam",0);
   }
@@ -1151,7 +1157,7 @@ function showMatchIntro() {
   return true;
 }
 function startArena(mode,challenge=false) {
-  state.mode=mode;state.challengeMode=challenge===true;state.matchCharacterId=profile.selected;state.bestPlay=null;state.resultShown=false;state.matchIntroUntil=0;state.vfx.length=0;state.floatingTexts.length=0;state.cameraShake=0;state.currentMap=MAPS.find(map=>map.id===profile.selectedMap)||MAPS[0];state.onlineSuperCharge=null;state.superOwnerId=null;state.emoteBubbles.length=0;state.lastRender=0;state.renderPositions=Object.create(null);
+  state.mode=mode;state.challengeMode=challenge===true;state.matchCharacterId=profile.selected;state.bestPlay=null;state.resultShown=false;state.matchIntroUntil=0;state.vfx.length=0;state.floatingTexts.length=0;state.cameraShake=0;state.currentMap=MAPS.find(map=>map.id===profile.selectedMap)||MAPS[0];state.onlineSuperCharge=null;state.superOwnerId=null;state.emoteBubbles.length=0;state.lastRender=0;state.renderPositions=Object.create(null);state.pendingJump=false;state.stick={x:0,z:0};state.cinematicTargetId=null;state.cinematicEndAt=0;state.slowMotionUntil=0;state.cinematicCount=0;
   $("match-overlay").classList.add("hidden");$("match-intro").classList.add("hidden");
   $("result-restart-btn")?.classList.add("hidden");
   $("arena-mode").textContent=state.challengeMode?"GÜNLÜK ARENA SINAVI":mode==="solo"?"TEK OYUNCULU":"ÇEVRİMİÇİ DÜELLO";
@@ -1222,7 +1228,7 @@ function applySoloDamage(attacker,target,damage,action) {
   if(target.shieldUntil>performance.now()&&action!=="skill4")actual*=.22;
   if(target.guard&&action!=="skill4")actual*=.42;
   const actionLabel=action==="slam"?"YERE VURUŞ":action==="skill4"?"SÜPER GÜÇ":action==="basic"||action==="swing"?"NORMAL SALDIRI":String(action||"HAMLE").toLocaleUpperCase("tr-TR");
-  if(!state.bestPlay||actual>state.bestPlay.damage)state.bestPlay={damage:Math.round(actual),attacker:getCharacter(attacker.characterId).name,action:actionLabel};
+  if(!state.bestPlay||actual>state.bestPlay.damage)state.bestPlay={damage:Math.round(actual),attacker:getCharacter(attacker.characterId).name,action:actionLabel,at:Date.now()};
   target.hp=Math.max(0,target.hp-actual);
   target.damageWear=Math.min(1,(target.damageWear||0)+actual/Math.max(1,target.maxHp)*1.15);
   target.hitFlash=.32;
@@ -1282,7 +1288,7 @@ function soloSkill(attacker,target,slot,charged=false) {
   if(slot===3)state.superOwnerId=null;
   attacker.superCharge=null;
   attacker.cooldowns[slot]=skill.cooldown;
-  if(slot===3&&state.cinematicCount<3){state.cinematicCount++;state.slowMotionUntil=performance.now()+950;state.cinematicEndAt=performance.now()+2100;state.cinematicTargetId=target.id;}
+  if(slot===3&&state.cinematicCount<3){state.cinematicCount++;state.slowMotionUntil=performance.now()+950;}
   attacker.attackAnim=slot===3?.88:.46;
   state.animations[attacker.id]={kind:"skill"+(slot+1),until:performance.now()+(slot===3?1000:500)};
   if(skill.effect==="shield") {
@@ -1390,8 +1396,8 @@ function updateSolo(dt) {
   if(player.slamWindupUntil){player.y=Math.max(player.y,.24);player.vy=0;}
   if(state.pendingJump){
     const now=performance.now();
-    if(player.y<=.001&&now>=(player.knockedDownUntil||0)){player.vy=9.2;player.y=.01;}
-    else if(player.y>.12&&!player.slamWindupUntil){player.slamWindupUntil=now+360;player.y=Math.max(player.y,.24);player.vy=0;state.animations[player.id]={kind:"slamWindup",until:player.slamWindupUntil};}
+    if(player.y<=.001&&now>=(player.knockedDownUntil||0)){player.vy=7.6;player.y=.01;state.animations[player.id]={kind:"jump",until:now+360};}
+    else if(player.y>.06&&!player.slamWindupUntil&&player.slamCharges>0){player.slamWindupUntil=now+360;player.y=Math.max(player.y,.24);player.vy=0;state.animations[player.id]={kind:"slamWindup",until:player.slamWindupUntil};}
   }
   if(player.slamWindupUntil&&performance.now()>=player.slamWindupUntil){player.slamWindupUntil=0;performGroundSlam(player,bot);}
   if(state.held.has("attack")||state.keys.has(settings.bindings.attack))soloBasic(player,bot);
@@ -1424,7 +1430,14 @@ function finishMatch(won,reason) {
   $("result-kicker").textContent=state.challengeMode?"GÜNLÜK SINAV TAMAMLANDI":reason==="time"?t("time_up"):"MATCH COMPLETE";
   $("match-result").textContent=won===null?t("draw"):won?t("victory"):t("defeat");
   $("match-detail").textContent=won===null?"Beraberlik ödülleri kazandın.":won?"Zafer ödülleri ve savaşçı ustalığı kazandın.":"45 XP, 1 elmas ve savaşçı ustalığı kazandın.";
-  const highlight=$("match-highlight");if(highlight)highlight.textContent=state.bestPlay?"EFSANE ANI · "+state.bestPlay.attacker+" · "+state.bestPlay.action+" · "+state.bestPlay.damage+" HASAR":"EFSANE ANI · Bu maçta kaydedilen en güçlü hamle gösterilecek.";
+  const highlight=$("match-highlight");
+  if(highlight){
+    const hasRecord=!!state.bestPlay;
+    highlight.classList.toggle("has-record",hasRecord);
+    highlight.textContent=hasRecord
+      ?"✦ EFSANE ANI · EN GÜÇLÜ HAMLE: "+state.bestPlay.attacker+" · "+state.bestPlay.action+" · "+state.bestPlay.damage+" HASAR"
+      :"EFSANE ANI · Bu maçta kaydedilmiş bir isabet bulunamadı.";
+  }
   if(mastery.levels>0&&$("event-status"))$("event-status").textContent="Savaşçı ustalığı "+mastery.after.level+". seviyeye yükseldi!";
   $("match-overlay").classList.remove("hidden");$("result-restart-btn")?.classList.toggle("hidden",state.mode!=="solo");if(won)playSound("reward");
 }
@@ -2252,7 +2265,7 @@ function renderGame(dt) {
   ctx.save();
   const cinematic=!!cinematicPlayer&&performance.now()<(state.slowMotionUntil||0);
   if(!cinematic&&state.cinematicTargetId&&performance.now()>=(state.cinematicEndAt||state.slowMotionUntil||0))state.cinematicTargetId=null;
-  if(cinematic){ctx.translate(480,350);ctx.scale(1.18,1.18);ctx.translate(-480,-350);}
+  if(cinematic){ctx.translate(480,350);ctx.scale(1.10,1.10);ctx.translate(-480,-350);}
   ctx.translate(shakeX,shakeY);
   drawArenaMap(performance.now());
   drawFunHazards();

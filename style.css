@@ -1960,3 +1960,36 @@ html:fullscreen #arena-screen.active,body.game-fullscreen #arena-screen.active{w
 .lw-friend-invite-guide{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0;padding:13px;border:1px solid #786047;border-radius:11px;background:linear-gradient(110deg,#302238,#17242b)}
 .lw-friend-invite-guide>div{display:flex;flex-direction:column;gap:5px}.lw-friend-invite-guide b{font-size:11px;color:#f0d19b}.lw-friend-invite-guide small{font-size:10px;line-height:1.5;color:#c6bbc8}.lw-friend-invite-guide button{flex:0 0 auto;min-height:38px;font-size:9px}
 @media(max-width:560px){.lw-friend-invite-guide{align-items:stretch;flex-direction:column}.lw-friend-invite-guide button{width:100%}}
+
+
+/* FINAL MOBILE CONTROL PASS: compact jump, steady joystick and readable highlight. */
+#arena-screen .combat-controls .jump-btn{
+  width:46px!important;min-width:46px!important;max-width:46px!important;
+  height:46px!important;min-height:46px!important;flex:0 0 46px!important;
+  padding:2px!important;border-radius:50%!important;
+}
+#arena-screen .combat-controls .jump-btn>span{font-size:18px!important;line-height:1!important}
+#arena-screen .combat-controls .jump-btn small{font-size:6px!important;line-height:1.05;white-space:normal;text-align:center}
+#arena-screen .combat-controls .jump-btn em{font-size:6px!important;line-height:1}
+#arena-screen .movement-controls{gap:8px!important}
+#arena-screen .joystick{width:94px!important;height:94px!important}
+#arena-screen .joystick-knob{
+  left:calc(50% - 20px)!important;top:calc(50% - 20px)!important;
+  width:40px!important;height:40px!important;transition:none!important;
+}
+.lw-match-highlight.has-record{
+  border-color:#f1d398;background:linear-gradient(110deg,#4a2b3c,#183849);
+  box-shadow:0 0 22px #f1c67b55,inset 0 0 18px #f3cf8d17;
+  animation:lw-highlight-pulse 1.8s ease-in-out infinite alternate;
+}
+@keyframes lw-highlight-pulse{from{filter:brightness(1);transform:scale(1)}to{filter:brightness(1.16);transform:scale(1.015)}}
+@media(orientation:landscape) and (max-height:620px){
+  #arena-screen .combat-controls .jump-btn{width:46px!important;min-width:46px!important;max-width:46px!important;height:46px!important;min-height:46px!important}
+  #arena-screen .joystick{width:82px!important;height:82px!important}
+  #arena-screen .joystick-knob{left:calc(50% - 17px)!important;top:calc(50% - 17px)!important;width:34px!important;height:34px!important}
+}
+@media(max-height:430px){
+  #arena-screen .combat-controls .jump-btn{width:42px!important;min-width:42px!important;max-width:42px!important;height:42px!important;min-height:42px!important}
+  #arena-screen .joystick{width:68px!important;height:68px!important}
+  #arena-screen .joystick-knob{left:calc(50% - 15px)!important;top:calc(50% - 15px)!important;width:30px!important;height:30px!important}
+}

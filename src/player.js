@@ -19,8 +19,11 @@ export function readMovementInput(state) {
   let z=(keys.has("s")||keys.has("arrowdown")?1:0)-(keys.has("w")||keys.has("arrowup")?1:0);
   x+=Number.isFinite(stick.x)?stick.x:0;
   z+=Number.isFinite(stick.z)?stick.z:0;
-  const length=Math.hypot(x,z)||1;
-  return {x:Math.max(-1,Math.min(1,x/length)),z:Math.max(-1,Math.min(1,z/length))};
+  const length=Math.hypot(x,z);
+  const deadZone=0.09;
+  if(length<=deadZone)return {x:0,z:0};
+  const strength=Math.min(1,(length-deadZone)/(1-deadZone));
+  return {x:x/length*strength,z:z/length*strength};
 }
 
 export function moveFighter(player,dt,move,getCharacter,now=performance.now()) {

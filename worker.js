@@ -230,6 +230,9 @@ export class GameRooms extends DurableObject {
         maxHp: player.maxHp,
         cooldowns: [...player.cooldowns],
         healCharges: player.healCharges,
+        slamCharges: player.slamCharges,
+        downRemaining: Math.max(0,player.downUntil-now),
+        headWobbleRemaining: Math.max(0,player.headWobbleUntil-now),
         guarding: player.input.guard,
         shield: player.shieldUntil > now
       }))
@@ -261,6 +264,10 @@ export class GameRooms extends DurableObject {
       nextAttackAt: 0,
       nextHealAt: 0,
       healCharges: HEAL_CHARGES,
+      slamCharges: 2,
+      slamWindupUntil: 0,
+      downUntil: 0,
+      headWobbleUntil: 0,
       shieldUntil: 0,
       slowUntil: 0,
       facing: index === 0 ? 1 : -1,
@@ -644,7 +651,7 @@ export class GameRooms extends DurableObject {
   }
 
   applyDamage(room, attacker, target, amount, action, now) {
-    if (amount <= 0 || target.hp <= 0) return;
+    if (amount <= 0 || target.hp <= 0 || (target.downUntil||0)>now) return;
     let damage = amount;
     if (target.shieldUntil > now) damage = Math.ceil(damage * 0.35);
     if (target.input.guard) damage = Math.ceil(damage * 0.42);
@@ -655,6 +662,7 @@ export class GameRooms extends DurableObject {
       action,
       damage,
       targetHp: target.hp,
+      attackerSlamCharges: Number.isFinite(attacker.slamCharges)?attacker.slamCharges:undefined,
       at: now
     });
   }
@@ -739,18 +747,46 @@ export class GameRooms extends DurableObject {
 
     for (const player of players) {
       const character = getCharacter(player.characterId);
+      const down = (player.downUntil||0) > now;
+      const winding = (player.slamWindupUntil||0) > 0;
       const slowFactor = player.slowUntil > now ? 0.55 : 1;
-      const movement = character.speed * dt * slowFactor;
-      const ix = clamp(player.input.x, -1, 1);
-      const iz = clamp(player.input.z, -1, 1);
+      const ix = down || winding ? 0 : clamp(player.input.x, -1, 1);
+      const iz = down || winding ? 0 : clamp(player.input.z, -1, 1);
       const magnitude = Math.hypot(ix, iz) || 1;
+      const movement = character.speed * dt * slowFactor;
       player.x = clamp(player.x + (ix / magnitude) * movement, -4.4, 4.4);
       player.z = clamp(player.z + (iz / magnitude) * movement * 0.48, -0.85, 0.85);
       if (Math.abs(ix) > 0.05) player.facing = Math.sign(ix);
 
-      if (player.input.jump && player.y <= 0.001) player.vy = 6.4;
-      player.y = Math.max(0, player.y + player.vy * dt);
-      player.vy = player.y <= 0 ? 0 : player.vy - 15.5 * dt;
+      if (down) {
+        player.y = 0;player.vy = 0;
+      } else {
+        if (player.input.jump && !winding) {
+          if (player.y <= 0.001) player.vy = 7.2;
+          else if (player.y > 0.06 && player.slamCharges > 0) {
+            player.slamCharges -= 1;
+            player.slamWindupUntil = now + 360;
+            player.y = Math.max(player.y,0.24);player.vy = 0;
+          }
+        }
+        if (player.slamWindupUntil && now >= player.slamWindupUntil) {
+          player.slamWindupUntil = 0;player.y = 0;player.vy = 0;
+          const target = player === first ? second : first;
+          if (target.hp > 0 && (target.downUntil||0) <= now) {
+            this.applyDamage(room,player,target,95,"slam",now);
+            target.downUntil = now + 2100;
+            target.headWobbleUntil = now + 1500;
+            target.y = 0;target.vy = 0;
+          } else {
+            this.broadcast(room,"combat:fx",{
+              attackerId:player.id,targetId:target.id,action:"slam",damage:0,
+              attackerSlamCharges:player.slamCharges,at:now
+            });
+          }
+        }
+        player.y = Math.max(0,player.y + player.vy * dt);
+        player.vy = player.y <= 0 ? 0 : player.vy - 15.5 * dt;
+      }
       for (let slot = 0; slot < 4; slot += 1) {
         player.cooldowns[slot] = Math.max(0, player.cooldowns[slot] - dt);
       }
@@ -762,7 +798,7 @@ export class GameRooms extends DurableObject {
       const dx = Math.abs(attacker.x - target.x);
       const dz = Math.abs(attacker.z - target.z);
 
-      if (attacker.input.attack && now - attacker.nextAttackAt >= 430) {
+      if ((attacker.downUntil||0)<=now && attacker.input.attack && now - attacker.nextAttackAt >= 430) {
         attacker.nextAttackAt = now;
         if (dx < (getCharacter(attacker.characterId).basicRange || 1.55) && dz < 1.05 && Math.abs(attacker.y - target.y) < 1.4) {
           this.applyDamage(room, attacker, target, getCharacter(attacker.characterId).damage, "basic", now);
@@ -774,13 +810,13 @@ export class GameRooms extends DurableObject {
         }
       }
 
-      if (attacker.input.skill >= 0 && attacker.input.skill < 4) {
+      if ((attacker.downUntil||0)<=now && attacker.input.skill >= 0 && attacker.input.skill < 4) {
         this.performSkill(room, attacker, target, attacker.input.skill, now);
         attacker.input.skill = -1;
       }
 
       if (attacker.input.heal) {
-        if (attacker.healCharges > 0 && now >= attacker.nextHealAt) {
+        if ((attacker.downUntil||0)<=now && attacker.healCharges > 0 && now >= attacker.nextHealAt) {
           attacker.healCharges -= 1;
           attacker.nextHealAt = now + 35000;
           const healed = Math.min(220, attacker.maxHp - attacker.hp);
