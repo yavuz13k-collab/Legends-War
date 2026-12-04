@@ -52,8 +52,9 @@ test("download landing page includes the game preview and both platform download
   const svg=await read("../promo-preview.svg");
   const js=await read("../download.js");
   assert.match(html,/id="indir"/);
-  assert.match(html,/android-apk\.yml/);
-  assert.match(html,/windows-exe\.yml/);
+  assert.match(html,/actions\/runs\/\d+/);
+  assert.match(html,/legend-wars-android-debug/);
+  assert.match(html,/legend-wars-windows-portable/);
   assert.match(html,/promo-preview\.svg/);
   assert.match(svg,/<svg/);
   assert.match(js,/trailer-play/);
